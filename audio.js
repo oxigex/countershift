@@ -3,7 +3,7 @@
  * small harbour bells for mooring and solving, and a quiet lapping of water underneath. */
 (function () {
   'use strict';
-  const A = { sound: true, haptics: true };
+  const A = { sound: true, haptics: true, music: true };
   let ctx = null, out = null, wet = null, noise = null;
 
   function init() {
@@ -179,14 +179,114 @@
       amb = null;
     }
   }
-  A.ambient = on => { if (on && !A.sound) return; if (on) init(); ambient(on); };
+
+  // ---------- music: "Harbour Waltz", an original tune in G major, 3/4 at 96 bpm ----------
+  // Accordion melody over an oom-pah-pah of plucked bass and ukulele chords; every second time
+  // round the melody moves to a music box. 32 bars, about a minute, then it loops.
+  const MBPM = 96, BEAT = 60 / MBPM;
+  const CH = { G: [43, [59, 62, 67]], C: [48, [60, 64, 67]], D: [50, [57, 62, 66]], D7: [50, [60, 62, 66]], Em: [52, [59, 64, 67]], Am: [45, [57, 60, 64]] };
+  const CHORDS = ['G', 'G', 'C', 'G', 'D', 'D7', 'G', 'G', 'G', 'Em', 'C', 'G', 'Am', 'D', 'G', 'G',
+    'C', 'C', 'G', 'G', 'Am', 'D', 'G', 'D', 'C', 'C', 'G', 'Em', 'Am', 'D', 'G', 'G'];
+  const MEL = [
+    [[74, 2], [71, 1]], [[67, 1], [69, 1], [71, 1]], [[72, 2], [76, 1]], [[74, 3]],
+    [[69, 2], [66, 1]], [[69, 1], [71, 1], [72, 1]], [[71, 2], [69, 1]], [[67, 3]],
+    [[74, 2], [71, 1]], [[76, 1], [74, 1], [71, 1]], [[72, 2], [76, 1]], [[74, 1], [71, 1], [67, 1]],
+    [[69, 1], [72, 1], [76, 1]], [[74, 1], [72, 1], [69, 1]], [[71, 1.5], [69, .5], [71, 1]], [[67, 3]],
+    [[76, 2], [79, 1]], [[76, 1], [74, 1], [72, 1]], [[74, 2], [71, 1]], [[67, 2], [71, 1]],
+    [[72, 2], [76, 1]], [[74, 1], [72, 1], [69, 1]], [[71, 2], [74, 1]], [[69, 3]],
+    [[76, 2], [79, 1]], [[79, 1], [76, 1], [72, 1]], [[74, 2], [71, 1]], [[76, 1], [74, 1], [71, 1]],
+    [[72, 1], [71, 1], [69, 1]], [[66, 1], [69, 1], [74, 1]], [[71, 2], [69, 1]], [[67, 3]],
+  ];
+  const SONG = (() => {
+    const ev = [];
+    CHORDS.forEach((c, bar) => {
+      const [root, tri] = CH[c], b0 = bar * 3;
+      ev.push({ b: b0, k: 'bass', n: bar % 2 ? root + 7 - (root + 7 > 52 ? 12 : 0) : root });
+      ev.push({ b: b0 + 1, k: 'chord', n: tri }); ev.push({ b: b0 + 2, k: 'chord', n: tri });
+      if (bar % 4 === 3) ev.push({ b: b0 + 2.5, k: 'chord', n: tri, soft: true });
+      let t = b0;
+      for (const [n, d] of MEL[bar]) { ev.push({ b: t, k: 'mel', n, d }); t += d; }
+    });
+    return ev.sort((a, b) => a.b - b.b);
+  })();
+  const LOOP = CHORDS.length * 3;
+  const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  let mbus = null;
+  function mroute(node, wetAmt) { node.connect(mbus); if (wetAmt) { const w = ctx.createGain(); w.gain.value = wetAmt; node.connect(w); w.connect(wet); } }
+  function accordion(n, t, d) {
+    const f = hz(n), g = ctx.createGain(), lp = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 2300; lp.Q.value = 0.6;
+    vib.frequency.value = 5.4; vg.gain.value = f * 0.004; vib.connect(vg);
+    const end = t + d * BEAT;
+    for (const [type, mul, det, amp] of [['sawtooth', 1, -7, 0.5], ['sawtooth', 1, 7, 0.5], ['square', 0.5, 0, 0.22]]) {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = type; o.frequency.value = f * mul; o.detune.value = det; vg.connect(o.frequency);
+      og.gain.value = amp; o.connect(og); og.connect(lp);
+      o.start(t); o.stop(end + 0.12);
+    }
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.085, t + 0.05);
+    g.gain.setValueAtTime(0.075, Math.max(t + 0.06, end - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.1);
+    lp.connect(g); mroute(g, 0.35);
+    vib.start(t); vib.stop(end + 0.12);
+  }
+  function musicBox(n, t) {
+    const f = hz(n + 12);
+    for (const [m, a, dd] of [[1, 0.07, 1.4], [3, 0.018, 0.5], [5.2, 0.006, 0.2]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f * m; env(g, t, 0.004, a, dd); o.connect(g); mroute(g, 0.6); o.start(t); o.stop(t + dd + 0.1);
+    }
+  }
+  function pluckNote(n, t, a, d) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'triangle'; o2.type = 'sawtooth'; o.frequency.value = o2.frequency.value = hz(n); o2.detune.value = 4;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + d);
+    const g2 = ctx.createGain(); g2.gain.value = 0.35;
+    o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g);
+    env(g, t, 0.004, a, d); mroute(g, 0.25);
+    o.start(t); o2.start(t); o.stop(t + d + 0.05); o2.stop(t + d + 0.05);
+  }
+  function playEvent(e, t, round) {
+    if (e.k === 'bass') { pluckNote(e.n, t, 0.16, 0.5); pluckNote(e.n + 12, t, 0.04, 0.3); }
+    else if (e.k === 'chord') e.n.forEach((n, i) => pluckNote(n, t + i * 0.012, e.soft ? 0.025 : 0.045, 0.28));
+    else if (e.k === 'mel') { if (round % 2) musicBox(e.n, t); else accordion(e.n, t, e.d * 0.92); }
+  }
+  let mus = null;
+  function musicStart() {
+    if (mus || !ctx || !A.sound || !A.music || document.hidden) return;
+    if (!mbus) { mbus = ctx.createGain(); mbus.connect(out); }
+    mbus.gain.cancelScheduledValues(ctx.currentTime);
+    mbus.gain.setValueAtTime(0.0001, ctx.currentTime); mbus.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 3);
+    mus = { start: ctx.currentTime + 0.3, i: 0, round: 0 };
+    const tick = () => {
+      if (!mus) return;
+      if (ctx.state === 'running') {
+        const horizon = ctx.currentTime + 0.3;
+        for (;;) {
+          const e = SONG[mus.i], t = mus.start + (mus.round * LOOP + e.b) * BEAT;
+          if (t > horizon) break;
+          if (t > ctx.currentTime - 0.05) playEvent(e, t, mus.round);
+          if (++mus.i >= SONG.length) { mus.i = 0; mus.round++; }
+        }
+      } else mus.start += 0.1; // context paused: hold the song in place
+      mus.timer = setTimeout(tick, 90);
+    };
+    tick();
+  }
+  function musicStop() {
+    if (!mus) return;
+    clearTimeout(mus.timer); mus = null;
+    if (mbus) { const t = ctx.currentTime; mbus.gain.cancelScheduledValues(t); mbus.gain.setValueAtTime(mbus.gain.value, t); mbus.gain.linearRampToValueAtTime(0, t + 0.4); }
+  }
+  A.musicPlaying = () => !!mus;
+  A.setMusic = on => { A.music = on; if (on && A.sound) { init(); musicStart(); } else musicStop(); };
+  A.ambient = on => { if (on && !A.sound) return; if (on) init(); ambient(on); if (on) musicStart(); else musicStop(); };
 
   A.play = function (name, arg, delay) {
     if (!A.sound || !SOUNDS[name]) return;
     if (!init()) return;
     try { SOUNDS[name](ctx.currentTime + 0.005 + (delay || 0), arg); } catch (e) { /* audio is best effort */ }
   };
-  A.unlock = function () { if (A.sound) { init(); ambient(true); } };
+  A.unlock = function () { if (A.sound) { init(); ambient(true); musicStart(); } };
 
   // Haptics. Android: the Vibration API (pulses under ~15 ms are too short to feel, so they are
   // lengthened). iPhone (iOS 18+ Safari): toggling a native switch inside a tap gives a light tick;
@@ -206,7 +306,8 @@
       document.head.appendChild(lab); lab.click(); lab.remove();
     } catch (e) { /* no haptics here */ }
   };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && A.sound) init(); });
+  // no music from a pocket: stop in the background, start again when the game is back
+  document.addEventListener('visibilitychange', () => { if (document.hidden) musicStop(); else if (ctx && A.sound) { init(); musicStart(); } });
 
   window.CSAudio = A;
 })();

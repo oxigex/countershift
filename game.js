@@ -41,7 +41,7 @@
       hint1: 'En az {0} hamle kaldı. Işıldayan tekne sıradaki hamlede.',
       hint2: 'Sıradaki hamlenin yönü: {0}.', hint3: 'Sıradaki hamle: bu grup, {0}.',
       dFwd: 'ileri', dBack: 'geri', chapter: '{0}. Mahalle · {1}',
-      sound: 'Ses', haptics: 'Titreşim', language: 'Dil', on: 'Açık', off: 'Kapalı',
+      sound: 'Ses', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', on: 'Açık', off: 'Kapalı',
       reset: 'İlerlemeyi sıfırla', resetSure: 'Emin misin? Tekrar dokun', resetDone: 'İlerleme sıfırlandı.',
       hapticNote: 'Titreşim Android’de ve iOS 18+ Safari’de çalışır.',
       rulesBody: `<ol class="rules">
@@ -74,7 +74,7 @@
       hint1: 'At least {0} moves left. The glowing boat is in the next move.',
       hint2: 'Direction of the next move: {0}.', hint3: 'Next move: this group, {0}.',
       dFwd: 'forward', dBack: 'back', chapter: 'District {0} · {1}',
-      sound: 'Sound', haptics: 'Vibration', language: 'Language', on: 'On', off: 'Off',
+      sound: 'Sound', music: 'Music', haptics: 'Vibration', language: 'Language', on: 'On', off: 'Off',
       reset: 'Reset progress', resetSure: 'Sure? Tap again', resetDone: 'Progress reset.',
       hapticNote: 'Vibration works on Android and on iOS 18+ Safari.',
       rulesBody: `<ol class="rules">
@@ -101,11 +101,11 @@
   const SAVE = 'countershift.save.v1';
   let save = null;
   try { save = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { save = null; }
-  save = Object.assign({ unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, sound: true, haptics: true }, save || {});
+  save = Object.assign({ unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, sound: true, music: true, haptics: true }, save || {});
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) { /* private mode */ } };
   const stat = id => save.stats[id] || (save.stats[id] = { plays: 0, restarts: 0, undos: 0, hints: 0, solves: 0, firstSolveMs: null });
   const canPlay = id => DEV || id <= save.unlocked;
-  AU.sound = save.sound; AU.haptics = save.haptics;
+  AU.sound = save.sound; AU.music = save.music; AU.haptics = save.haptics;
 
   // ---------- screens ----------
   function show(id) {
@@ -189,7 +189,7 @@
   function showSettings(resetArmed) {
     const tog = (k, v) => `<button class="toggle ${v ? 'on' : ''}" data-act="${k}"><span>${t(k)}</span><em>${t(v ? 'on' : 'off')}</em></button>`;
     openSheet(`<h2>${t('settings')}</h2>
-      ${tog('sound', save.sound)}${tog('haptics', save.haptics)}
+      ${tog('sound', save.sound)}${tog('music', save.music)}${tog('haptics', save.haptics)}
       <button class="toggle" data-act="lang"><span>${t('language')}</span><em>${lang === 'tr' ? 'Türkçe' : 'English'}</em></button>
       <p class="fine">${t('hapticNote')}</p>
       <div class="sheet-actions"><button class="btn small ghost" data-act="${resetArmed ? 'resetGo' : 'reset'}">${t(resetArmed ? 'resetSure' : 'reset')}</button>
@@ -363,6 +363,7 @@
     else if (act === 'menu') { closeSheet(); show('menu'); }
     else if (act === 'close') closeSheet();
     else if (act === 'sound') { save.sound = AU.sound = !save.sound; AU.ambient(save.sound); persist(); showSettings(); }
+    else if (act === 'music') { save.music = !save.music; AU.setMusic(save.music); persist(); showSettings(); }
     else if (act === 'haptics') { save.haptics = AU.haptics = !save.haptics; persist(); if (save.haptics) AU.vibe(20); showSettings(); }
     else if (act === 'lang') { localStorage.setItem('cs.lang', lang === 'tr' ? 'en' : 'tr'); location.reload(); }
     else if (act === 'reset') showSettings(true);

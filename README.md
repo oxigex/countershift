@@ -33,6 +33,10 @@ with oars on every move. Without WebGL a painted water is used.
 Files: `board.js` (basin, town painting and animation), `water.js`, `game.js` (screens and flow), `style.css`.
 When you change a file, raise the `?v=` number on its tag in `index.html` so phones fetch the new copy.
 
+Music: "Harbour Waltz", an original accordion waltz in G (3/4, 96 bpm) with plucked bass and ukulele
+chords, played live by `audio.js`; every second round the tune moves to a music box. It stops while
+the game is in the background and has its own switch in Settings.
+
 ## Rules (engine.js is the single source of truth)
 Pick a group, press Forward (each block steps along its arrow, the boat's bow) or Back (against it). Blocks stopped by a
 wall, the edge, a closed gate or a block that stays put remain; the rest of the group still moves. Moves are
