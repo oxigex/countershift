@@ -6,8 +6,29 @@
   const A = { sound: true, haptics: true, music: true };
   let ctx = null, out = null, wet = null, noise = null;
 
+  // iPhone: the ring/silent switch mutes web audio unless the page plays as media. Safari 17+ lets
+  // us say so (audioSession 'playback'); older versions take the hint from a silent looping <audio>.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let keeper = null;
+  function mediaSession() {
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) { /* older API */ } return; }
+    if (!IOS) return;
+    if (!keeper) {
+      const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+      const str = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+      str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+      b.fill(128, 44);
+      let bin = ''; b.forEach(x => { bin += String.fromCharCode(x); });
+      keeper = document.createElement('audio');
+      keeper.src = 'data:audio/wav;base64,' + btoa(bin); keeper.loop = true; keeper.setAttribute('playsinline', ''); keeper.volume = 0.01;
+    }
+    if (keeper.paused && !document.hidden) keeper.play().catch(() => { /* needs a tap */ });
+  }
+
   function init() {
     if (!A.sound) return null;
+    mediaSession();
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -180,54 +201,116 @@
     }
   }
 
-  // ---------- music: "Harbour Waltz", an original tune in G major, 3/4 at 96 bpm ----------
-  // Accordion melody over an oom-pah-pah of plucked bass and ukulele chords; every second time
-  // round the melody moves to a music box. 32 bars, about a minute, then it loops.
-  const MBPM = 96, BEAT = 60 / MBPM;
-  const CH = { G: [43, [59, 62, 67]], C: [48, [60, 64, 67]], D: [50, [57, 62, 66]], D7: [50, [60, 62, 66]], Em: [52, [59, 64, 67]], Am: [45, [57, 60, 64]] };
-  const CHORDS = ['G', 'G', 'C', 'G', 'D', 'D7', 'G', 'G', 'G', 'Em', 'C', 'G', 'Am', 'D', 'G', 'G',
-    'C', 'C', 'G', 'G', 'Am', 'D', 'G', 'D', 'C', 'C', 'G', 'Em', 'Am', 'D', 'G', 'G'];
-  const MEL = [
-    [[74, 2], [71, 1]], [[67, 1], [69, 1], [71, 1]], [[72, 2], [76, 1]], [[74, 3]],
-    [[69, 2], [66, 1]], [[69, 1], [71, 1], [72, 1]], [[71, 2], [69, 1]], [[67, 3]],
-    [[74, 2], [71, 1]], [[76, 1], [74, 1], [71, 1]], [[72, 2], [76, 1]], [[74, 1], [71, 1], [67, 1]],
-    [[69, 1], [72, 1], [76, 1]], [[74, 1], [72, 1], [69, 1]], [[71, 1.5], [69, .5], [71, 1]], [[67, 3]],
-    [[76, 2], [79, 1]], [[76, 1], [74, 1], [72, 1]], [[74, 2], [71, 1]], [[67, 2], [71, 1]],
-    [[72, 2], [76, 1]], [[74, 1], [72, 1], [69, 1]], [[71, 2], [74, 1]], [[69, 3]],
-    [[76, 2], [79, 1]], [[79, 1], [76, 1], [72, 1]], [[74, 2], [71, 1]], [[76, 1], [74, 1], [71, 1]],
-    [[72, 1], [71, 1], [69, 1]], [[66, 1], [69, 1], [74, 1]], [[71, 2], [69, 1]], [[67, 3]],
-  ];
-  const SONG = (() => {
+  // ---------- music ----------
+  // Two original tunes, played live: "Bosun's Hornpipe" (D major, 4/4, 132 bpm: tuba oom-pah, accordion,
+  // a tin whistle the second time round, woodblock on the off-beats, a ship's horn toot at the end) is
+  // the main tune; "Harbour Waltz" (G major, 3/4, 96 bpm) comes in between as a breather.
+  const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  function compose(def) {
     const ev = [];
-    CHORDS.forEach((c, bar) => {
-      const [root, tri] = CH[c], b0 = bar * 3;
+    def.chords.forEach((c, bar) => {
+      const [root, tri] = def.ch[c], b0 = bar * def.meter;
+      def.accomp(ev, b0, root, tri, bar);
+      let t = b0;
+      for (const [n, d] of def.mel[bar]) { if (n) ev.push({ b: t, k: 'mel', n, d }); t += d; }
+    });
+    if (def.extra) def.extra(ev);
+    return { ...def, ev: ev.sort((x, y) => x.b - y.b), len: def.chords.length * def.meter, beat: 60 / def.bpm };
+  }
+  const HORNPIPE = compose({
+    name: 'hornpipe', bpm: 132, meter: 4,
+    ch: { D: [50, [62, 66, 69]], G: [43, [62, 67, 71]], A: [45, [61, 64, 69]], Bm: [47, [62, 66, 71]], Em: [40, [64, 67, 71]] },
+    chords: ['D', 'D', 'G', 'D', 'D', 'D', 'A', 'A', 'D', 'D', 'G', 'D', 'G', 'A', 'D', 'D',
+      'G', 'G', 'D', 'D', 'G', 'G', 'A', 'A', 'G', 'G', 'D', 'Bm', 'Em', 'A', 'D', 'D'],
+    mel: [
+      [[69, .5], [74, .5], [78, .5], [74, .5], [69, .5], [74, .5], [78, .5], [81, .5]],
+      [[79, .5], [78, .5], [76, .5], [74, .5], [76, 1], [78, 1]],
+      [[71, .5], [74, .5], [79, .5], [74, .5], [71, .5], [74, .5], [79, 1]],
+      [[78, 1], [74, .5], [69, .5], [66, 1], [62, 1]],
+      [[69, .5], [74, .5], [78, .5], [74, .5], [69, .5], [74, .5], [78, .5], [81, .5]],
+      [[83, .5], [81, .5], [79, .5], [78, .5], [76, .5], [78, .5], [79, 1]],
+      [[76, .5], [73, .5], [69, .5], [73, .5], [76, .5], [81, .5], [79, .5], [76, .5]],
+      [[73, 1], [69, 1], [76, 1], [0, 1]],
+      [[69, .5], [74, .5], [78, .5], [74, .5], [69, .5], [74, .5], [78, .5], [81, .5]],
+      [[79, .5], [78, .5], [76, .5], [74, .5], [76, 1], [78, 1]],
+      [[83, .5], [81, .5], [79, .5], [78, .5], [79, .5], [74, .5], [71, 1]],
+      [[69, .5], [66, .5], [69, .5], [74, .5], [78, 1], [0, 1]],
+      [[79, .5], [78, .5], [76, .5], [74, .5], [71, .5], [74, .5], [79, 1]],
+      [[76, .5], [78, .5], [79, .5], [76, .5], [73, .5], [69, .5], [73, .5], [76, .5]],
+      [[74, 1], [69, .5], [66, .5], [69, .5], [74, .5], [78, 1]],
+      [[74, 1], [0, 1], [74, .5], [0, .5], [74, .5], [0, .5]],
+      [[74, .5], [79, .5], [83, .5], [79, .5], [74, .5], [79, .5], [83, 1]],
+      [[81, .5], [79, .5], [78, .5], [79, .5], [76, 1], [74, 1]],
+      [[78, .5], [81, .5], [78, .5], [74, .5], [78, .5], [81, .5], [74, 1]],
+      [[76, .5], [78, .5], [76, .5], [74, .5], [69, 2]],
+      [[71, .5], [74, .5], [79, .5], [83, .5], [81, .5], [79, .5], [78, .5], [79, .5]],
+      [[76, 1], [79, 1], [83, 1], [0, 1]],
+      [[81, .5], [79, .5], [78, .5], [76, .5], [73, .5], [76, .5], [81, 1]],
+      [[79, .5], [78, .5], [76, .5], [73, .5], [69, 2]],
+      [[74, .5], [79, .5], [83, .5], [79, .5], [74, .5], [79, .5], [83, 1]],
+      [[81, .5], [79, .5], [78, .5], [79, .5], [76, 1], [74, 1]],
+      [[78, .5], [81, .5], [78, .5], [74, .5], [78, .5], [81, .5], [74, 1]],
+      [[74, .5], [78, .5], [83, .5], [78, .5], [74, 1], [71, 1]],
+      [[76, .5], [79, .5], [83, .5], [79, .5], [76, 1], [79, 1]],
+      [[81, .5], [79, .5], [78, .5], [76, .5], [74, .5], [73, .5], [71, .5], [73, .5]],
+      [[74, 1], [78, .5], [81, .5], [78, .5], [74, .5], [69, 1]],
+      [[74, .5], [69, .25], [69, .25], [71, .5], [69, .5], [0, .5], [73, .5], [74, 1]],
+    ],
+    accomp(ev, b0, root, tri) {
+      ev.push({ b: b0, k: 'tuba', n: root }); ev.push({ b: b0 + 2, k: 'tuba', n: root + 7 > 52 ? root - 5 : root + 7 });
+      ev.push({ b: b0 + 1, k: 'stab', n: tri }); ev.push({ b: b0 + 3, k: 'stab', n: tri });
+      ev.push({ b: b0 + 1, k: 'tick' }); ev.push({ b: b0 + 3, k: 'tick' }); ev.push({ b: b0 + 3.5, k: 'tick', soft: true });
+    },
+    extra(ev) { ev.push({ b: 31 * 4 + 3, k: 'horn' }); ev.push({ b: 15 * 4 + 3, k: 'slide' }); },
+  });
+  const WALTZ = compose({
+    name: 'waltz', bpm: 96, meter: 3,
+    ch: { G: [43, [59, 62, 67]], C: [48, [60, 64, 67]], D: [50, [57, 62, 66]], D7: [50, [60, 62, 66]], Em: [52, [59, 64, 67]], Am: [45, [57, 60, 64]] },
+    chords: ['G', 'G', 'C', 'G', 'D', 'D7', 'G', 'G', 'G', 'Em', 'C', 'G', 'Am', 'D', 'G', 'G',
+      'C', 'C', 'G', 'G', 'Am', 'D', 'G', 'D', 'C', 'C', 'G', 'Em', 'Am', 'D', 'G', 'G'],
+    mel: [
+      [[74, 2], [71, 1]], [[67, 1], [69, 1], [71, 1]], [[72, 2], [76, 1]], [[74, 3]],
+      [[69, 2], [66, 1]], [[69, 1], [71, 1], [72, 1]], [[71, 2], [69, 1]], [[67, 3]],
+      [[74, 2], [71, 1]], [[76, 1], [74, 1], [71, 1]], [[72, 2], [76, 1]], [[74, 1], [71, 1], [67, 1]],
+      [[69, 1], [72, 1], [76, 1]], [[74, 1], [72, 1], [69, 1]], [[71, 1.5], [69, .5], [71, 1]], [[67, 3]],
+      [[76, 2], [79, 1]], [[76, 1], [74, 1], [72, 1]], [[74, 2], [71, 1]], [[67, 2], [71, 1]],
+      [[72, 2], [76, 1]], [[74, 1], [72, 1], [69, 1]], [[71, 2], [74, 1]], [[69, 3]],
+      [[76, 2], [79, 1]], [[79, 1], [76, 1], [72, 1]], [[74, 2], [71, 1]], [[76, 1], [74, 1], [71, 1]],
+      [[72, 1], [71, 1], [69, 1]], [[66, 1], [69, 1], [74, 1]], [[71, 2], [69, 1]], [[67, 3]],
+    ],
+    accomp(ev, b0, root, tri, bar) {
       ev.push({ b: b0, k: 'bass', n: bar % 2 ? root + 7 - (root + 7 > 52 ? 12 : 0) : root });
       ev.push({ b: b0 + 1, k: 'chord', n: tri }); ev.push({ b: b0 + 2, k: 'chord', n: tri });
       if (bar % 4 === 3) ev.push({ b: b0 + 2.5, k: 'chord', n: tri, soft: true });
-      let t = b0;
-      for (const [n, d] of MEL[bar]) { ev.push({ b: t, k: 'mel', n, d }); t += d; }
-    });
-    return ev.sort((a, b) => a.b - b.b);
-  })();
-  const LOOP = CHORDS.length * 3;
-  const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+    },
+  });
+  const PLAYLIST = [HORNPIPE, HORNPIPE, WALTZ];
+
   let mbus = null;
   function mroute(node, wetAmt) { node.connect(mbus); if (wetAmt) { const w = ctx.createGain(); w.gain.value = wetAmt; node.connect(w); w.connect(wet); } }
-  function accordion(n, t, d) {
+  function reed(n, t, len, peak, bright, staccato) { // accordion: two detuned reeds and a low one, with bellows vibrato
     const f = hz(n), g = ctx.createGain(), lp = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain();
-    lp.type = 'lowpass'; lp.frequency.value = 2300; lp.Q.value = 0.6;
-    vib.frequency.value = 5.4; vg.gain.value = f * 0.004; vib.connect(vg);
-    const end = t + d * BEAT;
-    for (const [type, mul, det, amp] of [['sawtooth', 1, -7, 0.5], ['sawtooth', 1, 7, 0.5], ['square', 0.5, 0, 0.22]]) {
+    lp.type = 'lowpass'; lp.frequency.value = bright; lp.Q.value = 0.6;
+    vib.frequency.value = 5.6; vg.gain.value = f * 0.004; vib.connect(vg);
+    const end = t + len * (staccato ? 0.7 : 0.94);
+    for (const [type, mul, det, amp] of [['sawtooth', 1, -8, 0.5], ['sawtooth', 1, 8, 0.5], ['square', 0.5, 0, 0.2]]) {
       const o = ctx.createOscillator(), og = ctx.createGain();
       o.type = type; o.frequency.value = f * mul; o.detune.value = det; vg.connect(o.frequency);
-      og.gain.value = amp; o.connect(og); og.connect(lp);
-      o.start(t); o.stop(end + 0.12);
+      og.gain.value = amp; o.connect(og); og.connect(lp); o.start(t); o.stop(end + 0.1);
     }
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.085, t + 0.05);
-    g.gain.setValueAtTime(0.075, Math.max(t + 0.06, end - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.1);
-    lp.connect(g); mroute(g, 0.35);
-    vib.start(t); vib.stop(end + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.025);
+    g.gain.setValueAtTime(peak * 0.85, Math.max(t + 0.03, end - 0.03)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.06);
+    lp.connect(g); mroute(g, 0.3); vib.start(t); vib.stop(end + 0.1);
+  }
+  function whistle(n, t, len) { // tin whistle: a pure tone with a breathy edge
+    const f = hz(n + 12), o = ctx.createOscillator(), g = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain();
+    o.frequency.value = f; vib.frequency.value = 6; vg.gain.value = f * 0.006; vib.connect(vg); vg.connect(o.frequency);
+    const end = t + len * 0.8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.02); g.gain.setValueAtTime(0.045, Math.max(t + 0.03, end - 0.03)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.05);
+    o.connect(g); mroute(g, 0.4); o.start(t); vib.start(t); o.stop(end + 0.08); vib.stop(end + 0.08);
+    const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    src.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 3; env(ng, t, 0.01, 0.012, len * 0.6);
+    src.connect(bp); bp.connect(ng); mroute(ng, 0.2); src.start(t, Math.random() * 2); src.stop(t + len);
   }
   function musicBox(n, t) {
     const f = hz(n + 12);
@@ -245,32 +328,69 @@
     env(g, t, 0.004, a, d); mroute(g, 0.25);
     o.start(t); o2.start(t); o.stop(t + d + 0.05); o2.stop(t + d + 0.05);
   }
-  function playEvent(e, t, round) {
-    if (e.k === 'bass') { pluckNote(e.n, t, 0.16, 0.5); pluckNote(e.n + 12, t, 0.04, 0.3); }
-    else if (e.k === 'chord') e.n.forEach((n, i) => pluckNote(n, t + i * 0.012, e.soft ? 0.025 : 0.045, 0.28));
-    else if (e.k === 'mel') { if (round % 2) musicBox(e.n, t); else accordion(e.n, t, e.d * 0.92); }
+  function tuba(n, t) { // round brass bass with a little "puh" at the start, an octave up so phones can play it
+    const f = hz(n + 12), o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f / 2;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(1600, t); lp.frequency.exponentialRampToValueAtTime(500, t + 0.25); lp.Q.value = 2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.6;
+    o.connect(lp); o2.connect(g2); g2.connect(g); lp.connect(g);
+    env(g, t, 0.012, 0.12, 0.26); mroute(g, 0.15);
+    o.start(t); o2.start(t); o.stop(t + 0.35); o2.stop(t + 0.35);
   }
-  let mus = null;
+  function tick(t, soft) { burst(t, 1900, 6, soft ? 0.05 : 0.11, 0.025, 'bandpass', 0.15); }
+  function horn(t) { // two-tone ship's horn
+    for (const [n, dt] of [[50, 0], [57, 0]]) {
+      const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = hz(n + 12); lp.type = 'lowpass'; lp.frequency.value = 900;
+      g.gain.setValueAtTime(0.0001, t + dt); g.gain.exponentialRampToValueAtTime(0.06, t + dt + 0.05); g.gain.setValueAtTime(0.06, t + 0.32); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      o.connect(lp); lp.connect(g); mroute(g, 0.5); o.start(t); o.stop(t + 0.5);
+    }
+  }
+  function slide(t) { // a slide whistle going up
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(1900, t + 0.35);
+    env(g, t, 0.03, 0.04, 0.34); o.connect(g); mroute(g, 0.4); o.start(t); o.stop(t + 0.42);
+  }
+  function playEvent(song, e, t, round) {
+    const len = (e.d || 1) * song.beat;
+    switch (e.k) {
+      case 'mel':
+        if (song.name === 'waltz') { if (Math.floor(round / PLAYLIST.length) % 2) musicBox(e.n, t); else reed(e.n, t, len * 0.98, 0.08, 2300, false); }
+        else { reed(e.n, t, len, 0.07, 3400, true); if (round % PLAYLIST.length === 1) whistle(e.n, t, len); }
+        break;
+      case 'tuba': tuba(e.n, t); break;
+      case 'stab': e.n.forEach(n => reed(n - 12, t, song.beat * 0.45, 0.028, 2000, true)); break;
+      case 'tick': tick(t, e.soft); break;
+      case 'horn': horn(t); break;
+      case 'slide': slide(t); break;
+      case 'bass': pluckNote(e.n, t, 0.16, 0.5); pluckNote(e.n + 12, t, 0.04, 0.3); break;
+      case 'chord': e.n.forEach((n, i) => pluckNote(n, t + i * 0.012, e.soft ? 0.025 : 0.045, 0.28)); break;
+    }
+  }
+  let mus = null, played = 0;
   function musicStart() {
     if (mus || !ctx || !A.sound || !A.music || document.hidden) return;
     if (!mbus) { mbus = ctx.createGain(); mbus.connect(out); }
     mbus.gain.cancelScheduledValues(ctx.currentTime);
-    mbus.gain.setValueAtTime(0.0001, ctx.currentTime); mbus.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 3);
-    mus = { start: ctx.currentTime + 0.3, i: 0, round: 0 };
-    const tick = () => {
+    mbus.gain.setValueAtTime(0.0001, ctx.currentTime); mbus.gain.exponentialRampToValueAtTime(0.55, ctx.currentTime + 2);
+    mus = { song: PLAYLIST[played % PLAYLIST.length], start: ctx.currentTime + 0.3, i: 0 };
+    const step = () => {
       if (!mus) return;
       if (ctx.state === 'running') {
         const horizon = ctx.currentTime + 0.3;
         for (;;) {
-          const e = SONG[mus.i], t = mus.start + (mus.round * LOOP + e.b) * BEAT;
+          const sg = mus.song, e = sg.ev[mus.i], t = mus.start + e.b * sg.beat;
           if (t > horizon) break;
-          if (t > ctx.currentTime - 0.05) playEvent(e, t, mus.round);
-          if (++mus.i >= SONG.length) { mus.i = 0; mus.round++; }
+          if (t > ctx.currentTime - 0.05) playEvent(sg, e, t, played);
+          if (++mus.i >= sg.ev.length) { // next tune in the playlist, one bar's breath later
+            mus.start += (sg.len + sg.meter) * sg.beat; played++;
+            mus.song = PLAYLIST[played % PLAYLIST.length]; mus.i = 0;
+          }
         }
-      } else mus.start += 0.1; // context paused: hold the song in place
-      mus.timer = setTimeout(tick, 90);
+      } else mus.start += 0.1;
+      mus.timer = setTimeout(step, 90);
     };
-    tick();
+    step();
   }
   function musicStop() {
     if (!mus) return;
@@ -279,7 +399,7 @@
   }
   A.musicPlaying = () => !!mus;
   A.setMusic = on => { A.music = on; if (on && A.sound) { init(); musicStart(); } else musicStop(); };
-  A.ambient = on => { if (on && !A.sound) return; if (on) init(); ambient(on); if (on) musicStart(); else musicStop(); };
+  A.ambient = on => { if (on && !A.sound) return; if (on) init(); ambient(on); if (on) musicStart(); else { musicStop(); if (keeper) keeper.pause(); } };
 
   A.play = function (name, arg, delay) {
     if (!A.sound || !SOUNDS[name]) return;
@@ -307,7 +427,7 @@
     } catch (e) { /* no haptics here */ }
   };
   // no music from a pocket: stop in the background, start again when the game is back
-  document.addEventListener('visibilitychange', () => { if (document.hidden) musicStop(); else if (ctx && A.sound) { init(); musicStart(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { musicStop(); if (keeper) keeper.pause(); } else if (ctx && A.sound) { init(); musicStart(); } });
 
   window.CSAudio = A;
 })();

@@ -297,8 +297,22 @@ class Board3D {
     this.t0 = performance.now();
     this.raycaster = new THREE.Raycaster();
     if (this.opts.onTap) {
+      // a tap picks a boat; a swipe on a boat moves it: along its bow is Forward, against it is Back
       const area = root.parentElement || root;
-      area.addEventListener('pointerdown', e => this.tap(e));
+      let start = null;
+      area.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, i: this.pick(e) }; });
+      area.addEventListener('pointerup', e => {
+        if (!start) return;
+        const dx = e.clientX - start.x, dy = e.clientY - start.y, i = start.i; start = null;
+        if (Math.hypot(dx, dy) < 24) { if (i >= 0) this.opts.onTap(i); return; }
+        if (i < 0 || !this.opts.onSwipe) return;
+        const n = this.L.n, d = this.s[n + i], c = new THREE.Vector3(this.vis[i].x + .5, .1, this.vis[i].y + .5);
+        const a = c.clone().project(this.camera), b = c.clone().add(new THREE.Vector3(E.DX[d] * .5, 0, E.DY[d] * .5)).project(this.camera);
+        const bx = (b.x - a.x), by = -(b.y - a.y), dot = (dx * bx + dy * by) / (Math.hypot(dx, dy) * Math.hypot(bx, by) || 1);
+        if (Math.abs(dot) < .35) { this.opts.onTap(i); return; } // across the boat: just pick it
+        this.opts.onSwipe(i, dot > 0 ? 1 : -1);
+      });
+      area.addEventListener('pointercancel', () => { start = null; });
     }
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
@@ -399,6 +413,12 @@ class Board3D {
       this.lamps.push([x, quay + .68, z]);
     };
     for (let z = .8; z < h - .2; z += 2) { lampPost(-.22, z); lampPost(w + .22, z + 1); }
+    const lampPostLand = (x, z) => {
+      B.add(M.metal, CYL(8), [x, land + .42, z], null, [.04, .84, .04], '#2d2a28');
+      B.add(M.lampGlass, BOX(), [x, land + .9, z], null, [.1, .13, .1]);
+      B.add(M.metal, cached('cone4', () => new THREE.ConeGeometry(.5, 1, 4)), [x, land + 1.0, z], [0, Math.PI / 4, 0], [.16, .08, .16], '#2d2a28');
+      this.lamps.push([x, land + .9, z]);
+    };
     lampPost(w / 2 - .5, -.22);
     // piers: stone blocks in the basin with crates, barrels or flowers on top
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -455,28 +475,76 @@ class Board3D {
     };
     const town = new THREE.Group(); this.level.add(town);
     this.houses = [];
+    // A real waterfront: a wide promenade along the canal, houses set back behind it with alleys
+    // between them, and life on the quay: benches, a cafe, nets, barrels, trees, lamp posts.
+    const gap = () => (rnd() < .45 ? .45 + rnd() * .7 : .06);
     for (let row = 0; row < 4; row++) {
-      let x = -9 - rnd() * 2; const z0 = -1.75 - row * 1.55;
-      while (x < w + 9) { const hw = 1.0 + rnd() * .7, hd = 1.05 + rnd() * .25; const g = house(x + hw / 2, z0 - hd / 2, hw, hd, 1, 0); town.add(g); this.houses.push(g); x += hw + (rnd() < .2 ? .35 : .04); }
+      let x = -9 - rnd() * 2; const z0 = -2.95 - row * 1.7;
+      while (x < w + 9) { const hw = .95 + rnd() * .75, hd = 1.05 + rnd() * .25; const g = house(x + hw / 2, z0 - hd / 2 - (rnd() < .3 ? .2 : 0), hw, hd, 1, 0); town.add(g); this.houses.push(g); x += hw + gap(); }
     }
     for (const side of [0, 1]) {
       for (let col = 0; col < 3; col++) {
-        let z = -1.2; const off = 1.75 + col * 1.5;
-        while (z < h + 5) { const hw = 1.0 + rnd() * .6, hd = 1.05 + rnd() * .2; const x = side ? w + off + hd / 2 : -off - hd / 2; const g = house(x, z + hw / 2, hw, hd, 1, side ? Math.PI / 2 : -Math.PI / 2); town.add(g); this.houses.push(g); z += hw + .04; }
+        let z = -2.6; const off = 2.75 + col * 1.6;
+        while (z < h + 5) { const hw = .95 + rnd() * .6, hd = 1.05 + rnd() * .2; const x = side ? w + off + hd / 2 : -off - hd / 2; const g = house(x, z + hw / 2, hw, hd, 1, side ? Math.PI / 2 : -Math.PI / 2); town.add(g); this.houses.push(g); z += hw + gap(); }
       }
     }
     for (let row = 0; row < 3; row++) {
-      let x = -9 - rnd() * 2; const z0 = h + 2.5 + row * 1.6;
-      while (x < w + 9) { const hw = 1.0 + rnd() * .7, hd = 1.05 + rnd() * .2; const g = house(x + hw / 2, z0 + hd / 2, hw, hd, 1, 0); town.add(g); this.houses.push(g); x += hw + (rnd() < .2 ? .35 : .04); }
+      let x = -9 - rnd() * 2; const z0 = h + 3.0 + row * 1.7;
+      while (x < w + 9) { const hw = .95 + rnd() * .75, hd = 1.05 + rnd() * .2; const g = house(x + hw / 2, z0 + hd / 2, hw, hd, 1, 0); town.add(g); this.houses.push(g); x += hw + gap(); }
     }
-    // near bank: trees, crates, flower pots (low, so they never hide the basin)
+    const nearLighthouse = (x, z) => Math.hypot(x - (w + 1.15), z + 1.1) < 1.1;
+    const bench = (x, z, ry) => {
+      B.add(M.wood, BOX(), [x, land + .13, z], [0, ry, 0], [.5, .04, .16], '#9a6a3c');
+      B.add(M.wood, BOX(), [x - Math.sin(ry) * .07, land + .22, z - Math.cos(ry) * .07], [0, ry, 0], [.5, .12, .03], '#9a6a3c');
+      for (const sx of [-.2, .2]) B.add(M.metal, BOX(), [x + Math.cos(ry) * sx, land + .06, z - Math.sin(ry) * sx], [0, ry, 0], [.03, .12, .14], '#2d2a28');
+    };
+    const cafe = (x, z) => {
+      B.add(M.metal, CYL(12), [x, land + .17, z], null, [.26, .02, .26], '#f1ece4');
+      B.add(M.metal, CYL(6), [x, land + .09, z], null, [.03, .17, .03], '#2d2a28');
+      B.add(M.metal, CYL(6), [x, land + .45, z], null, [.02, .55, .02], '#e9e2d6');
+      B.add(M.stripes, cached('cone8', () => new THREE.ConeGeometry(.5, 1, 8, 1, true)), [x, land + .76, z], null, [.7, .16, .7], '#ffffff');
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + rnd(); B.add(M.wood, BOX(), [x + Math.cos(a) * .22, land + .08, z + Math.sin(a) * .22], [0, a, 0], [.1, .16, .1], '#8a5a34'); }
+    };
+    const nets = (x, z) => {
+      B.add(M.plant, SPH(), [x, land + .05, z], null, [.5, .12, .36], '#2f5d4f');
+      for (let k = 0; k < 4; k++) B.add(M.paint, SPH(), [x + (rnd() - .5) * .4, land + .1, z + (rnd() - .5) * .25], null, [.06, .06, .06], '#f08a2c');
+    };
+    const barrels = (x, z) => { for (let k = 0; k < 3; k++) { const bx = x + (k - 1) * .2, bz = z + (k % 2) * .12; B.add(M.wood, CYL(12), [bx, land + .12, bz], null, [.18, .24, .18], '#a0683a'); B.add(M.metal, CYL(12), [bx, land + .2, bz], null, [.19, .02, .19], '#3a2a1c'); } };
+    const crates = (x, z) => { B.add(M.crate, BOX(), [x, land + .13, z], [0, rnd() * .4, 0], [.28, .26, .28], '#ffffff'); if (rnd() < .6) B.add(M.crate, BOX(), [x + .05, land + .38, z - .02], [0, rnd() * .6, 0], [.22, .22, .22], '#ffffff'); };
+    const planterTree = (x, z) => { B.add(M.stone, CYL(12), [x, land + .08, z], null, [.34, .16, .34], shade(P.stone, -.05)); this.tree(B, x, land + .14, z, .55 + rnd() * .2, rnd); };
+    const curbPost = (x, z) => { B.add(M.wood, CYL(10), [x, land + .1, z], null, [.1, .2, .1], '#5a3a22'); B.add(M.paint, cached('coil', () => new THREE.TorusGeometry(.1, .025, 6, 14)), [x, land + .03, z], [Math.PI / 2, 0, 0], [.8, .8, .8], '#d8bf8a'); };
+    // the far promenade (between the canal and the houses)
+    for (let x = -7; x < w + 7; x += 1.1 + rnd() * .4) if (!nearLighthouse(x, -1.5)) curbPost(x, -1.48);
+    for (let x = -7; x < w + 7; x += 2.4) if (!nearLighthouse(x, -2.6)) { lampPostLand(x, -2.62); }
+    for (let x = -6.5; x < w + 6.5; x += 1.2 + rnd() * .9) {
+      const z = -1.9 - rnd() * .5, r = rnd();
+      if (nearLighthouse(x, z)) continue;
+      if (r < .2) bench(x, -1.78, 0); else if (r < .38) cafe(x, -2.2); else if (r < .52) nets(x, z);
+      else if (r < .66) barrels(x, z); else if (r < .8) crates(x, z); else planterTree(x, -2.3);
+    }
+    // the side promenades
+    for (const side of [0, 1]) {
+      const xc = side ? w + 1.48 : -1.48, xm = side ? w + 1.95 : -1.95;
+      for (let z = -.6; z < h + 1; z += 1.2 + rnd() * .5) if (!nearLighthouse(xc, z)) curbPost(xc, z);
+      for (let z = 0; z < h + 1; z += 1.1 + rnd() * .9) {
+        const r = rnd(); if (nearLighthouse(xm, z)) continue;
+        if (r < .25) bench(xm - (side ? -.1 : .1), z, side ? -Math.PI / 2 : Math.PI / 2); else if (r < .45) barrels(xm, z); else if (r < .65) crates(xm, z); else if (r < .8) nets(xm, z); else planterTree(xm + (side ? .2 : -.2), z);
+      }
+    }
+    // the near bank: low things only, so nothing hides the basin
     for (let x = -6; x < w + 6; x += .9 + rnd() * .8) {
-      const z = h + 1.65 + rnd() * .35, r = rnd();
-      if (r < .45) this.tree(B, x, land, z, .5 + rnd() * .2, rnd);
-      else if (r < .7) B.add(M.crate, BOX(), [x, land + .15, z], [0, rnd(), 0], [.32, .3, .32], '#ffffff');
+      const z = h + 1.75 + rnd() * .4, r = rnd();
+      if (r < .3) this.tree(B, x, land, z + .3, .5 + rnd() * .2, rnd);
+      else if (r < .5) crates(x, z); else if (r < .65) barrels(x, z); else if (r < .8) nets(x, z);
       else { B.add(M.paint, CYL(10), [x, land + .1, z], null, [.28, .2, .28], '#b5603a'); this.flowers(B, x, land + .22, z, .3, rnd); }
     }
-    for (let x = -6; x < w + 6; x += .7 + rnd() * .9) if (rnd() < .5) { B.add(M.paint, CYL(10), [x, land + .09, -1.55], null, [.22, .18, .22], '#b5603a'); this.flowers(B, x, land + .2, -1.55, .26, rnd); }
+    for (let x = -7; x < w + 7; x += 1.2 + rnd() * .4) curbPost(x, h + 1.48);
+    // fishing boats moored in the outer canal
+    this.moored = [];
+    const spots = [];
+    for (let x = .3; x < w - .3; x += 1.3 + rnd() * 1.2) spots.push([x, -.88, Math.PI / 2 * (rnd() < .5 ? 1 : -1)]);
+    for (let z = .6; z < h - .3; z += 1.5 + rnd() * 1.5) spots.push([rnd() < .5 ? -.88 : w + .88, z, rnd() < .5 ? 0 : Math.PI]);
+    for (const [x, z, ry] of spots) if (rnd() < .6 && !nearLighthouse(x, z)) this.moored.push(this.fishingBoat(x, z, ry + (rnd() - .5) * .2, rnd));
     // the lighthouse on rocks at the far corner
     {
       const lx = w + 1.15, lz = -1.1, g = new THREE.Group(); g.position.set(lx, 0, lz);
@@ -526,6 +594,24 @@ class Board3D {
     B.add(M.wood, CYL(8), [x, y + s * .35, z], null, [s * .14, s * .7, s * .14], '#6a4326');
     const base = ['#4f8a3e', '#5d9643', '#47804a', '#6b963c'][Math.floor(rnd() * 4)];
     for (let k = 0; k < 5; k++) B.add(M.plant, SPH(), [x + (rnd() - .5) * s * .6, y + s * (.8 + rnd() * .35), z + (rnd() - .5) * s * .6], [rnd(), rnd(), 0], [s * .7, s * .6, s * .7], col(base).offsetHSL(0, 0, (rnd() - .5) * .08).getStyle());
+  }
+  fishingBoat(x, z, ry, rnd) {
+    if (!GEO.has('hull')) { const b = this.boat(0); b.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); }
+    const H = GEO.get('hull'), g = new THREE.Group(), M = this.mats;
+    const hullCol = ['#f3efe6', '#3a6fa8', '#c8553d', '#2f8a6a'][Math.floor(rnd() * 4)], stripe = hullCol === '#f3efe6' ? '#2e5f9a' : '#f3efe6';
+    const paint = new THREE.MeshStandardMaterial({ color: hullCol, roughness: .5 }); paint.userData.own = true;
+    const rim = new THREE.MeshStandardMaterial({ color: stripe, roughness: .5 }); rim.userData.own = true;
+    const deck = new THREE.MeshStandardMaterial({ color: 0xd8a466, map: this.tex.wood, roughness: .8 }); deck.userData.own = true;
+    for (const [geo, mat] of [[H.wall, paint], [H.bottom, paint], [H.rim, rim], [H.deck, deck]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+    const parts = new Batch();
+    parts.add(M.paint, BOX(), [0, .14, .08], null, [.24, .16, .2], '#f6f2ea');
+    parts.add(M.paint, BOX(), [0, .24, .08], null, [.28, .03, .24], hullCol === '#f3efe6' ? '#2e5f9a' : '#c8553d');
+    parts.add(M.plant, SPH(), [0, .07, -.18], null, [.2, .07, .14], '#2f5d4f');
+    parts.build(g);
+    g.scale.setScalar(1.25); g.position.set(x, 0, z); g.rotation.y = ry;
+    g.userData.phase = rnd() * 6;
+    this.level.add(g);
+    return g;
   }
   gull() {
     const g = new THREE.Group(), M = this.mats, B = new Batch();
@@ -802,19 +888,19 @@ class Board3D {
     }
   }
 
-  tap(e) {
-    if (!this.L || !this.opts.onTap) return;
+  pick(e) {
+    if (!this.L) return -1;
     const cr = this.canvas.getBoundingClientRect();
     const p = new THREE.Vector2((e.clientX - cr.left) / cr.width * 2 - 1, -((e.clientY - cr.top) / cr.height) * 2 + 1);
     this.raycaster.setFromCamera(p, this.camera);
     const hits = this.raycaster.intersectObjects(this.boats.map(b => b.root), true);
-    if (hits.length) { let o = hits[0].object; while (o && !this.boats.some(b => b.root === o)) o = o.parent; const i = this.boats.findIndex(b => b.root === o); if (i >= 0) return this.opts.onTap(i); }
+    if (hits.length) { let o = hits[0].object; while (o && !this.boats.some(b => b.root === o)) o = o.parent; const i = this.boats.findIndex(b => b.root === o); if (i >= 0) return i; }
     // otherwise the boat whose square was tapped (or the nearest within half a square)
     const hit = new THREE.Vector3();
-    if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return;
+    if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return -1;
     let best = -1, bd = .75;
     this.vis.forEach((v, i) => { const d = Math.hypot(hit.x - (v.x + .5), hit.z - (v.y + .5)); if (d < bd) { bd = d; best = i; } });
-    if (best >= 0) this.opts.onTap(best);
+    return best;
   }
 
   // ---------- every frame ----------
@@ -844,6 +930,7 @@ class Board3D {
         w1.rotation.z = Math.sin(now / 40) * .9; w2.rotation.z = -Math.sin(now / 40) * .9;
       } else { w1.rotation.z = .1; w2.rotation.z = -.1; g.rotation.x = Math.max(0, Math.sin(t * 1.3 + i * 2)) * .25; }
     });
+    if (this.moored && !this.reduce) for (const m of this.moored) { m.position.y = Math.sin(t * 1.5 + m.userData.phase) * .015; m.rotation.z = Math.sin(t * 1.1 + m.userData.phase) * .035; }
     if (this.sparks) for (const sp of this.sparks) { const a = (now - sp.userData.t) / 900; sp.material.opacity = a < 0 || a > 1 ? 0 : Math.sin(a * Math.PI); sp.scale.setScalar(.12 + .25 * Math.sin(Math.max(0, Math.min(1, a)) * Math.PI)); sp.position.y = .1 + a * .3; }
     if (this.snapped) this.snapped = this.snapped.filter(r => { const a = (now - r.snap) / 450; r.mat.opacity = Math.max(0, 1 - a); if (a >= 1) { this.level.remove(r.mesh); r.mesh.geometry.dispose(); return false; } return true; });
     this.renderer.render(this.scene, this.camera);

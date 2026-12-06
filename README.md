@@ -33,9 +33,14 @@ with oars on every move. Without WebGL a painted water is used.
 Files: `board.js` (basin, town painting and animation), `water.js`, `game.js` (screens and flow), `style.css`.
 When you change a file, raise the `?v=` number on its tag in `index.html` so phones fetch the new copy.
 
-Music: "Harbour Waltz", an original accordion waltz in G (3/4, 96 bpm) with plucked bass and ukulele
-chords, played live by `audio.js`; every second round the tune moves to a music box. It stops while
-the game is in the background and has its own switch in Settings.
+Music (original, played live by `audio.js`): "Bosun's Hornpipe" (D major, 4/4, 132 bpm: tuba oom-pah,
+accordion, tin whistle, woodblock, a ship's horn toot) twice, then "Harbour Waltz" as a breather. It stops
+while the game is in the background and has its own switch in Settings. On iPhone the game plays as media
+(audioSession "playback", or a silent looping <audio> on older iOS), so the silent switch does not mute it.
+
+Map: levels sit on a wooden boardwalk winding up through islands (Candy-Crush style), with stars, a sign
+per district and a little boat on the current level; only the districts near the view are drawn.
+Controls: tap a boat to pick its group, then Forward/Back, or swipe on a boat (along its bow = Forward).
 
 ## Rules (engine.js is the single source of truth)
 Pick a group, press Forward (each block steps along its arrow, the boat's bow) or Back (against it). Blocks stopped by a

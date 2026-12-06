@@ -10,7 +10,7 @@
 <title>COUNTERSHIFT</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=1003">
+<link rel="stylesheet" href="style.css?v=2012">
 </head>
 <body>
 <div id="app">
@@ -36,6 +36,16 @@
       </div>
     </nav>
     <p class="menu-foot" id="mFoot"></p>
+  </section>
+
+  <section id="map" class="screen" hidden>
+    <div class="map-scroll" id="mapScroll"><div class="map-inner" id="mapInner"></div></div>
+    <header class="bar map-bar">
+      <button id="mapHome" class="round" aria-label="menu"><svg viewBox="0 0 100 100"><path d="M60 24L34 50l26 26" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="sign"><i class="hang l"></i><i class="hang r"></i><b id="mapTitle"></b><span id="mapChap"></span></div>
+      <div class="round count"><b id="mapStars">0</b><span class="star"></span></div>
+    </header>
+    <div class="map-foot"><button id="mapPlay" class="btn primary"></button></div>
   </section>
 
   <section id="game" class="screen" hidden>
@@ -66,10 +76,10 @@
 </div>
 <script src="engine.js?v=1003"></script>
 <script src="levels.js?v=1003"></script>
-<script src="audio.js?v=2002"></script>
+<script src="audio.js?v=2010"></script>
 <script src="water.js?v=1003"></script>
-<script src="board.js?v=1003"></script>
-<script type="module" src="scene3d.js?v=2001"></script>
-<script defer src="game.js?v=2002"></script>
+<script src="board.js?v=2012"></script>
+<script type="module" src="scene3d.js?v=2012"></script>
+<script defer src="game.js?v=2012"></script>
 </body>
 </html>

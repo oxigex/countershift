@@ -91,9 +91,14 @@
       this.reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.raf = 0;
       if (this.opts.onTap) {
-        this.inner.addEventListener('click', e => {
-          const p = e.target.closest('.boat');
-          if (p) this.opts.onTap(+p.dataset.i);
+        let start = null;
+        this.inner.addEventListener('pointerdown', e => { const p = e.target.closest('.boat'); start = { x: e.clientX, y: e.clientY, i: p ? +p.dataset.i : -1 }; });
+        this.inner.addEventListener('pointerup', e => {
+          if (!start || start.i < 0) { start = null; return; }
+          const dx = e.clientX - start.x, dy = e.clientY - start.y, i = start.i; start = null;
+          if (Math.hypot(dx, dy) < 24 || !this.opts.onSwipe) { this.opts.onTap(i); return; }
+          const d = this.s[this.L.n + i], dot = (dx * E.DX[d] + dy * E.DY[d]) / Math.hypot(dx, dy);
+          if (Math.abs(dot) < .35) this.opts.onTap(i); else this.opts.onSwipe(i, dot > 0 ? 1 : -1);
         });
       }
     }

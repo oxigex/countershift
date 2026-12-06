@@ -29,7 +29,7 @@
 
   const STR = {
     tr: {
-      tagline: 'kanal kasabasında bir bulmaca', play: 'Başla', cont: 'Devam et · {0}', levels: 'Bölümler', rules: 'Nasıl oynanır',
+      tagline: 'kanal kasabasında bir bulmaca', play: 'Başla', cont: 'Devam et · {0}', levels: 'Harita', rules: 'Nasıl oynanır',
       settings: 'Ayarlar', foot: '{0} / {1} bölüm çözüldü', level: 'Bölüm {0}', movesLbl: 'hamle',
       fwd: 'İleri', back: 'Geri', undo: 'Geri al', restart: 'Baştan', hint: 'İpucu', skip: 'Atla',
       next: 'Sonraki bölüm', retry: 'Yeniden oyna', menu: 'Menü', close: 'Kapat', solved: 'Işıklar yandı',
@@ -40,7 +40,7 @@
       hintCap: 'Bu durumdan çözüm hesaplanamadı. Geri almayı dene.',
       hint1: 'En az {0} hamle kaldı. Işıldayan tekne sıradaki hamlede.',
       hint2: 'Sıradaki hamlenin yönü: {0}.', hint3: 'Sıradaki hamle: bu grup, {0}.',
-      dFwd: 'ileri', dBack: 'geri', chapter: '{0}. Mahalle · {1}',
+      dFwd: 'ileri', dBack: 'geri', chapter: '{0}. Mahalle{1}',
       sound: 'Ses', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', on: 'Açık', off: 'Kapalı',
       reset: 'İlerlemeyi sıfırla', resetSure: 'Emin misin? Tekrar dokun', resetDone: 'İlerleme sıfırlandı.',
       hapticNote: 'Titreşim Android’de ve iOS 18+ Safari’de çalışır.',
@@ -62,7 +62,7 @@
       tip_split: 'İki kazık arasındaki kesiciye giren tekne halatından kurtulur.',
     },
     en: {
-      tagline: 'a puzzle in a canal town', play: 'Play', cont: 'Continue · {0}', levels: 'Levels', rules: 'How to play',
+      tagline: 'a puzzle in a canal town', play: 'Play', cont: 'Continue · {0}', levels: 'Map', rules: 'How to play',
       settings: 'Settings', foot: '{0} / {1} levels solved', level: 'Level {0}', movesLbl: 'moves',
       fwd: 'Forward', back: 'Back', undo: 'Undo', restart: 'Restart', hint: 'Hint', skip: 'Skip',
       next: 'Next level', retry: 'Play again', menu: 'Menu', close: 'Close', solved: 'Lights on',
@@ -73,7 +73,7 @@
       hintCap: 'Could not compute a solution from here. Try undoing.',
       hint1: 'At least {0} moves left. The glowing boat is in the next move.',
       hint2: 'Direction of the next move: {0}.', hint3: 'Next move: this group, {0}.',
-      dFwd: 'forward', dBack: 'back', chapter: 'District {0} · {1}',
+      dFwd: 'forward', dBack: 'back', chapter: 'District {0}{1}',
       sound: 'Sound', music: 'Music', haptics: 'Vibration', language: 'Language', on: 'On', off: 'Off',
       reset: 'Reset progress', resetSure: 'Sure? Tap again', resetDone: 'Progress reset.',
       hapticNote: 'Vibration works on Android and on iOS 18+ Safari.',
@@ -166,25 +166,116 @@
   }
   function stopDemo() { demoRun++; clearTimeout(demoTimer); }
 
-  function showLevels() {
-    let html = `<h2>${t('levels')}</h2>`;
-    for (let c = 0; c * 50 < LEVELS.length; c++) {
-      const p = Board.palette(c);
-      html += `<h3 class="chap"><i style="--water:${p.water};--deep:${p.deep};--stone:${p.stone}"></i>${t('chapter', c + 1, chapName(c))}</h3><div class="tokens">`;
-      for (const l of LEVELS.slice(c * 50, c * 50 + 50)) {
-        const ok = canPlay(l.id), best = save.best[l.id];
-        const cls = ['token', best ? 'done' : '', best && best <= l.len ? 'perfect' : '', l.id === save.current ? 'cur' : '', ok ? '' : 'locked'].join(' ');
-        html += `<button class="${cls}" data-level="${l.id}" ${ok ? '' : 'disabled'}><b>${l.id}</b></button>`;
-      }
-      html += '</div>';
-    }
-    html += `<div class="sheet-actions"><button class="btn small" data-act="close">${t('close')}</button></div>`;
-    if (DEV) html += `<p class="fine"><a href="debug.html">${t('debug')}</a></p>`;
-    openSheet(html, 'full');
-    // scroll only inside the paper; scrollIntoView would also shift the whole page
-    const pb = $('sheetBody'), cur = pb.querySelector('.cur');
-    if (cur) pb.scrollTop = Math.max(0, cur.offsetTop - pb.clientHeight / 2);
+  // ---------- the map: a boardwalk winding up through the harbour, one stop per level ----------
+  // Level 1 is at the bottom. Only the chapters near the view are drawn, so 1000 stops stay light.
+  const STEP = 96, PAD_TOP = 190, PAD_BOT = 250, CH_LEN = 50;
+  const starsFor = id => { const b = save.best[id], l = LEVELS[id - 1]; return !b ? 0 : b <= l.len ? 3 : b <= Math.ceil(l.len * 1.5) ? 2 : 1; };
+  const mapH = () => PAD_TOP + PAD_BOT + (LEVELS.length - 1) * STEP;
+  function nodeXY(i, W) { // i: level id
+    const amp = Math.min(W * .3, 130), t = i * .55;
+    return [W / 2 + amp * Math.sin(t) + amp * .25 * Math.sin(t * 2.3 + 1), mapH() - PAD_BOT - (i - 1) * STEP];
   }
+  function mrng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+  function smooth(pts) { // Catmull-Rom through the points as cubic Béziers
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
+  function island(r, x, y, sz, P) {
+    let s = '';
+    const pts = []; for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = sz * (.75 + r() * .4); pts.push([x + Math.cos(a) * rr * 1.25, y + Math.sin(a) * rr * .7]); }
+    const blob = smooth(pts.concat([pts[0], pts[1]]).slice(0, 11));
+    s += `<path d="${blob}" transform="translate(0 7)" fill="rgba(0,40,70,.25)"/><path d="${blob}" fill="#e9d2a2" stroke="#fff6dd" stroke-width="3"/>`;
+    s += `<ellipse cx="${x}" cy="${y - sz * .08}" rx="${sz * .95}" ry="${sz * .48}" fill="${P.green}"/>`;
+    const n = 1 + Math.floor(r() * 3);
+    for (let k = 0; k < n; k++) {
+      const hx = x + (k - (n - 1) / 2) * sz * .55, hy = y - sz * .2 + r() * sz * .15, hw = sz * .34, hh = sz * .28;
+      const roof = ['#d9643a', '#c85532', '#e48a4c', '#7d8f9c'][Math.floor(r() * 4)];
+      s += `<rect x="${hx - hw / 2}" y="${hy - hh}" width="${hw}" height="${hh}" fill="#f6e7cf" stroke="#d6c4a6"/>`;
+      s += `<path d="M${hx - hw * .62} ${hy - hh}L${hx} ${hy - hh - hw * .45}L${hx + hw * .62} ${hy - hh}z" fill="${roof}"/>`;
+      s += `<rect x="${hx - hw * .12}" y="${hy - hh * .55}" width="${hw * .24}" height="${hh * .3}" fill="#ffc86a"/>`;
+    }
+    if (r() < .6) { const tx = x + sz * (r() < .5 ? -.8 : .8), ty = y - sz * .1; s += `<circle cx="${tx}" cy="${ty - sz * .25}" r="${sz * .26}" fill="#4f8a3e"/><circle cx="${tx - sz * .08}" cy="${ty - sz * .32}" r="${sz * .12}" fill="#6aa64a"/>`; }
+    return s;
+  }
+  function bandHTML(c, W) {
+    const P = Board.palette(c), r = mrng(c * 977 + 13);
+    P.green = ['#6aa64a', '#5d9643', '#7aa84a', '#5f9a52'][c % 4];
+    const first = c * CH_LEN + 1, last = Math.min(LEVELS.length, first + CH_LEN - 1);
+    const top = nodeXY(last, W)[1] - STEP / 2 - (last === LEVELS.length ? PAD_TOP : 0), bottom = nodeXY(first, W)[1] + STEP / 2 + (c === 0 ? PAD_BOT : 0);
+    const H = bottom - top;
+    let svg = `<svg class="band-art" width="${W}" height="${H}" viewBox="0 ${top} ${W} ${H}" aria-hidden="true">`;
+    for (let k = 0; k < H / 40; k++) { const x = r() * W, y = top + r() * H; svg += `<path d="M${x} ${y}q7 -5 14 0t14 0" class="wv"/>`; }
+    for (let y = top + 60; y < bottom - 40; y += 150 + r() * 120) {
+      const left = r() < .5, x = left ? W * (.07 + r() * .1) : W * (.83 + r() * .1);
+      svg += island(r, x, y, 34 + r() * 22, P);
+    }
+    if (r() < .7) { const y = top + r() * H, x = r() < .5 ? 24 : W - 24; svg += `<g transform="translate(${x} ${y})"><path d="M-9 0L-6 -46H6L9 0z" fill="#f3ece2"/><path d="M-8 -12H8M-7 -28H7" stroke="#d2453a" stroke-width="7"/><rect x="-7" y="-58" width="14" height="12" fill="#ffe08a"/><path d="M-10 -58L0 -70L10 -58z" fill="#c03a30"/></g>`; }
+    const pts = []; for (let i = Math.max(1, first - 1); i <= Math.min(LEVELS.length, last + 1); i++) pts.push(nodeXY(i, W));
+    const d = smooth(pts);
+    svg += `<path d="${d}" class="walk-shadow"/><path d="${d}" class="walk"/><path d="${d}" class="walk-planks"/>`;
+    svg += '</svg>';
+    let html = `<div class="band" data-c="${c}" style="top:${top}px;height:${H}px;background:linear-gradient(180deg, ${P.deep}, ${P.water} 50%, ${P.deep})">${svg}`;
+    const [sx, sy] = nodeXY(first, W);
+    html += `<div class="sign chap-sign" style="left:${sx < W / 2 ? sx + 70 : sx - 70}px;top:${sy - top + 8}px"><b>${t('chapter', c + 1, '')}</b><span>${chapName(c)}</span></div>`;
+    for (let i = first; i <= last; i++) {
+      const [x, y] = nodeXY(i, W), ok = canPlay(i), st = starsFor(i);
+      const cls = ['node', st ? 'done' : '', i === save.current ? 'cur' : '', ok ? '' : 'locked'].join(' ');
+      html += `<button class="${cls}" data-level="${i}" style="left:${x}px;top:${y - top}px" ${ok ? '' : 'disabled'} aria-label="${t('level', i)}"><b>${i}</b>`;
+      if (st) html += `<span class="nstars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}"></i>`).join('')}</span>`;
+      html += '</button>';
+    }
+    return html + '</div>';
+  }
+  let mapW = 0, mapRaf = 0, lastMarker = 0;
+  function renderBands(force) {
+    const sc = $('mapScroll'), inner = $('mapInner'), W = sc.clientWidth;
+    if (force || W !== mapW) { inner.innerHTML = '<div class="marker" id="mapMarker"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8v48" stroke="#4a2f1c" stroke-width="5"/><path d="M52 10l30 12-30 12z" fill="#e2553b"/><path d="M12 60h76l-12 22H24z" fill="#2e6fd0" stroke="#183e7a" stroke-width="4"/><path d="M18 60h64" stroke="#fff" stroke-width="5"/></svg></div>'; mapW = W; inner.style.height = mapH() + 'px'; }
+    const H = mapH(), y0 = sc.scrollTop, y1 = y0 + sc.clientHeight;
+    const nch = Math.ceil(LEVELS.length / CH_LEN), want = new Set();
+    for (let c = 0; c < nch; c++) {
+      const first = c * CH_LEN + 1, last = Math.min(LEVELS.length, first + CH_LEN - 1);
+      const top = nodeXY(last, W)[1] - STEP, bottom = nodeXY(first, W)[1] + STEP;
+      if (bottom > y0 - 600 && top < y1 + 600) want.add(c);
+    }
+    for (const b of [...inner.querySelectorAll('.band')]) if (!want.has(+b.dataset.c)) b.remove();
+    for (const c of want) if (!inner.querySelector(`.band[data-c="${c}"]`)) inner.insertAdjacentHTML('beforeend', bandHTML(c, W));
+    // the chapter name in the header follows the view
+    const mid = (y0 + y1) / 2, lv = Math.max(1, Math.min(LEVELS.length, Math.round((H - PAD_BOT - mid) / STEP) + 1));
+    $('mapChap').textContent = chapName(chapterOf(lv));
+  }
+  function placeMarker(id, animate) {
+    const m = $('mapMarker'); if (!m) return;
+    const [x, y] = nodeXY(id, mapW);
+    m.classList.toggle('moving', !!animate);
+    m.style.transform = `translate(${x}px, ${y - 58}px)`;
+  }
+  function showMap() {
+    show('map');
+    const sc = $('mapScroll');
+    renderBands(true);
+    const cur = Math.min(save.current, LEVELS.length), from = lastMarker && lastMarker !== cur ? lastMarker : cur;
+    sc.scrollTop = nodeXY(from, mapW)[1] - sc.clientHeight * .55;
+    renderBands();
+    placeMarker(from, false);
+    if (from !== cur) setTimeout(() => {
+      placeMarker(cur, true);
+      sc.scrollTo({ top: nodeXY(cur, mapW)[1] - sc.clientHeight * .55, behavior: 'smooth' });
+      AU.play('seat', 2);
+    }, 450);
+    lastMarker = cur;
+    let total = 0; for (const id in save.best) total += starsFor(+id);
+    $('mapStars').textContent = total;
+    $('mapPlay').textContent = t('cont', t('level', cur));
+  }
+  $('mapScroll').addEventListener('scroll', () => { cancelAnimationFrame(mapRaf); mapRaf = requestAnimationFrame(() => renderBands()); }, { passive: true });
+  $('mapInner').addEventListener('click', e => {
+    const b = e.target.closest('.node'); if (!b || b.disabled) return;
+    AU.unlock(); AU.play('tap'); load(+b.dataset.level);
+  });
 
   function showSettings(resetArmed) {
     const tog = (k, v) => `<button class="toggle ${v ? 'on' : ''}" data-act="${k}"><span>${t(k)}</span><em>${t(v ? 'on' : 'off')}</em></button>`;
@@ -199,7 +290,8 @@
 
   // ---------- game ----------
   let lv, L, s0, s, hist, moves, sel, hint, startedAt, won, busy = false;
-  const board = new Board($('board'), B3 ? { onTap: tapPiece, canvas: $('game3d') } : { onTap: tapPiece, scene: $('gameScene'), water: $('gameWater') });
+  const onSwipe = (i, sign) => { if (won || busy) return; tapPiece(i); move(sign); };
+  const board = new Board($('board'), B3 ? { onTap: tapPiece, onSwipe, canvas: $('game3d') } : { onTap: tapPiece, onSwipe, scene: $('gameScene'), water: $('gameWater') });
 
   function load(id) {
     id = Math.max(1, Math.min(LEVELS.length, id | 0));
@@ -375,10 +467,12 @@
 
   const press = (id, fn) => $(id).addEventListener('click', () => { AU.unlock(); fn(); });
   press('mPlay', () => { AU.play('tap'); load(save.current || 1); });
-  press('mLevels', () => { AU.play('tap'); showLevels(); });
+  press('mLevels', () => { AU.play('tap'); showMap(); });
+  press('mapHome', () => { AU.play('tap'); show('menu'); });
+  press('mapPlay', () => { AU.play('tap'); load(save.current || 1); });
   press('mRules', () => { AU.play('tap'); openSheet(`<h2>${t('rules')}</h2>${t('rulesBody')}<div class="sheet-actions"><button class="btn small" data-act="close">${t('close')}</button></div>`); });
   press('mSettings', () => { AU.play('tap'); showSettings(); });
-  press('gHome', () => { AU.play('tap'); closeSheet(); show('menu'); });
+  press('gHome', () => { AU.play('tap'); closeSheet(); showMap(); });
   press('bFwd', () => move(1));
   press('bBack', () => move(-1));
   press('bUndo', undo);
@@ -412,6 +506,7 @@
   window.addEventListener('resize', refit);
   if (window.ResizeObserver) { let rq = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(refit); }); ro.observe($('stage')); ro.observe(document.querySelector('.demo-stage')); }
 
+  $('mapTitle').textContent = t('levels');
   $('bFwd').querySelector('span').textContent = t('fwd');
   $('bBack').querySelector('span').textContent = t('back');
   $('bUndo').querySelector('span').textContent = t('undo');
