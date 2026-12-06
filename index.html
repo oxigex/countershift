@@ -16,6 +16,7 @@
 <div id="app">
 
   <section id="menu" class="screen">
+    <canvas class="scene3d" id="menu3d" aria-hidden="true"></canvas>
     <canvas class="water" id="menuWater" aria-hidden="true"></canvas>
     <canvas class="scene" id="menuScene" aria-hidden="true"></canvas>
     <div class="menu-head">
@@ -38,6 +39,7 @@
   </section>
 
   <section id="game" class="screen" hidden>
+    <canvas class="scene3d" id="game3d" aria-hidden="true"></canvas>
     <canvas class="water" id="gameWater" aria-hidden="true"></canvas>
     <canvas class="scene" id="gameScene" aria-hidden="true"></canvas>
     <header class="bar">
@@ -67,6 +69,7 @@
 <script src="audio.js?v=1003"></script>
 <script src="water.js?v=1003"></script>
 <script src="board.js?v=1003"></script>
-<script src="game.js?v=1003"></script>
+<script type="module" src="scene3d.js?v=2001"></script>
+<script defer src="game.js?v=2000"></script>
 </body>
 </html>

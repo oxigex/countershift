@@ -1,7 +1,11 @@
 /* COUNTERSHIFT — screens and game flow. Rules: engine.js · view: board.js · sound: audio.js */
 (function () {
   'use strict';
-  const E = window.CS, LEVELS = window.LEVELS || [], AU = window.CSAudio, Board = window.CSBoard;
+  const E = window.CS, LEVELS = window.LEVELS || [], AU = window.CSAudio;
+  // the 3D harbour when the browser can draw it (scene3d.js), the painted 2D one otherwise (board.js)
+  const B3 = window.CSBoard3D && window.CSBoard3D.supported() ? window.CSBoard3D : null;
+  const Board = B3 || window.CSBoard;
+  if (B3) document.body.classList.add('three');
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -136,7 +140,7 @@
     renderMenu();
     if (!LEVELS[1]) return;
     const lv = LEVELS[1], L = E.parse(lv), s0 = E.initState(L);
-    if (!demo) demo = new Board($('demo'), { scene: $('menuScene'), water: $('menuWater') });
+    if (!demo) demo = new Board($('demo'), B3 ? { canvas: $('menu3d') } : { scene: $('menuScene'), water: $('menuWater') });
     demo.setPalette(chapterOf(save.current || 1));
     demo.setLevel(lv, L, s0);
     const fit = () => { const st = document.querySelector('.demo-stage'); demo.layout(st.clientWidth - 8, st.clientHeight - 8); };
@@ -195,7 +199,7 @@
 
   // ---------- game ----------
   let lv, L, s0, s, hist, moves, sel, hint, startedAt, won, busy = false;
-  const board = new Board($('board'), { onTap: tapPiece, scene: $('gameScene'), water: $('gameWater') });
+  const board = new Board($('board'), B3 ? { onTap: tapPiece, canvas: $('game3d') } : { onTap: tapPiece, scene: $('gameScene'), water: $('gameWater') });
 
   function load(id) {
     id = Math.max(1, Math.min(LEVELS.length, id | 0));

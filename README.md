@@ -3,7 +3,7 @@
 Abstract mechanical logic puzzle. Plain HTML/CSS/JS, no dependencies, no build step.
 
 ## Play
-Open `index.html` in a browser (works from `file://`), or serve the folder:
+Play online: https://oxigex.github.io/countershift/ — or serve the folder (the 3D scene is an ES module, so `file://` falls back to 2D):
 
     python3 -m http.server 8765    # → http://127.0.0.1:8765
 
@@ -11,6 +11,12 @@ Open `index.html` in a browser (works from `file://`), or serve the folder:
 `?lang=tr` / `?lang=en` sets the language. Keys: ←/→ move, 1–6 or Tab pick a group, Z undo, R restart, H hint.
 
 ## Look and feel
+The game draws a 3D harbour with three.js (`scene3d.js`, library in `vendor/three/`, MIT): a tilted
+perspective camera, a low warm sun with soft shadows, live water (refraction, caustics, glints, foam, boat
+wakes), stone quay and piers, a town with lit windows, a lighthouse and gulls; boats are small 3D models
+that row, bob and carry their colour and symbol on a flag. Browsers without WebGL get the painted 2D
+version described below (`board.js` + `water.js`).
+
 A sunny little harbour town in warm evening light, drawn at an angle so stone, crates and boats have a
 visible front face. Each block is a boat whose bow is its direction; its flag carries its colour and symbol.
 A group is boats tied with rope; targets are glowing dashed berths. Walls are crates on stone, `G` a wooden

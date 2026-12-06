@@ -21,9 +21,16 @@ button { font: inherit; -webkit-appearance: none; appearance: none; }
   padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px);
 }
 .screen > * { position: relative; z-index: 3; }
-.screen > .water, .screen > .scene, .screen > .town-lights { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.screen > .scene3d, .screen > .water, .screen > .scene, .screen > .town-lights { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .screen > .scene { z-index: 1; }
 .screen > .town-lights { z-index: 2; }
+.screen > .scene3d { display: none; touch-action: none; }
+body.three .screen > .scene3d { display: block; }
+body.three .screen > .water, body.three .screen > .scene, body.three .screen > .town-lights { display: none; }
+body.three .screen::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(60, 30, 10, .35));
+}
 .haptic { position: fixed; left: -200px; top: -200px; opacity: 0; pointer-events: none; }
 
 /* ---------- wooden sign ---------- */
