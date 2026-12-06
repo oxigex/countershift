@@ -46,8 +46,10 @@ accordion, tin whistle, woodblock, a ship's horn toot) twice, then "Harbour Walt
 while the game is in the background and has its own switch in Settings. On iPhone the game plays as media
 (audioSession "playback", or a silent looping <audio> on older iOS), so the silent switch does not mute it.
 
-Map (mapart.js + game.js): a walk winding up through the town, one stop per level, a little boat on the
-current one. Every district has its own colours, hour of the day (morning to night), kind of path, island
+Map (mapart.js + game.js): a pier walk on pilings with rope rails winding up a canal, one lifebuoy per
+level (red when solved, the current one glowing), a ship's wheel for each district finale and a little boat
+on the current level. Both banks run the whole way with beaches, foam and shallows, a lane, houses, trees
+and piers with boats; islets sit in the wider water, cloud shadows drift over it and gulls fly across. Every district has its own colours, hour of the day (morning to night), kind of path, island
 props and a landmark that lights up when its last level is solved; a gate opens each district. Only the
 districts reached so far are shown, the next one lies under fog (name and "a new piece is waiting" when
 it brings one) and the fog lifts with a toast when it opens. Special stops: NEW (a level that introduces a

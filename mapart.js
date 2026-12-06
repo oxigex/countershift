@@ -31,12 +31,14 @@
     T('#1d3566', '#111f42', '#a99a85', '#3f5e4a', 'night', ['stones', '#c9b88a', '#ffe7a0'], ['lantern', 'rock', 'house'], ['#3a4a6a', '#6a5a7a', '#4a5a7a']),
   ];
   const theme = c => THEMES[c % THEMES.length];
+  const shadeHex = (h, k) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k))); return `rgb(${c.join(',')})`; };
   const glowy = th => th.mood === 'dusk' || th.mood === 'night';
 
   const f = n => (+n).toFixed(1);
   const spin = (dur, rev) => `<animateTransform attributeName="transform" type="rotate" from="0" to="${rev ? -360 : 360}" dur="${dur}s" repeatCount="indefinite"/>`;
   const glow = (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#mglow)"/>`;
-  const DEFS = '<defs><radialGradient id="mglow"><stop offset="0" stop-color="#ffe4a0" stop-opacity=".85"/><stop offset=".35" stop-color="#ffc860" stop-opacity=".35"/><stop offset="1" stop-color="#ffc860" stop-opacity="0"/></radialGradient></defs>';
+  const DEFS = '<defs><radialGradient id="mglow"><stop offset="0" stop-color="#ffe4a0" stop-opacity=".85"/><stop offset=".35" stop-color="#ffc860" stop-opacity=".35"/><stop offset="1" stop-color="#ffc860" stop-opacity="0"/></radialGradient>' +
+    '<pattern id="mwave" width="96" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="1.6"><path d="M6 12q5-4 10 0t10 0" opacity=".5"/><path d="M50 30q4-3 8 0t8 0" opacity=".35"/><path d="M20 50q5-4 10 0t10 0" opacity=".45"/><path d="M70 56q3-2.5 6 0" opacity=".3"/><path d="M80 10q3-2.5 6 0" opacity=".3"/></g></pattern></defs>';
 
   // ---------- small things on the islands ----------
   function prop(kind, x, y, s, r, th) {
@@ -44,15 +46,17 @@
     switch (kind) {
       case 'house': {
         const w = s * .36, h = s * .3, roof = th.roofs[Math.floor(r() * th.roofs.length)];
-        return `<rect x="${f(x - w / 2)}" y="${f(y - h)}" width="${f(w)}" height="${f(h)}" fill="#f6e7cf" stroke="#d6c4a6"/>` +
-          `<path d="M${f(x - w * .62)} ${f(y - h)}L${f(x)} ${f(y - h - w * .45)}L${f(x + w * .62)} ${f(y - h)}z" fill="${roof}"/>` +
+        return `<ellipse cx="${f(x + w * .25)}" cy="${f(y + 1)}" rx="${f(w * .75)}" ry="${f(w * .2)}" fill="rgba(0,30,40,.18)"/><rect x="${f(x - w / 2)}" y="${f(y - h)}" width="${f(w)}" height="${f(h)}" fill="#f6e7cf" stroke="#d6c4a6"/>` +
+          `<rect x="${f(x + w * .18)}" y="${f(y - h)}" width="${f(w * .32)}" height="${f(h)}" fill="rgba(120,90,60,.12)"/>` +
+          `<path d="M${f(x - w * .62)} ${f(y - h)}L${f(x)} ${f(y - h - w * .45)}L${f(x + w * .62)} ${f(y - h)}z" fill="${roof}"/><path d="M${f(x)} ${f(y - h - w * .45)}L${f(x + w * .62)} ${f(y - h)}H${f(x)}z" fill="rgba(60,20,10,.18)"/>` +
+          `<rect x="${f(x + w * .2)}" y="${f(y - h - w * .5)}" width="${f(w * .12)}" height="${f(w * .25)}" fill="#a8988a"/>` +
           `<rect x="${f(x - w * .12)}" y="${f(y - h * .6)}" width="${f(w * .24)}" height="${f(h * .3)}" fill="${win}"/>` + (lit ? glow(x, y - h * .45, s * .3) : '');
       }
       case 'hut': {
         const w = s * .3, h = s * .22;
         return `<rect x="${f(x - w / 2)}" y="${f(y - h)}" width="${f(w)}" height="${f(h)}" fill="#9a6a42" stroke="#6d4422"/><rect x="${f(x - w * .6)}" y="${f(y - h - 4)}" width="${f(w * 1.2)}" height="5" fill="#6d4422"/>`;
       }
-      case 'tree': return `<rect x="${f(x - 2)}" y="${f(y - s * .2)}" width="4" height="${f(s * .2)}" fill="#7a4e28"/><circle cx="${f(x)}" cy="${f(y - s * .32)}" r="${f(s * .22)}" fill="#4f8a3e"/><circle cx="${f(x - s * .07)}" cy="${f(y - s * .38)}" r="${f(s * .1)}" fill="#6aa64a"/>`;
+      case 'tree': return `<ellipse cx="${f(x + s * .1)}" cy="${f(y)}" rx="${f(s * .22)}" ry="${f(s * .07)}" fill="rgba(0,30,40,.18)"/><rect x="${f(x - 2)}" y="${f(y - s * .2)}" width="4" height="${f(s * .2)}" fill="#7a4e28"/><circle cx="${f(x)}" cy="${f(y - s * .32)}" r="${f(s * .22)}" fill="#4f8a3e"/><circle cx="${f(x - s * .07)}" cy="${f(y - s * .38)}" r="${f(s * .1)}" fill="#6aa64a"/>`;
       case 'fig': return prop('tree', x, y, s * 1.1, r, th) + [0, 1, 2, 3].map(k => `<circle cx="${f(x - s * .12 + k * s * .08)}" cy="${f(y - s * (.28 + (k % 2) * .1))}" r="2.6" fill="#7a3a8a"/>`).join('');
       case 'salt': return `<path d="M${f(x - s * .34)} ${f(y)}L${f(x)} ${f(y - s * .42)}L${f(x + s * .34)} ${f(y)}z" fill="#fbfaf6"/><path d="M${f(x)} ${f(y - s * .42)}L${f(x + s * .34)} ${f(y)}H${f(x + s * .05)}z" fill="#dcd6cc"/>`;
       case 'lime': return prop('salt', x - s * .1, y, s * .8, r, th) + `<path d="M${f(x + s * .1)} ${f(y)}l${f(s * .06)} ${f(-s * .3)}h${f(s * .16)}l${f(s * .06)} ${f(s * .3)}z" fill="#c9bfae" stroke="#9a907f"/>`;
@@ -89,7 +93,9 @@
   }
   function island(r, x, y, sz, c) {
     const th = theme(c), d = blob(r, x, y, sz);
-    let s = `<path d="${d}" transform="translate(0 7)" fill="rgba(0,30,60,.25)"/><path d="${d}" fill="${th.sand}" stroke="rgba(255,250,235,.8)" stroke-width="3"/>`;
+    const halo = blob(r, x, y + 3, sz * 1.3);
+    let s = `<path d="${halo}" fill="#bfeaf0" opacity=".28"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-dasharray="7 6" transform="translate(0 4)"/>`;
+    s += `<path d="${d}" transform="translate(0 8)" fill="${shadeHex(th.sand, -.28)}"/><path d="${d}" fill="${th.sand}" stroke="rgba(255,250,235,.8)" stroke-width="2.5"/>`;
     s += `<ellipse cx="${f(x)}" cy="${f(y - sz * .08)}" rx="${f(sz * .95)}" ry="${f(sz * .48)}" fill="${th.grass}"/>`;
     const n = 1 + Math.floor(r() * 3), start = Math.floor(r() * 3);
     for (let k = 0; k < n; k++) s += prop(th.props[(start + k) % th.props.length], x + (k - (n - 1) / 2) * sz * .6, y - sz * .05 + r() * sz * .15, sz, r, th);
@@ -201,10 +207,33 @@
     return o + '</g>';
   }
 
+  // ---------- the shore along one side: pts are [y, width of land at y] from top to bottom ----------
+  function shore(side, pts, W, th) {
+    const X = w => side ? W - w : w;
+    const line = k => pts.map(([y, w], i) => `${i ? 'L' : 'M'}${f(X(w + k))} ${f(y)}`).join('');
+    const poly = k => `${line(k)}L${f(side ? W + 2 : -2)} ${f(pts[pts.length - 1][0])}L${f(side ? W + 2 : -2)} ${f(pts[0][0])}z`;
+    return `<path d="${poly(22)}" fill="#c9f0f2" opacity=".2"/><path d="${poly(12)}" fill="#c9f0f2" opacity=".25"/>` +
+      `<path d="${line(4)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/>` +
+      `<path d="${poly(0)}" fill="${shadeHex(th.sand, -.25)}" transform="translate(0 6)"/><path d="${poly(0)}" fill="${th.sand}"/>` +
+      `<path d="${poly(-9)}" fill="${th.grass}"/><path d="${poly(-16)}" fill="${shadeHex(th.grass, .08)}"/>` +
+      `<path d="${line(-27)}" fill="none" stroke="${shadeHex(th.sand, -.08)}" stroke-width="5" stroke-linecap="round" opacity=".85"/><path d="${line(-27)}" fill="none" stroke="${shadeHex(th.sand, .15)}" stroke-width="1.2" stroke-dasharray="3 5" opacity=".7"/>`;
+  }
+  // a little wooden pier from the shore into the water, with a boat tied to it
+  function pier(x, y, dir, len, th, r) {
+    let o = '';
+    for (let k = 6; k < len; k += 10) o += `<rect x="${f(x + dir * k - 1.8)}" y="${f(y + 3)}" width="3.6" height="7" fill="#4a2f1c"/>`;
+    o += `<rect x="${f(dir > 0 ? x : x - len)}" y="${f(y - 4)}" width="${f(len)}" height="8" rx="1.5" fill="${th.path[0] === 'planks' ? th.path[1] : '#a8703f'}" stroke="#5a3a1c" stroke-width="1"/>`;
+    for (let k = 4; k < len; k += 5) o += `<path d="M${f(x + dir * k)} ${f(y - 4)}v8" stroke="rgba(60,30,10,.35)" stroke-width="1"/>`;
+    const bx = x + dir * (len - 10), col = ['#e2553b', '#3a7fc0', '#f2c14a', '#f6efe2', '#4f9a6a'][Math.floor(r() * 5)];
+    o += `<g transform="translate(${f(bx)} ${f(y + 14)})"><ellipse cx="1" cy="3" rx="13" ry="4" fill="rgba(0,30,50,.25)"/><path d="M-12 -3H12L8 4H-8z" fill="${col}" stroke="rgba(0,0,0,.3)"/><rect x="-6" y="-5" width="12" height="3" rx="1" fill="#d8a466"/></g>`;
+    return o;
+  }
+
   // ---------- the walk between the levels ----------
   function walk(d, th) {
     const [k, a, b] = th.path;
     let s = `<path d="${d}" class="walk-shadow"/>`;
+    if (k === 'planks' || k === 'rope') s += `<path d="${d}" fill="none" stroke="#3a240f" stroke-width="36" stroke-dasharray="4 38"/><path d="${d}" fill="none" stroke="#e3c48a" stroke-width="31" stroke-linecap="round"/>`;
     if (k === 'planks') s += `<path d="${d}" fill="none" stroke="${a}" stroke-width="26" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${b}" stroke-width="22" stroke-dasharray="2.5 11"/>`;
     else if (k === 'stones') s += `<path d="${d}" fill="none" stroke="${a}" stroke-width="24" stroke-dasharray="0 32" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${b}" stroke-width="13" stroke-dasharray="0 32" stroke-linecap="round" transform="translate(-2 -2)"/>`;
     else if (k === 'cobble') s += `<path d="${d}" fill="none" stroke="${b}" stroke-width="30" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${a}" stroke-width="24" stroke-dasharray="7 3"/>`;
@@ -234,5 +263,5 @@
   };
   const icon = tip => ICON[tip] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[tip]}</svg>` : '';
 
-  window.CSMapArt = { THEMES, theme, glowy, island, landmark, walk, gate, icon, DEFS, prop };
+  window.CSMapArt = { THEMES, theme, glowy, island, landmark, walk, gate, icon, DEFS, prop, shore, pier };
 })();

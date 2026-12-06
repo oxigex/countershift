@@ -199,7 +199,7 @@
   let mapLast = LEVELS.length;
   const mapH = () => PAD_TOP + PAD_BOT + (mapLast - 1) * STEP;
   function nodeXY(i, W) { // i: level id
-    const amp = Math.min(W * .3, 130), t = i * .55;
+    const amp = Math.min(W * .2, 130), t = i * .55;
     return [W / 2 + amp * Math.sin(t) + amp * .25 * Math.sin(t * 2.3 + 1), mapH() - PAD_BOT - (i - 1) * STEP];
   }
   function mrng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
@@ -211,6 +211,8 @@
     }
     return d;
   }
+  // how far the land reaches into the map at height y (map coordinates) on side 0 (left) or 1 (right)
+  const coastW = (y, side, W) => Math.min(W * .2, W * (.125 + .035 * Math.sin(y / 173 + side * 2.1) + .022 * Math.sin(y / 71 + side * 4.3)));
   const mix = (a, b) => { const p = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, k) => Math.round((v + y[k]) / 2).toString(16).padStart(2, '0')).join(''); };
   function chapStars(c) { const [a, b] = chapRange(c); let n = 0; for (let i = a; i <= b; i++) n += starsFor(i); return n; }
   const SVG_STORM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.6 1.5A3.5 3.5 0 0 1 17.5 15z" fill="#4a3a6a"/><path d="M13 12l-4 6h3l-2 5 6-8h-3l2-3z" fill="#ffd84a"/></svg>';
@@ -224,19 +226,43 @@
     const top = nodeXY(last, W)[1] - STEP / 2 - (isTop ? PAD_TOP : 0), bottom = nodeXY(first, W)[1] + STEP / 2 + (c === 0 ? PAD_BOT : 0);
     const H = bottom - top, glowy = MA.glowy(th);
     let svg = `<svg class="band-art" width="${W}" height="${H}" viewBox="0 ${top} ${W} ${H}" aria-hidden="true">${MA.DEFS}`;
-    for (let k = 0; k < H / 40; k++) { const x = r() * W, y = top + r() * H; svg += `<path d="M${x.toFixed(0)} ${y.toFixed(0)}q7 -5 14 0t14 0" class="wv"/>`; }
+    svg += `<rect x="0" y="${top}" width="${W}" height="${H}" fill="url(#mwave)" opacity="${glowy ? .35 : .6}"/>`;
+    for (let k = 0; k < H / 90; k++) { const x = r() * W, y = top + r() * H; svg += `<path d="M${x.toFixed(0)} ${y.toFixed(0)}q7 -5 14 0t14 0" class="wv"/>`; }
     if (glowy) for (let k = 0; k < H / 60; k++) svg += `<circle cx="${(r() * W).toFixed(0)}" cy="${(top + r() * H).toFixed(0)}" r="${(1 + r() * 1.4).toFixed(1)}" fill="#fff6d0"><animate attributeName="opacity" values=".2;1;.2" dur="${(2 + r() * 3).toFixed(1)}s" repeatCount="indefinite"/></circle>`;
-    // the landmark stands where the walk swings furthest to one side, on the other side
+    // the landmark stands where the walk swings furthest to one side, on the shore of the other side
     let li = first + 20, lx = 0;
     for (let i = first + 14; i <= Math.min(last - 8, first + 36); i++) { const dx = Math.abs(nodeXY(i, W)[0] - W / 2); if (dx > lx) { lx = dx; li = i; } }
-    const [px, py] = nodeXY(li, W), ls = Math.min(1.2, Math.max(.95, W / 380));
-    const lmX = px < W / 2 ? Math.min(W - 70 * ls, W / 2 + Math.max(110, W * .28)) : Math.max(70 * ls, W / 2 - Math.max(110, W * .28)), lmY = py + 46;
-    for (let y = top + 60; y < bottom - 40; y += 150 + r() * 120) {
-      const left = r() < .5, x = left ? W * (.07 + r() * .1) : W * (.83 + r() * .1), sz = 34 + r() * 22;
-      if (Math.abs(y - lmY) < 170 && (x < W / 2) === (lmX < W / 2)) continue;
-      svg += MA.island(r, x, y, sz, c);
+    const [px, py] = nodeXY(li, W), ls = Math.min(1.2, Math.max(.9, W / 400)), lmSide = px < W / 2 ? 1 : 0;
+    const lmX = lmSide ? W - 74 * ls : 74 * ls, lmY = py + 46;
+    // the banks of the canal: their width wanders, and one side swells out to carry the landmark
+    const land = (y, side) => coastW(y, side, W) + (fog || side !== lmSide ? 0 : Math.max(0, 150 * ls + 6 - coastW(lmY - 50, side, W)) * Math.exp(-Math.pow((y - lmY + 50) / 150, 2)));
+    const pathX = y => nodeXY((mapH() - PAD_BOT - y) / STEP + 1, W)[0];
+    for (const side of [0, 1]) {
+      const pts = []; for (let y = top - 30; y <= bottom + 30; y += 14) pts.push([y, land(y, side)]);
+      svg += MA.shore(side, pts, W, th);
     }
-    if (W > 700) for (let y = top + 120; y < bottom - 60; y += 260 + r() * 160) { const x = r() < .5 ? W * (.2 + r() * .08) : W * (.72 + r() * .08); if (Math.abs(y - lmY) > 190) svg += MA.island(r, x, y, 30 + r() * 18, c); }
+    // little islets in the wider stretches of water
+    for (let y = top + 80; y < bottom - 60; y += 200 + r() * 160) {
+      const side = r() < .5 ? 0 : 1, pxx = pathX(y), sw = land(y, side), x = side ? (pxx + W - sw) / 2 : (sw + pxx) / 2;
+      if (Math.abs(x - pxx) > 46 && (side ? W - sw - x : x - sw) > 30) svg += MA.island(r, x, y, 13 + r() * 8, c);
+    }
+    // the banks' houses, trees and piers
+    for (const side of [0, 1]) {
+      for (let y = top + 10 + r() * 30; y < bottom; y += 34 + r() * 22) {
+        const w = land(y, side); if (w < 26) continue;
+        if (!fog && side === lmSide && Math.abs(y - lmY + 50) < 190) continue;
+        const x = side ? W - w + 12 + r() * 4 : w - 12 - r() * 4;
+        if (Math.abs(x - pathX(y)) < 40) continue;
+        const kind = r(); svg += MA.prop(kind < .62 ? 'house' : kind < .85 ? 'tree' : th.props[Math.floor(r() * th.props.length)], x, y, 52 + r() * 10, r, th);
+        if (w > 50 && r() < .5) svg += MA.prop(r() < .6 ? 'tree' : 'house', side ? x + 24 : x - 24, y - 14, 44, r, th);
+      }
+      for (let y = top + 120 + r() * 160; y < bottom - 60; y += 300 + r() * 220) {
+        const w = land(y, side), ex = side ? W - w : w, len = 30 + r() * 10, dir = side ? -1 : 1;
+        if (!fog && side === lmSide && Math.abs(y - lmY + 50) < 220) continue;
+        if (Math.abs(ex + dir * (len + 14) - pathX(y)) < 44 || Math.abs(ex + dir * (len + 14) - pathX(y + 14)) < 44) continue;
+        svg += MA.pier(ex - dir * 2, y, dir, len, th, r);
+      }
+    }
     if (!fog) svg += MA.landmark(c, lmX, lmY, ls, starsFor(last) > 0 && last % CH_LEN === 0);
     const pts = []; for (let i = Math.max(1, first - 1); i <= Math.min(mapLast, last + 1); i++) pts.push(nodeXY(i, W));
     svg += MA.walk(smooth(pts), th);
@@ -245,6 +271,8 @@
     const edgeB = mix(prev.sea, th.sea), edgeT = mix(th.sea, next.sea);
     let html = `<div class="band mood-${th.mood}" data-c="${c}" style="top:${top}px;height:${H}px;background:linear-gradient(180deg, ${c === NCH - 1 ? th.sea : edgeT}, ${th.sea} 14%, ${th.deep} 50%, ${th.sea} 86%, ${c === 0 ? th.sea : edgeB})">${svg}`;
     if (th.mood === 'fog') for (let k = 0; k < 4; k++) html += `<div class="mist" style="top:${(H * (.12 + k * .22)).toFixed(0)}px;animation-delay:${(-k * 6).toFixed(0)}s"></div>`;
+    for (let k = 0; k < 2; k++) html += `<div class="cshadow" style="top:${(H * (.15 + k * .45 + r() * .2)).toFixed(0)}px;animation-duration:${(70 + r() * 40).toFixed(0)}s;animation-delay:${(-r() * 90).toFixed(0)}s"></div>`;
+    html += `<div class="mgull" style="top:${(H * (.1 + r() * .8)).toFixed(0)}px;animation-duration:${(26 + r() * 16).toFixed(0)}s;animation-delay:${(-r() * 40).toFixed(0)}s"><svg viewBox="0 0 30 14" aria-hidden="true"><path d="M1 8Q8 0 15 8Q22 0 29 8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></div>`;
     html += `<div class="sailer" style="top:${(H * (.2 + r() * .6)).toFixed(0)}px;animation-duration:${(50 + r() * 30).toFixed(0)}s;animation-delay:${(-r() * 60).toFixed(0)}s">${SAILER}</div>`;
     const [sx, sy] = nodeXY(first, W), signX = sx < W / 2 ? sx + 74 : sx - 74;
     if (fog) {
