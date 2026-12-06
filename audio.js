@@ -137,7 +137,48 @@
     for (let i = 0; i < 4; i++) drop(t + 0.08 + i * 0.045 + Math.random() * 0.03, (650 + Math.random() * 700) * p, 0.55 * peak);
   }
 
+  // a bright brass voice for the victory fanfare: detuned saws through a filter that opens on the attack
+  function brass(f, t, len, peak) {
+    const g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(f * 1.5, t); lp.frequency.exponentialRampToValueAtTime(f * 7, t + 0.06); lp.frequency.exponentialRampToValueAtTime(f * 3.5, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.03);
+    g.gain.setValueAtTime(peak * 0.8, t + Math.max(0.05, len - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.25);
+    for (const dt of [-6, 5]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + len + 0.3); }
+    lp.connect(g); route(g, 1, 0.5);
+  }
+  function timpani(t, f, peak) { tone(f, t, peak, 0.9, 'sine', f * 1.6, 0.5); burst(t, 180, 0.8, peak * 0.5, 0.25, 'lowpass', 0.4); }
+  function cymbal(t, peak, d) { burst(t, 7000, 0.5, peak, d, 'highpass', 0.7); }
+  // the music steps aside while the fanfare plays
+  function duck(t, sec) {
+    if (!mbus) return;
+    mbus.gain.cancelScheduledValues(t); mbus.gain.setValueAtTime(mbus.gain.value, t);
+    mbus.gain.linearRampToValueAtTime(0.08, t + 0.15); mbus.gain.setValueAtTime(0.08, t + sec); mbus.gain.linearRampToValueAtTime(0.55, t + sec + 1.2);
+  }
+
   const SOUNDS = {
+    // the victory: a rising call, a full chord with drum and cymbal; three stars add a sparkling run
+    fanfare(t, stars) {
+      duck(t, 2.6);
+      const call = [392, 523.25, 659.25], chord = [523.25, 659.25, 783.99, 1046.5];
+      call.forEach((f, i) => brass(f, t + i * 0.11, 0.1, 0.075));
+      brass(783.99, t + 0.33, 0.16, 0.08);
+      chord.forEach(f => brass(f, t + 0.55, 1.1, 0.06));
+      brass(261.63, t + 0.55, 1.1, 0.07);
+      timpani(t + 0.55, 98, 0.5); timpani(t + 0.33, 130.8, 0.3);
+      cymbal(t + 0.55, 0.16, 1.4);
+      if (stars >= 3) [1318.5, 1568, 2093, 2637].forEach((f, i) => bell(f, t + 1.0 + i * 0.07, 0.35));
+    },
+    // each star of the card lands with a chime a step higher
+    star(t, k) { const f = [1046.5, 1318.5, 1568][k | 0] || 1568; bell(f, t, 0.55); tone(f * 2, t, 0.05, 0.3, 'sine', null, 0.9); burst(t, 6000, 1, 0.05, 0.12, 'highpass', 0.6); },
+    // a firework: a thin whistle going up, then the crack and a crackle
+    rocket(t) { tone(2200, t, 0.025, 0.5, 'sine', 700, 0.4); swish(t, 1200, 3000, 4000, 0.06, 0.5, 2); },
+    pop(t) {
+      burst(t, 220, 0.6, 0.45, 0.35, 'lowpass', 0.6); tone(70, t, 0.35, 0.4, 'sine', 140, 0.4);
+      for (let i = 0; i < 9; i++) burst(t + 0.12 + Math.random() * 0.7, 3500 + Math.random() * 3000, 4, 0.05 + Math.random() * 0.04, 0.03, 'bandpass', 0.6);
+    },
+    record(t) { [1046.5, 1568, 2093].forEach((f, i) => tone(f, t + i * 0.06, 0.06, 0.25, 'triangle', null, 0.6)); },
+    unlock(t) { tone(900, t, 0.08, 0.06, 'square', 1400, 0.3); burst(t, 2500, 3, 0.15, 0.05, 'bandpass', 0.3); bell(1568, t + 0.08, 0.35); },
     move(t, rep) {
       const p = GROUP_PITCH[(rep | 0) % 6] * (0.97 + Math.random() * 0.06);
       oar(t, p, 1);

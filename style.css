@@ -550,6 +550,40 @@ body.three .screen::before {
 .toggle em { font-style: normal; font-size: 15px; padding: 6px 14px; border-radius: 99px; background: rgba(122, 90, 62, .14); color: var(--ink-soft); }
 .toggle.on em { background: var(--navy); color: #fff; }
 .stars { display: flex; gap: 6px; margin: 2px 0 10px; }
+/* the win card */
+.seal ~ h2.praise { padding-right: 96px; }
+.paper h2.praise { font-size: 30px; line-height: 1.1; margin-bottom: 6px; animation: praise .55s cubic-bezier(.2, 1.6, .4, 1) .25s backwards; }
+@keyframes praise { from { transform: scale(.4); opacity: 0; } }
+.stars.lg { gap: 10px; margin: 4px 0 12px; }
+.stars.lg i { width: 46px; height: 46px; }
+.stars.lg i.on { animation: starpop .55s cubic-bezier(.25, 1.8, .45, 1) backwards; filter: drop-shadow(0 2px 0 #a5720f) drop-shadow(0 0 8px rgba(255, 210, 80, .7)); }
+.stars.lg i.on:nth-child(1) { animation-delay: .52s; } .stars.lg i.on:nth-child(2) { animation-delay: .75s; } .stars.lg i.on:nth-child(3) { animation-delay: .98s; }
+@keyframes starpop { 0% { transform: scale(0) rotate(-60deg); } 70% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
+.record { display: inline-block; margin: 8px 0 0; padding: 4px 12px; border-radius: 99px; font-weight: 700; font-size: 15px; color: #fff; background: linear-gradient(180deg, #f2735a, var(--buoy)); box-shadow: 0 2px 0 var(--buoy-lo);
+  animation: praise .5s cubic-bezier(.2, 1.6, .4, 1) 1.2s backwards; }
+.cprog { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 13px; color: var(--ink-soft); }
+.cprog span { white-space: nowrap; font-weight: 700; color: var(--navy); }
+.cprog .bar { flex: 1; height: 10px; border-radius: 99px; background: rgba(51, 104, 154, .15); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .15); overflow: hidden; }
+.cprog .bar i { display: block; height: 100%; width: max(10px, var(--b)); border-radius: inherit; background: linear-gradient(90deg, var(--brass), #ffe08a); animation: fill 1s ease-out 1s backwards; }
+@keyframes fill { from { width: var(--a); } }
+.cprog em { font-style: normal; white-space: nowrap; font-weight: 700; color: #a5720f; }
+.unlock { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 8px 12px; border-radius: 12px; font-weight: 700; font-size: 16px; color: var(--navy);
+  background: rgba(242, 193, 74, .18); box-shadow: inset 0 0 0 2px rgba(165, 114, 15, .3); animation: unlock .6s cubic-bezier(.2, 1.5, .4, 1) 1.45s backwards; }
+.unlock svg { width: 26px; height: 26px; flex: none; animation: keyturn .5s ease-in-out 1.9s backwards; }
+.unlock.big { font-size: 18px; background: rgba(224, 74, 58, .12); box-shadow: inset 0 0 0 2px rgba(224, 74, 58, .35); }
+@keyframes unlock { from { transform: translateY(14px) scale(.9); opacity: 0; } }
+@keyframes keyturn { 0% { transform: rotate(0); } 60% { transform: rotate(-35deg); } 100% { transform: rotate(0); } }
+.btn.pulse { animation: btnpulse 1.4s ease-in-out 2s infinite; }
+@keyframes btnpulse { 0%, 100% { transform: none; } 50% { transform: scale(1.05); } }
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 150; pointer-events: none; }
+/* a stop opened since the map was last seen */
+.node.fresh { animation: fresh .9s cubic-bezier(.25, 1.7, .45, 1) .6s backwards, curpulse 1.6s ease-in-out 1.5s infinite; }
+.node.fresh::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 4px solid #ffe08a; opacity: 0; animation: ring 1s ease-out .9s; pointer-events: none; }
+@keyframes fresh { 0% { transform: scale(0); } 100% { transform: none; } }
+@keyframes ring { 0% { transform: scale(.8); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+/* screens arrive softly */
+.screen:not([hidden]) { animation: scrin .28s ease-out; }
+@keyframes scrin { from { opacity: 0; } }
 .stars i {
   width: 34px; height: 34px; background: #e4d3b2;
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);

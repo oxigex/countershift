@@ -59,6 +59,14 @@ Only the districts near the view are drawn.
 Controls: tap a boat to pick its group, then Forward/Back, or swipe on a boat (along its bow = Forward).
 Keyboard: arrows or WASD move, Z/Backspace undo, R restart, H hint, Tab or 1-6 pick a group.
 
+## The solved moment
+The boats ring in one by one, then the town lights up to a brass fanfare (the music steps aside) while
+fireworks climb from the quays and burst over the basin, each with a crack and a buzz, and the camera
+leans in a little. The card follows: a word of praise by the stars earned, the stars landing one by one
+with rising chimes, "new record" when the best is beaten, the district's star bar filling up, the next
+level (or a new district) unlocking with a key, and confetti for three stars, a record or a finale. On
+the map the newly opened stop pops into place. Screens fade in.
+
 ## On phones
 - The back button (Android) steps back inside the game: card, level, map, menu.
 - Offline: `sw.js` keeps a copy of everything once loaded (pages network-first, files cache-first by

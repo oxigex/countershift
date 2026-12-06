@@ -41,6 +41,8 @@
       hint1: 'En az {0} hamle kaldı. Işıldayan tekne sıradaki hamlede.', thinking: 'Liman ustası düşünüyor…', rotate: 'Telefonu dik tut',
       hint2: 'Sıradaki hamlenin yönü: {0}.', hint3: 'Sıradaki hamle: bu grup, {0}.',
       dFwd: 'ileri', dBack: 'geri', chapter: '{0}. Mahalle{1}',
+      praise1: ['Başardın!', 'Limana vardın!'], praise2: ['Harika!', 'Çok iyi seyir!', 'Güzel rota!'], praise3: ['Usta kaptan!', 'Muhteşem rota!', 'Tam isabet!'],
+      newRecord: 'Yeni rekor!', unlocked: '{0}. bölüm açıldı', newDistrict: 'Yeni mahalle açıldı: {0}',
       newTag: 'YENİ', fogHint: '{0}. bölümü geç, sis dağılsın', fogNew: 'Yeni bir parça seni bekliyor',
       fogMore: 'Sisin ardında {0} mahalle daha', newChap: 'Yeni mahalle: {0}', storm: 'Fırtına', boss: 'Mahalle finali',
       sound: 'Ses efektleri', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', on: 'Açık', off: 'Kapalı',
@@ -84,6 +86,8 @@
       hint1: 'At least {0} moves left. The glowing boat is in the next move.', thinking: 'The harbour master is thinking…', rotate: 'Turn your phone upright',
       hint2: 'Direction of the next move: {0}.', hint3: 'Next move: this group, {0}.',
       dFwd: 'forward', dBack: 'back', chapter: 'District {0}{1}',
+      praise1: ['You did it!', 'Safe in harbour!'], praise2: ['Great!', 'Well sailed!', 'Nice course!'], praise3: ['Master captain!', 'Perfect course!', 'Bullseye!'],
+      newRecord: 'New record!', unlocked: 'Level {0} unlocked', newDistrict: 'New district open: {0}',
       newTag: 'NEW', fogHint: 'Clear level {0} to lift the fog', fogNew: 'A new piece is waiting',
       fogMore: '{0} more districts beyond the fog', newChap: 'New district: {0}', storm: 'Storm', boss: 'District finale',
       sound: 'Sound effects', music: 'Music', haptics: 'Vibration', language: 'Language', on: 'On', off: 'Off',
@@ -240,7 +244,7 @@
   const SVG_CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l2-11 5 5 2-8 2 8 5-5 2 11z" fill="#ffd84a" stroke="#a5720f" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   const SVG_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="#8a5a2a"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#8a5a2a" stroke-width="2.6"/></svg>';
   const SAILER = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v24" stroke="#4a2f1c" stroke-width="2"/><path d="M21 5l12 20H21z" fill="#fbf4e6"/><path d="M19 9L9 25h10z" fill="#f0e2c8"/><path d="M6 28h28l-5 6H11z" fill="#b0603a"/></svg>';
-  let revealChap = -1;
+  let revealChap = -1, freshId = 0, seenUnlock = null;
   function bandHTML(c, W) {
     const th = MA.theme(c), prev = MA.theme(Math.max(0, c - 1)), next = MA.theme(c + 1), r = mrng(c * 977 + 13);
     const fog = fogged(c), [first, last0] = chapRange(c), last = fog ? Math.min(last0, mapLast) : last0, isTop = c === frontier();
@@ -309,7 +313,7 @@
     for (let i = first; i <= last; i++) {
       const [x, y] = nodeXY(i, W), ok = canPlay(i), st = starsFor(i), l = LEVELS[i - 1];
       const boss = i % CH_LEN === 0, ic = MA.icon(l.tip || '');
-      const cls = ['node', st ? 'done' : '', i === save.current ? 'cur' : '', ok ? '' : 'locked', boss ? 'boss' : '', l.hard ? 'hard' : '', ic ? 'nw' : ''].join(' ').replace(/\s+/g, ' ');
+      const cls = ['node', st ? 'done' : '', i === save.current ? 'cur' : '', ok ? '' : 'locked', boss ? 'boss' : '', l.hard ? 'hard' : '', ic ? 'nw' : '', i === freshId ? 'fresh' : ''].join(' ').replace(/\s+/g, ' ');
       html += `<button class="${cls}" data-level="${i}" style="left:${x}px;top:${y - top}px" ${ok ? '' : 'disabled'} aria-label="${t('level', i)}"><b>${i}</b>`;
       if (st) html += `<span class="nstars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}"></i>`).join('')}</span>`;
       if (ic) html += `<span class="nbadge">${t('newTag')}</span><span class="nicon ${x > W / 2 ? 'l' : 'r'}">${ic}</span>`;
@@ -358,6 +362,12 @@
     if (save.seen == null) save.seen = rc;
     revealChap = !DEV && rc > save.seen ? rc : -1;
     if (rc > save.seen) { save.seen = rc; persist(); }
+    // a level opened since the map was last seen pops into place
+    if (seenUnlock == null) seenUnlock = save.unlocked;
+    freshId = !DEV && save.unlocked > seenUnlock ? save.unlocked : 0;
+    seenUnlock = save.unlocked;
+    if (freshId) setTimeout(() => { AU.play('unlock'); AU.vibe(12); }, 900);
+    setTimeout(() => { freshId = 0; }, 2500);
     renderBands(true);
     const cur = Math.min(save.current, LEVELS.length), from = lastMarker && lastMarker !== cur ? lastMarker : cur;
     sc.scrollTop = nodeXY(from, mapW)[1] - sc.clientHeight * .55;
@@ -503,34 +513,78 @@
 
   // The solved moment is staged, not instant: the last boat lands, every lantern flares with a bell,
   // the lamps and windows of the town light up, and only then the paper card slides up.
+  // The solved moment is staged so it feels like a win: the boats ring in one by one, the town lights
+  // up to a brass fanfare while fireworks burst over the basin and the camera leans in, then the card
+  // comes up: praise, the stars landing one by one with chimes, a new record, the district filling up,
+  // the next level unlocking, and confetti for the best results.
   async function win() {
     won = true; busy = true;
     const id = lv.id, st = stat(id);
     if (!st.solves) st.firstSolveMs = Date.now() - startedAt;
     st.solves++;
-    const prevBest = save.best[id];
+    const prevBest = save.best[id], prevUnlocked = save.unlocked, c = chapterOf(id);
+    const chapBefore = chapStars(c);
+    const perfect = moves <= lv.len;
+    const stars = perfect ? 3 : moves <= Math.ceil(lv.len * 1.5) ? 2 : 1;
     save.best[id] = Math.min(prevBest || Infinity, moves);
     save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, id + 1));
     if (id < LEVELS.length) save.current = id + 1;
     persist();
     hud();
+    const finale = id % CH_LEN === 0, record = prevBest && moves < prevBest;
+    const newOpen = id < LEVELS.length && prevUnlocked <= id;
     if (!(DEV && window.__fast)) { // automated play-throughs skip the show
       await wait(230);
-      await board.celebrate(k => { AU.play('cheer', k); AU.vibe(12); }, () => { AU.play('win'); AU.vibe([18, 60, 26]); });
+      await board.celebrate(k => { AU.play('cheer', k); AU.vibe(12); }, () => {
+        AU.play('fanfare', stars); AU.vibe([20, 50, 20, 50, 40]);
+        if (board.fireworks) board.fireworks(finale ? 8 : stars === 3 ? 5 : stars === 2 ? 3 : 2, () => AU.play('rocket'), () => { AU.play('pop'); AU.vibe(14); });
+      });
     }
     busy = false; hud();
-    const perfect = moves <= lv.len;
-    const stars = perfect ? 3 : moves <= Math.ceil(lv.len * 1.5) ? 2 : 1;
+    const chapAfter = chapStars(c), all = (chapRange(c)[1] - chapRange(c)[0] + 1) * 3;
+    const praise = STR[lang]['praise' + stars] || STR.en['praise' + stars];
+    const word = praise[Math.floor(Math.random() * praise.length)];
+    const SVG_KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.5" fill="none" stroke="#a5720f" stroke-width="2.6"/><path d="M12.5 12H21M18 12v3.5M21 12v2.5" stroke="#a5720f" stroke-width="2.6" stroke-linecap="round"/></svg>';
     openSheet(`
       ${perfect ? `<div class="seal"><span>${t('perfect')}</span></div>` : ''}
-      <h2>${t('solved')}</h2>
-      <div class="stars">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div>
+      <h2 class="praise">${word}</h2>
+      <div class="stars lg">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div>
       <p class="result">${t('solvedIn', moves)}${perfect ? '' : '<br>' + t('shortest', lv.len)}</p>
+      ${record ? `<div class="record">${t('newRecord')}</div>` : ''}
+      <div class="cprog"><span>${chapName(c)}</span><b class="bar"><i style="--a:${(100 * chapBefore / all).toFixed(1)}%;--b:${(100 * chapAfter / all).toFixed(1)}%"></i></b><em>★ ${chapAfter} / ${all}</em></div>
+      ${newOpen ? `<div class="unlock${finale ? ' big' : ''}">${SVG_KEY}<span>${finale ? t('newDistrict', chapName(c + 1)) : t('unlocked', id + 1)}</span></div>` : ''}
       ${id === LEVELS.length ? `<p class="fine">${t('last')}</p>` : ''}
       <div class="sheet-actions">
         <button class="btn small ghost" data-act="retry">${t('retry')}</button>
-        ${id < LEVELS.length ? `<button class="btn small primary" data-act="next">${t('next')}</button>` : `<button class="btn" data-act="menu">${t('menu')}</button>`}
+        ${id < LEVELS.length ? `<button class="btn small primary pulse" data-act="next">${t('next')}</button>` : `<button class="btn" data-act="menu">${t('menu')}</button>`}
       </div>`, 'card');
+    for (let k = 0; k < stars; k++) setTimeout(() => { AU.play('star', k); AU.vibe(10 + k * 6); }, 520 + k * 230);
+    if (record) setTimeout(() => AU.play('record'), 1250);
+    if (newOpen) setTimeout(() => AU.play('unlock'), 1500);
+    if (stars === 3 || record || finale) confetti(finale ? 200 : 120);
+  }
+
+  // paper confetti over everything, falling and fluttering for a few seconds
+  function confetti(n) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.className = 'confetti'; document.body.appendChild(cv);
+    const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
+    const COL = ['#e04a3a', '#fbf7ee', '#f2c14a', '#33689a', '#5ab8a0', '#f08a2c'];
+    const P = Array.from({ length: n }, (_, i) => ({ x: Math.random() * W, y: -Math.random() * H * .6 - 20, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 3) * dpr,
+      r: Math.random() * 6, vr: (Math.random() - .5) * .3, w: (6 + Math.random() * 6) * dpr, h: (8 + Math.random() * 8) * dpr, c: COL[i % COL.length], ph: Math.random() * 6 }));
+    const t0 = performance.now();
+    const step = now => {
+      const a = (now - t0) / 3200;
+      g.clearRect(0, 0, W, H);
+      for (const p of P) {
+        p.ph += .12; p.x += p.vx + Math.sin(p.ph) * 1.2 * dpr; p.y += p.vy; p.r += p.vr;
+        g.save(); g.globalAlpha = a > .75 ? (1 - a) / .25 : 1; g.translate(p.x, p.y); g.rotate(p.r); g.scale(Math.cos(p.ph), 1);
+        g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+      }
+      if (a < 1) requestAnimationFrame(step); else cv.remove();
+    };
+    requestAnimationFrame(step);
   }
 
   // Progressive hint, always from the current state. On the level's own shortest solution the next move

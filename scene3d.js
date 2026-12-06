@@ -397,6 +397,7 @@ class Board3D {
   }
 
   clear() {
+    this.fw = []; this.flash = 0;
     if (!this.level) return;
     this.scene.remove(this.level);
     this.level.traverse(o => {
@@ -1208,6 +1209,56 @@ class Board3D {
       setTimeout(resolve, end + (this.reduce ? 150 : 1300));
     });
   }
+  // Fireworks over the basin: rockets climb from the quays and burst into coloured stars that fall
+  // and fade. onBurst(k) is called at each burst (sound, buzz), onLaunch(k) at each launch.
+  fireworks(n, onLaunch, onBurst) {
+    if (this.reduce || !this.L) return;
+    this.fw = this.fw || [];
+    const lv = this.level;
+    for (let k = 0; k < n; k++) setTimeout(() => { if (this.level === lv) this.launch(k, onLaunch, onBurst); }, k * 380 + Math.random() * 160);
+  }
+  launch(k, onLaunch, onBurst) {
+    const { w, h } = this.L, side = k % 2;
+    const from = new THREE.Vector3(side ? w + .4 : -.4, .5, h * (.25 + Math.random() * .5));
+    const to = new THREE.Vector3(w * (.2 + Math.random() * .6), 3.2 + Math.random() * 1.2, h * (.15 + Math.random() * .5));
+    const mat = new THREE.SpriteMaterial({ map: this.tex.glow, color: 0xfff0c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    mat.userData.own = true;
+    const sp = new THREE.Sprite(mat); sp.scale.setScalar(.35); sp.position.copy(from); this.level.add(sp);
+    this.fw.push({ kind: 'rocket', sp, from, to, t0: performance.now(), dur: 620, k, onBurst });
+    if (onLaunch) onLaunch(k);
+  }
+  burst(p, k) {
+    const COLS = [0xff5a3c, 0xffd24a, 0x5ad0ff, 0x7dff8a, 0xff8ad8, 0xffffff];
+    const n = 120, pos = new Float32Array(n * 3), vel = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u), sp = 1.7 + Math.random() * .6;
+      vel[i * 3] = r * Math.cos(a) * sp; vel[i * 3 + 1] = u * sp; vel[i * 3 + 2] = r * Math.sin(a) * sp;
+      pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ map: this.tex.glow, color: COLS[(k + Math.floor(Math.random() * 6)) % COLS.length], size: .7, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    mat.userData.own = true;
+    const pts = new THREE.Points(geo, mat); this.level.add(pts);
+    this.fw.push({ kind: 'burst', pts, vel, t0: performance.now(), dur: 1700 });
+    this.flash = performance.now();
+  }
+  fireworksStep(now, dt) {
+    if (!this.fw || !this.fw.length) return;
+    this.fw = this.fw.filter(f => {
+      const a = (now - f.t0) / f.dur;
+      if (f.kind === 'rocket') {
+        if (a >= 1) { this.level.remove(f.sp); this.burst(f.to, f.k); if (f.onBurst) f.onBurst(f.k); return false; }
+        const e = 1 - Math.pow(1 - a, 2); f.sp.position.lerpVectors(f.from, f.to, e); f.sp.position.y += Math.sin(a * Math.PI) * .3;
+        f.sp.material.opacity = .6 + .4 * Math.sin(now / 30); return true;
+      }
+      if (a >= 1) { this.level.remove(f.pts); f.pts.geometry.dispose(); return false; }
+      const pa = f.pts.geometry.attributes.position, v = f.vel, drag = Math.pow(.2, dt);
+      for (let i = 0; i < v.length; i += 3) { v[i] *= drag; v[i + 1] = v[i + 1] * drag - 2.2 * dt; v[i + 2] *= drag; pa.array[i] += v[i] * dt; pa.array[i + 1] += v[i + 1] * dt; pa.array[i + 2] += v[i + 2] * dt; }
+      pa.needsUpdate = true;
+      f.pts.material.opacity = a < .1 ? 1 : 1 - (a - .1) / .9; f.pts.material.size = .7 * (1 - a * .5);
+      return true;
+    });
+  }
   clearCheer() { this.solvedAt = 0; this.boats && this.boats.forEach(b => { b.cheer = -1; }); if (this.gulls) this.gulls.forEach(g => { g.userData.fly = 0; }); }
 
   sparkle() {
@@ -1267,6 +1318,12 @@ class Board3D {
       } else { w1.rotation.z = .1; w2.rotation.z = -.1; g.rotation.x = Math.max(0, Math.sin(t * 1.3 + i * 2)) * .25; }
     });
     this.life(t, dt, sol);
+    this.fireworksStep(now, dt);
+    // the light of a burst, and the camera leaning in a little at the solved moment
+    const fl = this.flash ? Math.max(0, 1 - (now - this.flash) / 350) : 0;
+    this.hemi.intensity = 1.6 + fl * .7;
+    const zoom = sol >= 0 && sol < 2.4 && !this.reduce ? 1 + .055 * Math.sin(Math.min(1, sol / 2.4) * Math.PI) : 1;
+    if (Math.abs(this.camera.zoom - zoom) > 1e-4) { this.camera.zoom = zoom; this.camera.updateProjectionMatrix(); }
     if (this.moored && !this.reduce) for (const m of this.moored) { m.position.y = Math.sin(t * 1.5 + m.userData.phase) * .015; m.rotation.z = Math.sin(t * 1.1 + m.userData.phase) * .035; }
     if (this.sparks) for (const sp of this.sparks) { const a = (now - sp.userData.t) / 900; sp.material.opacity = a < 0 || a > 1 ? 0 : Math.sin(a * Math.PI); sp.scale.setScalar(.12 + .25 * Math.sin(Math.max(0, Math.min(1, a)) * Math.PI)); sp.position.y = .1 + a * .3; }
     if (this.snapped) this.snapped = this.snapped.filter(r => { const a = (now - r.snap) / 450; r.mat.opacity = Math.max(0, 1 - a); if (a >= 1) { this.level.remove(r.mesh); r.mesh.geometry.dispose(); return false; } return true; });
