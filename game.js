@@ -41,6 +41,8 @@
       hint1: 'En az {0} hamle kaldı. Işıldayan tekne sıradaki hamlede.',
       hint2: 'Sıradaki hamlenin yönü: {0}.', hint3: 'Sıradaki hamle: bu grup, {0}.',
       dFwd: 'ileri', dBack: 'geri', chapter: '{0}. Mahalle{1}',
+      newTag: 'YENİ', fogHint: '{0}. bölümü geç, sis dağılsın', fogNew: 'Yeni bir parça seni bekliyor',
+      fogMore: 'Sisin ardında {0} mahalle daha', newChap: 'Yeni mahalle: {0}', storm: 'Fırtına', boss: 'Mahalle finali',
       sound: 'Ses', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', on: 'Açık', off: 'Kapalı',
       reset: 'İlerlemeyi sıfırla', resetSure: 'Emin misin? Tekrar dokun', resetDone: 'İlerleme sıfırlandı.',
       hapticNote: 'Titreşim Android’de ve iOS 18+ Safari’de çalışır.',
@@ -82,6 +84,8 @@
       hint1: 'At least {0} moves left. The glowing boat is in the next move.',
       hint2: 'Direction of the next move: {0}.', hint3: 'Next move: this group, {0}.',
       dFwd: 'forward', dBack: 'back', chapter: 'District {0}{1}',
+      newTag: 'NEW', fogHint: 'Clear level {0} to lift the fog', fogNew: 'A new piece is waiting',
+      fogMore: '{0} more districts beyond the fog', newChap: 'New district: {0}', storm: 'Storm', boss: 'District finale',
       sound: 'Sound', music: 'Music', haptics: 'Vibration', language: 'Language', on: 'On', off: 'Off',
       reset: 'Reset progress', resetSure: 'Sure? Tap again', resetDone: 'Progress reset.',
       hapticNote: 'Vibration works on Android and on iOS 18+ Safari.',
@@ -182,11 +186,18 @@
   }
   function stopDemo() { demoRun++; clearTimeout(demoTimer); }
 
-  // ---------- the map: a boardwalk winding up through the harbour, one stop per level ----------
-  // Level 1 is at the bottom. Only the chapters near the view are drawn, so 1000 stops stay light.
-  const STEP = 96, PAD_TOP = 190, PAD_BOT = 250, CH_LEN = 50;
+  // ---------- the map: a walk winding up through the town, one stop per level ----------
+  // Level 1 is at the bottom. The map shows the neighbourhoods reached so far and the next one
+  // under fog; the fog lifts when its first level opens. Only bands near the view are drawn.
+  const STEP = 96, PAD_TOP = 250, PAD_BOT = 250, CH_LEN = 50, MA = window.CSMapArt;
+  const NCH = Math.ceil(LEVELS.length / CH_LEN);
   const starsFor = id => { const b = save.best[id], l = LEVELS[id - 1]; return !b ? 0 : b <= l.len ? 3 : b <= Math.ceil(l.len * 1.5) ? 2 : 1; };
-  const mapH = () => PAD_TOP + PAD_BOT + (LEVELS.length - 1) * STEP;
+  const chapRange = c => [c * CH_LEN + 1, Math.min(LEVELS.length, c * CH_LEN + CH_LEN)];
+  const reachedChap = () => chapterOf(Math.min(save.unlocked, LEVELS.length));
+  const frontier = () => DEV ? NCH - 1 : Math.min(NCH - 1, reachedChap() + 1);
+  const fogged = c => !DEV && c > reachedChap();
+  let mapLast = LEVELS.length;
+  const mapH = () => PAD_TOP + PAD_BOT + (mapLast - 1) * STEP;
   function nodeXY(i, W) { // i: level id
     const amp = Math.min(W * .3, 130), t = i * .55;
     return [W / 2 + amp * Math.sin(t) + amp * .25 * Math.sin(t * 2.3 + 1), mapH() - PAD_BOT - (i - 1) * STEP];
@@ -200,67 +211,85 @@
     }
     return d;
   }
-  function island(r, x, y, sz, P) {
-    let s = '';
-    const pts = []; for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = sz * (.75 + r() * .4); pts.push([x + Math.cos(a) * rr * 1.25, y + Math.sin(a) * rr * .7]); }
-    const blob = smooth(pts.concat([pts[0], pts[1]]).slice(0, 11));
-    s += `<path d="${blob}" transform="translate(0 7)" fill="rgba(0,40,70,.25)"/><path d="${blob}" fill="#e9d2a2" stroke="#fff6dd" stroke-width="3"/>`;
-    s += `<ellipse cx="${x}" cy="${y - sz * .08}" rx="${sz * .95}" ry="${sz * .48}" fill="${P.green}"/>`;
-    const n = 1 + Math.floor(r() * 3);
-    for (let k = 0; k < n; k++) {
-      const hx = x + (k - (n - 1) / 2) * sz * .55, hy = y - sz * .2 + r() * sz * .15, hw = sz * .34, hh = sz * .28;
-      const roof = ['#d9643a', '#c85532', '#e48a4c', '#7d8f9c'][Math.floor(r() * 4)];
-      s += `<rect x="${hx - hw / 2}" y="${hy - hh}" width="${hw}" height="${hh}" fill="#f6e7cf" stroke="#d6c4a6"/>`;
-      s += `<path d="M${hx - hw * .62} ${hy - hh}L${hx} ${hy - hh - hw * .45}L${hx + hw * .62} ${hy - hh}z" fill="${roof}"/>`;
-      s += `<rect x="${hx - hw * .12}" y="${hy - hh * .55}" width="${hw * .24}" height="${hh * .3}" fill="#ffc86a"/>`;
-    }
-    if (r() < .6) { const tx = x + sz * (r() < .5 ? -.8 : .8), ty = y - sz * .1; s += `<circle cx="${tx}" cy="${ty - sz * .25}" r="${sz * .26}" fill="#4f8a3e"/><circle cx="${tx - sz * .08}" cy="${ty - sz * .32}" r="${sz * .12}" fill="#6aa64a"/>`; }
-    return s;
-  }
+  const mix = (a, b) => { const p = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, k) => Math.round((v + y[k]) / 2).toString(16).padStart(2, '0')).join(''); };
+  function chapStars(c) { const [a, b] = chapRange(c); let n = 0; for (let i = a; i <= b; i++) n += starsFor(i); return n; }
+  const SVG_STORM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.6 1.5A3.5 3.5 0 0 1 17.5 15z" fill="#4a3a6a"/><path d="M13 12l-4 6h3l-2 5 6-8h-3l2-3z" fill="#ffd84a"/></svg>';
+  const SVG_CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l2-11 5 5 2-8 2 8 5-5 2 11z" fill="#ffd84a" stroke="#a5720f" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  const SVG_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="#8a5a2a"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#8a5a2a" stroke-width="2.6"/></svg>';
+  const SAILER = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v24" stroke="#4a2f1c" stroke-width="2"/><path d="M21 5l12 20H21z" fill="#fbf4e6"/><path d="M19 9L9 25h10z" fill="#f0e2c8"/><path d="M6 28h28l-5 6H11z" fill="#b0603a"/></svg>';
+  let revealChap = -1;
   function bandHTML(c, W) {
-    const P = Board.palette(c), r = mrng(c * 977 + 13);
-    P.green = ['#6aa64a', '#5d9643', '#7aa84a', '#5f9a52'][c % 4];
-    const first = c * CH_LEN + 1, last = Math.min(LEVELS.length, first + CH_LEN - 1);
-    const top = nodeXY(last, W)[1] - STEP / 2 - (last === LEVELS.length ? PAD_TOP : 0), bottom = nodeXY(first, W)[1] + STEP / 2 + (c === 0 ? PAD_BOT : 0);
-    const H = bottom - top;
-    let svg = `<svg class="band-art" width="${W}" height="${H}" viewBox="0 ${top} ${W} ${H}" aria-hidden="true">`;
-    for (let k = 0; k < H / 40; k++) { const x = r() * W, y = top + r() * H; svg += `<path d="M${x} ${y}q7 -5 14 0t14 0" class="wv"/>`; }
+    const th = MA.theme(c), prev = MA.theme(Math.max(0, c - 1)), next = MA.theme(c + 1), r = mrng(c * 977 + 13);
+    const fog = fogged(c), [first, last0] = chapRange(c), last = fog ? Math.min(last0, mapLast) : last0, isTop = c === frontier();
+    const top = nodeXY(last, W)[1] - STEP / 2 - (isTop ? PAD_TOP : 0), bottom = nodeXY(first, W)[1] + STEP / 2 + (c === 0 ? PAD_BOT : 0);
+    const H = bottom - top, glowy = MA.glowy(th);
+    let svg = `<svg class="band-art" width="${W}" height="${H}" viewBox="0 ${top} ${W} ${H}" aria-hidden="true">${MA.DEFS}`;
+    for (let k = 0; k < H / 40; k++) { const x = r() * W, y = top + r() * H; svg += `<path d="M${x.toFixed(0)} ${y.toFixed(0)}q7 -5 14 0t14 0" class="wv"/>`; }
+    if (glowy) for (let k = 0; k < H / 60; k++) svg += `<circle cx="${(r() * W).toFixed(0)}" cy="${(top + r() * H).toFixed(0)}" r="${(1 + r() * 1.4).toFixed(1)}" fill="#fff6d0"><animate attributeName="opacity" values=".2;1;.2" dur="${(2 + r() * 3).toFixed(1)}s" repeatCount="indefinite"/></circle>`;
+    // the landmark stands where the walk swings furthest to one side, on the other side
+    let li = first + 20, lx = 0;
+    for (let i = first + 14; i <= Math.min(last - 8, first + 36); i++) { const dx = Math.abs(nodeXY(i, W)[0] - W / 2); if (dx > lx) { lx = dx; li = i; } }
+    const [px, py] = nodeXY(li, W), ls = Math.min(1.2, Math.max(.95, W / 380));
+    const lmX = px < W / 2 ? Math.min(W - 70 * ls, W / 2 + Math.max(110, W * .28)) : Math.max(70 * ls, W / 2 - Math.max(110, W * .28)), lmY = py + 46;
     for (let y = top + 60; y < bottom - 40; y += 150 + r() * 120) {
-      const left = r() < .5, x = left ? W * (.07 + r() * .1) : W * (.83 + r() * .1);
-      svg += island(r, x, y, 34 + r() * 22, P);
+      const left = r() < .5, x = left ? W * (.07 + r() * .1) : W * (.83 + r() * .1), sz = 34 + r() * 22;
+      if (Math.abs(y - lmY) < 170 && (x < W / 2) === (lmX < W / 2)) continue;
+      svg += MA.island(r, x, y, sz, c);
     }
-    if (r() < .7) { const y = top + r() * H, x = r() < .5 ? 24 : W - 24; svg += `<g transform="translate(${x} ${y})"><path d="M-9 0L-6 -46H6L9 0z" fill="#f3ece2"/><path d="M-8 -12H8M-7 -28H7" stroke="#d2453a" stroke-width="7"/><rect x="-7" y="-58" width="14" height="12" fill="#ffe08a"/><path d="M-10 -58L0 -70L10 -58z" fill="#c03a30"/></g>`; }
-    const pts = []; for (let i = Math.max(1, first - 1); i <= Math.min(LEVELS.length, last + 1); i++) pts.push(nodeXY(i, W));
-    const d = smooth(pts);
-    svg += `<path d="${d}" class="walk-shadow"/><path d="${d}" class="walk"/><path d="${d}" class="walk-planks"/>`;
+    if (W > 700) for (let y = top + 120; y < bottom - 60; y += 260 + r() * 160) { const x = r() < .5 ? W * (.2 + r() * .08) : W * (.72 + r() * .08); if (Math.abs(y - lmY) > 190) svg += MA.island(r, x, y, 30 + r() * 18, c); }
+    if (!fog) svg += MA.landmark(c, lmX, lmY, ls, starsFor(last) > 0 && last % CH_LEN === 0);
+    const pts = []; for (let i = Math.max(1, first - 1); i <= Math.min(mapLast, last + 1); i++) pts.push(nodeXY(i, W));
+    svg += MA.walk(smooth(pts), th);
+    if (c > 0) { const a = nodeXY(first - 1, W), b = nodeXY(first, W); svg += MA.gate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 10, c, !fog); }
     svg += '</svg>';
-    let html = `<div class="band" data-c="${c}" style="top:${top}px;height:${H}px;background:linear-gradient(180deg, ${P.deep}, ${P.water} 50%, ${P.deep})">${svg}`;
-    const [sx, sy] = nodeXY(first, W);
-    html += `<div class="sign chap-sign" style="left:${sx < W / 2 ? sx + 70 : sx - 70}px;top:${sy - top + 8}px"><b>${t('chapter', c + 1, '')}</b><span>${chapName(c)}</span></div>`;
+    const edgeB = mix(prev.sea, th.sea), edgeT = mix(th.sea, next.sea);
+    let html = `<div class="band mood-${th.mood}" data-c="${c}" style="top:${top}px;height:${H}px;background:linear-gradient(180deg, ${c === NCH - 1 ? th.sea : edgeT}, ${th.sea} 14%, ${th.deep} 50%, ${th.sea} 86%, ${c === 0 ? th.sea : edgeB})">${svg}`;
+    if (th.mood === 'fog') for (let k = 0; k < 4; k++) html += `<div class="mist" style="top:${(H * (.12 + k * .22)).toFixed(0)}px;animation-delay:${(-k * 6).toFixed(0)}s"></div>`;
+    html += `<div class="sailer" style="top:${(H * (.2 + r() * .6)).toFixed(0)}px;animation-duration:${(50 + r() * 30).toFixed(0)}s;animation-delay:${(-r() * 60).toFixed(0)}s">${SAILER}</div>`;
+    const [sx, sy] = nodeXY(first, W), signX = sx < W / 2 ? sx + 74 : sx - 74;
+    if (fog) {
+      // the next neighbourhood: its name and what is waiting, the rest hidden in cloud
+      const hasNew = LEVELS.slice(first - 1, last).some(l => MA.icon(l.tip || ''));
+      html += `<div class="fogcover">${Array.from({ length: Math.ceil(H / 70) }, () => `<i class="puff" style="left:${(r() * 100 - 20).toFixed(0)}%;top:${(r() * (H - 60) + 40).toFixed(0)}px;width:${(160 + r() * 200).toFixed(0)}px;height:${(110 + r() * 110).toFixed(0)}px;--dx:${((r() - .5) * 300).toFixed(0)}px;animation-delay:${(-r() * 9).toFixed(1)}s"></i>`).join('')}</div>`;
+      html += `<div class="sign fog-sign" style="top:${(sy - top - 300).toFixed(0)}px"><i class="lock">${SVG_LOCK}</i><b>${t('chapter', c + 1, '')}</b><span>${chapName(c)}</span><em>${t('fogHint', first - 1)}</em>${hasNew ? `<em class="new">${t('fogNew')}</em>` : ''}</div>`;
+      if (c < NCH - 1) html += `<div class="fog-more" style="top:${(PAD_TOP * .5).toFixed(0)}px">${t('fogMore', NCH - c - 1)}</div>`;
+      return html + '</div>';
+    }
+    const done = chapStars(c), all = (last - first + 1) * 3;
+    html += `<div class="sign chap-sign${done === all ? ' full' : ''}" style="left:${signX}px;top:${sy - top + 8}px"><b>${t('chapter', c + 1, '')}</b><span>${chapName(c)}</span><em>★ ${done} / ${all}</em></div>`;
     for (let i = first; i <= last; i++) {
-      const [x, y] = nodeXY(i, W), ok = canPlay(i), st = starsFor(i);
-      const cls = ['node', st ? 'done' : '', i === save.current ? 'cur' : '', ok ? '' : 'locked'].join(' ');
+      const [x, y] = nodeXY(i, W), ok = canPlay(i), st = starsFor(i), l = LEVELS[i - 1];
+      const boss = i % CH_LEN === 0, ic = MA.icon(l.tip || '');
+      const cls = ['node', st ? 'done' : '', i === save.current ? 'cur' : '', ok ? '' : 'locked', boss ? 'boss' : '', l.hard ? 'hard' : '', ic ? 'nw' : ''].join(' ').replace(/\s+/g, ' ');
       html += `<button class="${cls}" data-level="${i}" style="left:${x}px;top:${y - top}px" ${ok ? '' : 'disabled'} aria-label="${t('level', i)}"><b>${i}</b>`;
       if (st) html += `<span class="nstars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}"></i>`).join('')}</span>`;
+      if (ic) html += `<span class="nbadge">${t('newTag')}</span><span class="nicon ${x > W / 2 ? 'l' : 'r'}">${ic}</span>`;
+      if (l.hard) html += `<span class="nstorm">${SVG_STORM}</span>`;
+      if (boss) html += `<span class="ncrown">${SVG_CROWN}</span>`;
       html += '</button>';
     }
+    if (c === revealChap) html += `<div class="fogcover lifting">${Array.from({ length: Math.ceil(H / 70) }, () => `<i class="puff" style="left:${(r() * 100 - 20).toFixed(0)}%;top:${(r() * (H - 60) + 40).toFixed(0)}px;width:${(160 + r() * 200).toFixed(0)}px;height:${(110 + r() * 110).toFixed(0)}px;--dx:${((r() - .5) * 400).toFixed(0)}px"></i>`).join('')}</div>`;
     return html + '</div>';
   }
   let mapW = 0, mapRaf = 0, lastMarker = 0;
   function renderBands(force) {
-    const sc = $('mapScroll'), inner = $('mapInner'), W = sc.clientWidth;
-    if (force || W !== mapW) { inner.innerHTML = '<div class="marker" id="mapMarker"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8v48" stroke="#4a2f1c" stroke-width="5"/><path d="M52 10l30 12-30 12z" fill="#e2553b"/><path d="M12 60h76l-12 22H24z" fill="#2e6fd0" stroke="#183e7a" stroke-width="4"/><path d="M18 60h64" stroke="#fff" stroke-width="5"/></svg></div>'; mapW = W; inner.style.height = mapH() + 'px'; }
-    const H = mapH(), y0 = sc.scrollTop, y1 = y0 + sc.clientHeight;
-    const nch = Math.ceil(LEVELS.length / CH_LEN), want = new Set();
-    for (let c = 0; c < nch; c++) {
-      const first = c * CH_LEN + 1, last = Math.min(LEVELS.length, first + CH_LEN - 1);
-      const top = nodeXY(last, W)[1] - STEP, bottom = nodeXY(first, W)[1] + STEP;
+    // a neighbourhood under fog shows only its first few stops' worth of cloud, then the map ends
+    const sc = $('mapScroll'), inner = $('mapInner'), W = sc.clientWidth, fr = frontier(), ml = fogged(fr) ? chapRange(fr)[0] + 4 : chapRange(fr)[1];
+    if (force || W !== mapW || ml !== mapLast) {
+      mapLast = ml; mapW = W;
+      inner.innerHTML = '<div class="marker" id="mapMarker"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8v48" stroke="#4a2f1c" stroke-width="5"/><path d="M52 10l30 12-30 12z" fill="#e2553b"/><path d="M12 60h76l-12 22H24z" fill="#2e6fd0" stroke="#183e7a" stroke-width="4"/><path d="M18 60h64" stroke="#fff" stroke-width="5"/></svg></div>';
+      inner.style.height = mapH() + 'px';
+    }
+    const H = mapH(), y0 = sc.scrollTop, y1 = y0 + sc.clientHeight, want = new Set();
+    for (let c = 0; c <= fr; c++) {
+      const first = chapRange(c)[0], last = Math.min(chapRange(c)[1], mapLast);
+      const top = nodeXY(last, W)[1] - STEP - (c === fr ? PAD_TOP : 0), bottom = nodeXY(first, W)[1] + STEP;
       if (bottom > y0 - 600 && top < y1 + 600) want.add(c);
     }
     for (const b of [...inner.querySelectorAll('.band')]) if (!want.has(+b.dataset.c)) b.remove();
     for (const c of want) if (!inner.querySelector(`.band[data-c="${c}"]`)) inner.insertAdjacentHTML('beforeend', bandHTML(c, W));
     // the chapter name in the header follows the view
-    const mid = (y0 + y1) / 2, lv = Math.max(1, Math.min(LEVELS.length, Math.round((H - PAD_BOT - mid) / STEP) + 1));
+    const mid = (y0 + y1) / 2, lv = Math.max(1, Math.min(mapLast, Math.round((H - PAD_BOT - mid) / STEP) + 1));
     $('mapChap').textContent = chapName(chapterOf(lv));
   }
   function placeMarker(id, animate) {
@@ -269,9 +298,17 @@
     m.classList.toggle('moving', !!animate);
     m.style.transform = `translate(${x}px, ${y - 58}px)`;
   }
+  function mapToast(text) {
+    const el = document.createElement('div'); el.className = 'map-toast'; el.textContent = text;
+    $('map').appendChild(el); setTimeout(() => el.remove(), 3600);
+  }
   function showMap() {
     show('map');
-    const sc = $('mapScroll');
+    const sc = $('mapScroll'), rc = reachedChap();
+    // a neighbourhood reached for the first time: its fog lifts on this visit
+    if (save.seen == null) save.seen = rc;
+    revealChap = !DEV && rc > save.seen ? rc : -1;
+    if (rc > save.seen) { save.seen = rc; persist(); }
     renderBands(true);
     const cur = Math.min(save.current, LEVELS.length), from = lastMarker && lastMarker !== cur ? lastMarker : cur;
     sc.scrollTop = nodeXY(from, mapW)[1] - sc.clientHeight * .55;
@@ -282,6 +319,11 @@
       sc.scrollTo({ top: nodeXY(cur, mapW)[1] - sc.clientHeight * .55, behavior: 'smooth' });
       AU.play('seat', 2);
     }, 450);
+    if (revealChap >= 0) {
+      const rcName = chapName(revealChap);
+      setTimeout(() => { mapToast(t('newChap', rcName)); AU.play('win'); }, 700);
+      setTimeout(() => { revealChap = -1; }, 3400);
+    }
     lastMarker = cur;
     let total = 0; for (const id in save.best) total += starsFor(+id);
     $('mapStars').textContent = total;
@@ -347,7 +389,7 @@
     $('bFwd').classList.toggle('glow', hs > 0);
     $('bBack').classList.toggle('glow', hs < 0);
     $('bFwd').classList.toggle('nudge', lv.id === 1 && moves === 0 && !won);
-    $('gChap').textContent = chapName(chapterOf(lv.id));
+    $('gChap').textContent = chapName(chapterOf(lv.id)) + (lv.id % 50 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
     $('gLevel').textContent = t('level', lv.id);
     $('gMoves').textContent = moves;
     $('gMovesLbl').textContent = t('movesLbl');
@@ -480,7 +522,7 @@
     else if (act === 'lang') { localStorage.setItem('cs.lang', lang === 'tr' ? 'en' : 'tr'); location.reload(); }
     else if (act === 'reset') showSettings(true);
     else if (act === 'resetGo') {
-      Object.assign(save, { unlocked: 1, current: 1, best: {}, hints: {}, stats: {} }); persist();
+      Object.assign(save, { unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, seen: 0 }); persist(); lastMarker = 0;
       closeSheet(); renderMenu(); startDemo();
     }
   });

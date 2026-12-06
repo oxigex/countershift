@@ -38,8 +38,14 @@ accordion, tin whistle, woodblock, a ship's horn toot) twice, then "Harbour Walt
 while the game is in the background and has its own switch in Settings. On iPhone the game plays as media
 (audioSession "playback", or a silent looping <audio> on older iOS), so the silent switch does not mute it.
 
-Map: levels sit on a wooden boardwalk winding up through islands (Candy-Crush style), with stars, a sign
-per district and a little boat on the current level; only the districts near the view are drawn.
+Map (mapart.js + game.js): a walk winding up through the town, one stop per level, a little boat on the
+current one. Every district has its own colours, hour of the day (morning to night), kind of path, island
+props and a landmark that lights up when its last level is solved; a gate opens each district. Only the
+districts reached so far are shown, the next one lies under fog (name and "a new piece is waiting" when
+it brings one) and the fog lifts with a toast when it opens. Special stops: NEW (a level that introduces a
+piece, with its icon), storm (the three hardest of a district, `hard` in levels.js, chosen by
+tools/generate.js from levels.json difficulty) and the crowned district finale (every 50th level).
+Only the districts near the view are drawn.
 Controls: tap a boat to pick its group, then Forward/Back, or swipe on a boat (along its bow = Forward).
 
 ## Rules (engine.js is the single source of truth)
