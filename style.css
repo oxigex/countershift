@@ -1,11 +1,26 @@
-/* COUNTERSHIFT — a sunny harbour town in warm evening light. Chunky stone, cheerful boats, wooden signs
-   and cream buttons with a solid 3D edge. The town itself is painted on a canvas by board.js. */
+/* COUNTERSHIFT — a sunny harbour town in warm evening light. The interface is harbour gear: navy
+   harbour boards with brass rivets and a rope edge, lifebuoys for the round buttons, a brass porthole
+   for the move counter, Forward and Back as little painted hulls, a plank pier with a rope rail for the
+   control panel, sailcloth buttons with stitching and cards on sea-chart paper. */
 :root {
   --cream: #fdf3dc; --cream-2: #f3dfb6; --cream-edge: #c9985c; --brown: #5a3519; --brown-2: #7a4a24;
   --wood: #9a5f32; --wood-hi: #c07c45; --wood-lo: #5e3517; --wood-edge: #3f220d;
   --orange: #f2922f; --orange-lo: #b9551a; --ink: #4a2f1a; --ink-soft: #7a5a3e; --lamp: #ffc874;
   --round: "Arial Rounded MT Bold", "Nunito", "Varela Round", "Quicksand", ui-rounded, system-ui, sans-serif;
   --grain: repeating-linear-gradient(178deg, rgba(255, 220, 170, .09) 0 3px, rgba(0, 0, 0, .06) 3px 7px, transparent 7px 13px);
+  --navy: #24496c; --navy-hi: #33689a; --navy-lo: #18334f; --navy-edge: #0f2438;
+  --buoy: #e04a3a; --buoy-lo: #9a2a1e; --sail: #fbf6ea; --brass: #e7bb55; --brass-lo: #8a5f16;
+  --rope: repeating-linear-gradient(135deg, #f0d79e 0 3px, #c79a58 3px 5px, #8f6732 5px 6.5px);
+  --rivets: radial-gradient(circle at 9px 9px, #fff1b8 0 1.4px, var(--brass) 2px 3px, var(--brass-lo) 3.5px, transparent 4.2px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #fff1b8 0 1.4px, var(--brass) 2px 3px, var(--brass-lo) 3.5px, transparent 4.2px),
+    radial-gradient(circle at 9px calc(100% - 9px), #fff1b8 0 1.4px, var(--brass) 2px 3px, var(--brass-lo) 3.5px, transparent 4.2px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #fff1b8 0 1.4px, var(--brass) 2px 3px, var(--brass-lo) 3.5px, transparent 4.2px);
+}
+/* a rope laid round an element: a ring of rope pattern masked to the border */
+.sign::before, .btn::before, .paper::before {
+  content: ""; position: absolute; pointer-events: none; border-radius: inherit; background: var(--rope);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #1d5e86; }
@@ -33,22 +48,25 @@ body.three .screen::before {
 }
 .haptic { position: fixed; left: -200px; top: -200px; opacity: 0; pointer-events: none; }
 
-/* ---------- wooden sign ---------- */
+/* ---------- harbour board: navy planks, brass rivets, a rope edge ---------- */
 .sign {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 8px 22px 9px; border-radius: 14px; color: var(--cream);
-  background: var(--grain), linear-gradient(180deg, var(--wood-hi), var(--wood) 45%, var(--wood-lo));
-  box-shadow: inset 0 0 0 3px rgba(255, 210, 150, .25), inset 0 -4px 0 rgba(0, 0, 0, .25), 0 0 0 3px var(--wood-edge), 0 6px 0 var(--wood-edge), 0 10px 18px rgba(0, 0, 0, .35);
+  padding: 8px 24px 9px; border-radius: 12px; color: #fff;
+  background: var(--rivets), repeating-linear-gradient(180deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, var(--navy-hi), var(--navy) 50%, var(--navy-lo));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .18), inset 0 -3px 0 rgba(0, 0, 0, .25), 0 0 0 5px #b98d4e, 0 6px 0 3px var(--navy-edge), 0 12px 18px rgba(0, 0, 0, .35);
 }
-.sign .hang { position: absolute; top: -30px; width: 5px; height: 30px; border-radius: 3px; background: repeating-linear-gradient(160deg, #e8cf98 0 4px, #a98450 4px 7px); }
+.sign::before { inset: -6px; padding: 5px; border-radius: 17px; }
+.sign .hang { position: absolute; top: -32px; width: 6px; height: 32px; border-radius: 3px; background: var(--rope); }
+.sign .hang::after { content: ""; position: absolute; left: -4px; bottom: -6px; width: 14px; height: 9px; border-radius: 4px; background: linear-gradient(180deg, #ffe7a0, var(--brass) 50%, var(--brass-lo)); }
 .sign .hang.l { left: 22%; } .sign .hang.r { right: 22%; }
-.sign b { font-size: 21px; line-height: 1.05; letter-spacing: .01em; text-shadow: 0 2px 0 var(--wood-edge), 0 0 1px var(--wood-edge); }
-.sign span { font-size: 12px; opacity: .85; text-shadow: 0 1px 0 var(--wood-edge); }
+.sign b { font-size: 21px; line-height: 1.05; letter-spacing: .01em; text-shadow: 0 2px 0 var(--navy-edge), 0 0 1px var(--navy-edge); }
+.sign span { font-size: 12px; color: #f5d68c; text-shadow: 0 1px 0 var(--navy-edge); }
 .sign.title { padding: 14px 30px 16px; margin: 26px auto 0; }
-.sign.title .anchor { position: absolute; top: -26px; width: 30px; height: 30px; stroke: #e7c27a; filter: drop-shadow(0 2px 0 var(--wood-edge)); }
+.sign.title .anchor { position: absolute; top: -30px; width: 36px; height: 36px; stroke: var(--brass); filter: drop-shadow(0 2px 0 var(--navy-edge)); z-index: 1; }
 .logo {
   margin: 0; font-size: clamp(34px, 10vw, 52px); line-height: 1; font-weight: 700; color: var(--cream);
-  text-shadow: 0 3px 0 var(--wood-edge), 2px 0 0 var(--wood-edge), -2px 0 0 var(--wood-edge), 0 -2px 0 var(--wood-edge), 0 8px 14px rgba(0, 0, 0, .35);
+  text-shadow: 0 3px 0 var(--navy-edge), 2px 0 0 var(--navy-edge), -2px 0 0 var(--navy-edge), 0 -2px 0 var(--navy-edge), 0 8px 14px rgba(0, 0, 0, .35);
 }
 
 /* ---------- title screen ---------- */
@@ -61,7 +79,7 @@ body.three .screen::before {
 .pair .btn { flex: 1; }
 .menu-foot { text-align: center; color: #fff; font-size: 14px; margin: 14px 0 0; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
 
-/* ---------- cream buttons with a solid edge ---------- */
+/* ---------- sailcloth buttons with stitching; the main one is buoy red ---------- */
 .btn, .big, .round, .token {
   border: 0; cursor: pointer; color: var(--brown);
   background: linear-gradient(180deg, #fffaf0, var(--cream) 50%, var(--cream-2));
@@ -72,33 +90,50 @@ body.three .screen::before {
   transform: translateY(4px);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -3px 0 rgba(180, 130, 70, .25), 0 0 0 2.5px var(--cream-edge), 0 1px 0 var(--cream-edge), 0 2px 0 2.5px rgba(90, 53, 25, .35), 0 3px 6px rgba(0, 0, 0, .3);
 }
-.btn { font-size: 20px; font-weight: 700; border-radius: 18px; padding: 14px 20px; min-height: 58px; }
+.btn { font-size: 20px; font-weight: 700; border-radius: 18px; padding: 14px 20px; min-height: 58px; position: relative; color: var(--navy-lo);
+  background: repeating-linear-gradient(90deg, rgba(150, 120, 80, .05) 0 1px, transparent 1px 4px), linear-gradient(180deg, #fffdf6, var(--sail) 50%, #efe4cc); }
+.btn::before { inset: 5px; padding: 0; border: 2px dashed rgba(120, 95, 60, .35); background: none; -webkit-mask: none; mask: none; border-radius: 13px; }
+.btn.primary::before { border-color: rgba(255, 255, 255, .55); }
 .btn.primary {
   color: #fff; text-shadow: 0 2px 0 rgba(120, 50, 10, .55);
-  background: linear-gradient(180deg, #ffb45a, var(--orange) 50%, #e27420);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 rgba(150, 60, 10, .25), 0 0 0 2.5px var(--orange-lo), 0 5px 0 var(--orange-lo), 0 6px 0 2.5px rgba(90, 40, 10, .35), 0 10px 16px rgba(0, 0, 0, .3);
+  background: linear-gradient(180deg, #f2735a, var(--buoy) 50%, #c83a2c);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(120, 30, 10, .25), 0 0 0 2.5px var(--buoy-lo), 0 5px 0 var(--buoy-lo), 0 6px 0 2.5px rgba(70, 20, 10, .35), 0 10px 16px rgba(0, 0, 0, .3);
 }
-.btn.primary:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 0 0 2.5px var(--orange-lo), 0 1px 0 var(--orange-lo), 0 2px 0 2.5px rgba(90, 40, 10, .35), 0 3px 6px rgba(0, 0, 0, .3); }
+.btn.primary:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 0 0 2.5px var(--buoy-lo), 0 1px 0 var(--buoy-lo), 0 2px 0 2.5px rgba(70, 20, 10, .35), 0 3px 6px rgba(0, 0, 0, .3); }
 .btn.small { font-size: 16px; min-height: 48px; padding: 10px 14px; border-radius: 15px; }
 .btn.ghost { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 2.5px rgba(122, 90, 62, .35); }
+.btn.ghost::before { display: none; }
 .btn.ghost:active { transform: none; background: rgba(122, 90, 62, .08); }
 
 /* ---------- game screen ---------- */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 26px; }
 .bar .sign { min-width: 150px; }
 .round {
-  width: 52px; height: 52px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; flex: none;
+  width: 54px; height: 54px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; flex: none;
+  background: radial-gradient(circle closest-side, #fffaf0 0 50%, #c9b48a 51% 54%, transparent 55%),
+    radial-gradient(circle closest-side at 50% 38%, rgba(255, 255, 255, .35), transparent 70%),
+    radial-gradient(circle closest-side, transparent 54%, rgba(0, 0, 0, .18) 58%, transparent 66%, transparent 90%, rgba(0, 0, 0, .25)),
+    conic-gradient(var(--buoy) 0 10.5%, #f2dba6 10.5% 14.5%, #fbf7ee 14.5% 35.5%, #f2dba6 35.5% 39.5%, var(--buoy) 39.5% 60.5%, #f2dba6 60.5% 64.5%, #fbf7ee 64.5% 85.5%, #f2dba6 85.5% 89.5%, var(--buoy) 89.5%);
+  box-shadow: 0 0 0 2px var(--buoy-lo), 0 5px 0 var(--buoy-lo), 0 6px 0 2px rgba(60, 20, 10, .3), 0 10px 16px rgba(0, 0, 0, .3);
 }
-.round svg { width: 54%; height: 54%; fill: var(--brown); stroke: var(--brown); }
-.round.count b { font-size: 20px; line-height: 1; color: var(--brown); font-variant-numeric: tabular-nums; }
-.round.count span { font-size: 9px; letter-spacing: .04em; color: var(--ink-soft); }
-.round.count { cursor: default; }
+.round:active { box-shadow: 0 0 0 2px var(--buoy-lo), 0 1px 0 var(--buoy-lo), 0 3px 6px rgba(0, 0, 0, .3); }
+.round svg { width: 42%; height: 42%; fill: var(--navy); stroke: var(--navy); }
+.round.count {
+  cursor: default;
+  background: radial-gradient(circle at 87.7% 71.8%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px), radial-gradient(circle at 50% 93.5%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px),
+    radial-gradient(circle at 12.3% 71.8%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px), radial-gradient(circle at 12.3% 28.2%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px),
+    radial-gradient(circle at 50% 6.5%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px), radial-gradient(circle at 87.7% 28.2%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px),
+    radial-gradient(circle closest-side at 42% 38%, #ffffff, #e6f2f6 40%, #c4dde8 63%, var(--brass-lo) 64% 67%, #ffe7a0 68%, var(--brass) 80%, #b8862a 92%, var(--brass-lo) 97%);
+  box-shadow: 0 0 0 2px var(--brass-lo), 0 5px 0 #6a470f, 0 10px 16px rgba(0, 0, 0, .3);
+}
+.round.count b { font-size: 20px; line-height: 1; color: var(--navy-lo); font-variant-numeric: tabular-nums; }
+.round.count span { font-size: 9px; letter-spacing: .04em; color: #4a6a82; }
 .round.count:active { transform: none; }
 .bar { position: relative; }
 .note {
   position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); width: min(100%, 430px); z-index: 5; pointer-events: none;
   font-size: 15px; line-height: 1.35; text-align: center; color: #fff; margin: 0; padding: 7px 14px; border-radius: 12px;
-  background: rgba(40, 24, 10, .55); opacity: 0; transition: opacity .6s .2s;
+  background: rgba(20, 45, 72, .8); box-shadow: 0 0 0 2px #d9b77a, 0 6px 14px rgba(0, 0, 0, .25); opacity: 0; transition: opacity .6s .2s;
 }
 .note.show { opacity: 1; }
 .note:empty { visibility: hidden; }
@@ -106,29 +141,44 @@ body.three .screen::before {
 #msg {
   position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: max-content; max-width: 100%; pointer-events: none;
   text-align: center; font-size: 14.5px; color: #fff; margin: 0; padding: 5px 12px; border-radius: 10px;
-  background: rgba(40, 24, 10, .55); opacity: 0; transition: opacity .25s;
+  background: rgba(20, 45, 72, .8); box-shadow: 0 0 0 2px #d9b77a; opacity: 0; transition: opacity .25s;
 }
 #msg.show { opacity: 1; }
 #msg:empty { display: none; }
 
-/* wooden control panel */
+/* the control panel is a little pier: planks, nails, a rope rail between two iron bollards */
 .dock {
-  position: relative; margin-top: 10px; display: flex; align-items: center; gap: 10px; padding: 12px 12px 14px; border-radius: 22px;
-  background: var(--grain), linear-gradient(180deg, #7d4a26, #5e3517);
-  box-shadow: inset 0 0 0 4px #9a6236, inset 0 0 0 6px var(--wood-edge), inset 0 8px 14px rgba(0, 0, 0, .3), 0 6px 0 var(--wood-edge), 0 12px 24px rgba(0, 0, 0, .4);
+  position: relative; margin-top: 18px; display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px; border-radius: 16px;
+  background: radial-gradient(circle, rgba(40, 20, 8, .55) 0 1.3px, transparent 1.8px) 21px 7px / 46px 100% repeat-x,
+    radial-gradient(circle, rgba(40, 20, 8, .55) 0 1.3px, transparent 1.8px) 21px calc(100% - 7px) / 46px 100% repeat-x,
+    repeating-linear-gradient(90deg, transparent 0 44px, #3a200c 44px 46px), var(--grain), linear-gradient(180deg, #9a6236, #7a4824 60%, #643a1b);
+  box-shadow: inset 0 3px 0 rgba(255, 210, 150, .25), inset 0 -5px 0 rgba(0, 0, 0, .25), 0 0 0 3px var(--wood-edge), 0 7px 0 var(--wood-edge), 0 14px 24px rgba(0, 0, 0, .4);
 }
+.dock::before { content: ""; position: absolute; left: 22px; right: 22px; top: -9px; height: 7px; border-radius: 4px; background: var(--rope); box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.dock::after { content: ""; position: absolute; left: 6px; right: 6px; top: -16px; height: 22px; pointer-events: none;
+  background: radial-gradient(circle at 11px 50%, #6a6f78 0 4px, #3a3e46 5px 8px, #23262c 9px 10px, transparent 10.5px), radial-gradient(circle at calc(100% - 11px) 50%, #6a6f78 0 4px, #3a3e46 5px 8px, #23262c 9px 10px, transparent 10.5px); }
 .big {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 66px; border-radius: 18px;
-  font-size: 19px; font-weight: 700; outline: 3px solid transparent; outline-offset: 4px;
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 0 6px; font-size: clamp(15px, 4.6vw, 19px); font-weight: 700; color: #fff; white-space: nowrap;
+  outline: 3px solid transparent; outline-offset: 4px; text-shadow: 0 2px 0 rgba(0, 0, 0, .3);
 }
-.big svg { width: 26px; height: 26px; fill: var(--brown); }
+/* hulls seen from above: flat stern, round bow pointing the way the button moves; a white waterline */
+#bFwd { border-radius: 12px 50% 50% 12px / 12px 50% 50% 12px; padding-right: 12px;
+  background: linear-gradient(180deg, transparent 0 72%, #fbf7ee 72% 80%, transparent 80%), repeating-linear-gradient(90deg, rgba(255, 255, 255, .07) 0 2px, transparent 2px 16px), linear-gradient(180deg, #f2735a, var(--buoy) 50%, #b8352a);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), 0 0 0 2.5px var(--buoy-lo), 0 5px 0 var(--buoy-lo), 0 10px 14px rgba(0, 0, 0, .3); }
+#bBack { border-radius: 50% 12px 12px 50% / 50% 12px 12px 50%; padding-left: 12px;
+  background: linear-gradient(180deg, transparent 0 72%, #fbf7ee 72% 80%, transparent 80%), repeating-linear-gradient(90deg, rgba(255, 255, 255, .07) 0 2px, transparent 2px 16px), linear-gradient(180deg, var(--navy-hi), var(--navy) 50%, var(--navy-lo));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 0 0 2.5px var(--navy-edge), 0 5px 0 var(--navy-edge), 0 10px 14px rgba(0, 0, 0, .3); }
+#bFwd:active { box-shadow: 0 0 0 2.5px var(--buoy-lo), 0 1px 0 var(--buoy-lo), 0 3px 6px rgba(0, 0, 0, .3); }
+#bBack:active { box-shadow: 0 0 0 2.5px var(--navy-edge), 0 1px 0 var(--navy-edge), 0 3px 6px rgba(0, 0, 0, .3); }
+.big svg { flex: none; width: 20px; height: 20px; fill: #fff; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .25)); }
 .big.glow { animation: glow 1.3s ease-in-out infinite; }
 .big.nudge { animation: glow 1.6s ease-in-out infinite, nudge 1.6s ease-in-out infinite; }
 @keyframes glow { 0%, 100% { outline-color: rgba(255, 214, 120, 0); } 50% { outline-color: rgba(255, 220, 120, 1); } }
 @keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
-.mid { display: flex; gap: 9px; }
-.round.sm { width: 46px; height: 46px; position: relative; }
-.round.sm span { position: absolute; top: 100%; margin-top: 8px; font-size: 10.5px; color: var(--cream); white-space: nowrap; text-shadow: 0 1px 0 var(--wood-edge); }
+.mid { display: flex; gap: 7px; flex: none; }
+.round.sm { width: 44px; height: 44px; position: relative; }
+@media (max-width: 370px) { .round.sm { width: 40px; height: 40px; } .dock { gap: 7px; padding-left: 9px; padding-right: 9px; } .mid { gap: 5px; } }
+.round.sm span { position: absolute; top: 100%; margin-top: 8px; font-size: 10.5px; color: #fff3d6; white-space: nowrap; text-shadow: 0 1px 0 var(--wood-edge); }
 .dock:has(.round.sm span:not(:empty)) { padding-bottom: 26px; }
 .round:disabled { opacity: .5; cursor: default; }
 .round:disabled:active { transform: none; }
@@ -419,15 +469,18 @@ body.three .screen::before {
 #sheet.in { background: rgba(10, 30, 45, .5); }
 #sheet.card.in { background: rgba(10, 30, 45, .1); }
 .paper {
-  width: 100%; max-width: 520px; max-height: 82dvh; overflow: auto; color: var(--ink); border-radius: 24px;
-  padding: 22px 20px 20px; position: relative;
-  background: linear-gradient(180deg, #fffaf0, #fbefd4);
-  box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 7px #e6c58f, 0 0 0 4px var(--wood), 0 0 0 7px var(--wood-edge), 0 20px 44px rgba(0, 0, 0, .45);
+  width: 100%; max-width: 520px; max-height: 82dvh; overflow: auto; color: var(--ink); border-radius: 22px;
+  padding: 24px 22px 22px; position: relative;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%2333689a' stroke-opacity='.16' stroke-width='1.2'%3E%3Ccircle cx='50' cy='50' r='34'/%3E%3Ccircle cx='50' cy='50' r='26'/%3E%3Cpath d='M50 4L56 44L96 50L56 56L50 96L44 56L4 50L44 44Z'/%3E%3Cpath d='M50 22L53 47L78 50L53 53L50 78L47 53L22 50L47 47Z' transform='rotate(45 50 50)'/%3E%3C/g%3E%3C/svg%3E") right -26px top -26px / 150px 150px no-repeat,
+    repeating-linear-gradient(0deg, rgba(51, 104, 154, .07) 0 1px, transparent 1px 30px), repeating-linear-gradient(90deg, rgba(51, 104, 154, .07) 0 1px, transparent 1px 30px),
+    linear-gradient(180deg, #fffaf0, #f8ecd0);
+  box-shadow: inset 0 0 0 4px #fffdf5, inset 0 0 0 6px rgba(51, 104, 154, .35), 0 0 0 5px var(--navy), 0 0 0 8px #d9b77a, 0 0 0 10px var(--navy-edge), 0 20px 44px rgba(0, 0, 0, .45);
   transform: translateY(110%); transition: transform .42s cubic-bezier(.2, 1.15, .4, 1);
 }
 #sheet.in .paper { transform: none; }
 #sheet.full .paper { max-height: 88dvh; }
-.paper h2 { font-weight: 700; font-size: 27px; margin: 0 0 10px; color: var(--brown); }
+.paper::before { display: none; }
+.paper h2 { font-weight: 700; font-size: 27px; margin: 0 0 10px; color: var(--navy); }
 .paper h3.chap { font-weight: 700; font-size: 16px; margin: 18px 0 10px; display: flex; align-items: center; gap: 12px; color: var(--ink-soft); }
 .chap i { width: 30px; height: 18px; border-radius: 5px; background: linear-gradient(180deg, var(--water), var(--deep)); box-shadow: 0 0 0 3px var(--stone); }
 .tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 12px 10px; content-visibility: auto; contain-intrinsic-size: auto 560px; }
@@ -457,7 +510,7 @@ body.three .screen::before {
   border-bottom: 2px dashed rgba(122, 90, 62, .2); padding: 14px 2px; font-size: 19px; color: var(--ink); cursor: pointer;
 }
 .toggle em { font-style: normal; font-size: 15px; padding: 6px 14px; border-radius: 99px; background: rgba(122, 90, 62, .14); color: var(--ink-soft); }
-.toggle.on em { background: #3fa34d; color: #fff; }
+.toggle.on em { background: var(--navy); color: #fff; }
 .stars { display: flex; gap: 6px; margin: 2px 0 10px; }
 .stars i {
   width: 34px; height: 34px; background: #e4d3b2;

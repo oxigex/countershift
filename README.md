@@ -30,7 +30,10 @@ rope-cutting tile. The town around the basin (canal, quay blocks, bollards, tile
 lighthouse) is painted on a canvas from the level id; each 50-level chapter is a district with its own
 colours. Solving is staged: every lantern flares with a small bell, lamps and windows light up, the
 lighthouse sweeps its beam, the gulls fly off, the water sparkles, then the card shows 1–3 stars.
-Buttons are cream with a solid 3D edge on a wooden panel; titles are hanging wooden signs.
+The interface is harbour gear: titles are navy harbour boards with brass rivets and a rope edge, round buttons
+are lifebuoys, the move counter is a brass porthole, Forward and Back are little hulls (round bow pointing
+the way), the control panel is a plank pier with a rope rail between two bollards, other buttons are
+stitched sailcloth (the main one buoy red) and cards are sea-chart paper with a compass rose.
 Sounds are synthesised with Web Audio (`audio.js`); haptics use the Vibration API, or the iOS 18+ switch tick.
 The water is live (`water.js`, a WebGL shader): moving surface, slabs and pebbles seen through it with
 refraction and caustics, sun glints, foam along the stone, and rings pushed out by the boats; boats row
