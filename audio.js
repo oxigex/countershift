@@ -27,7 +27,7 @@
   }
 
   function init() {
-    if (!A.sound) return null;
+    if (!A.sound && !A.music) return null; // effects and music are switched on and off separately
     mediaSession();
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -373,7 +373,7 @@
   }
   let mus = null, played = 0;
   function musicStart() {
-    if (mus || !ctx || !A.sound || !A.music || document.hidden) return;
+    if (mus || !ctx || !A.music || document.hidden) return;
     if (!mbus) { mbus = ctx.createGain(); mbus.connect(out); }
     mbus.gain.cancelScheduledValues(ctx.currentTime);
     mbus.gain.setValueAtTime(0.0001, ctx.currentTime); mbus.gain.exponentialRampToValueAtTime(0.55, ctx.currentTime + 2);
@@ -402,15 +402,15 @@
     if (mbus) { const t = ctx.currentTime; mbus.gain.cancelScheduledValues(t); mbus.gain.setValueAtTime(mbus.gain.value, t); mbus.gain.linearRampToValueAtTime(0, t + 0.4); }
   }
   A.musicPlaying = () => !!mus;
-  A.setMusic = on => { A.music = on; if (on && A.sound) { init(); musicStart(); } else musicStop(); };
-  A.ambient = on => { if (on && !A.sound) return; if (on) init(); ambient(on); if (on) musicStart(); else { musicStop(); if (keeper) keeper.pause(); } };
+  A.setMusic = on => { A.music = on; if (on) { init(); musicStart(); } else { musicStop(); if (!A.sound && keeper) keeper.pause(); } };
+  A.ambient = on => { if (on && !A.sound) return; if (on) init(); ambient(on); if (!on && !A.music && keeper) keeper.pause(); };
 
   A.play = function (name, arg, delay) {
     if (!A.sound || !SOUNDS[name]) return;
     if (!init()) return;
     try { SOUNDS[name](ctx.currentTime + 0.005 + (delay || 0), arg); } catch (e) { /* audio is best effort */ }
   };
-  A.unlock = function () { if (A.sound) { init(); ambient(true); musicStart(); } };
+  A.unlock = function () { if (A.sound || A.music) { init(); if (A.sound) ambient(true); musicStart(); } };
 
   // Haptics. Android: the Vibration API (pulses under ~15 ms are too short to feel, so they are
   // lengthened). iPhone (iOS 18+ Safari): toggling a native switch inside a tap gives a light tick;
@@ -431,7 +431,7 @@
     } catch (e) { /* no haptics here */ }
   };
   // no music from a pocket: stop in the background, start again when the game is back
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { musicStop(); if (keeper) keeper.pause(); } else if (ctx && A.sound) { init(); musicStart(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { musicStop(); if (keeper) keeper.pause(); } else if (ctx && (A.sound || A.music)) { init(); musicStart(); } });
 
   window.CSAudio = A;
 })();

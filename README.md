@@ -57,6 +57,18 @@ piece, with its icon), storm (the three hardest of a district, `hard` in levels.
 tools/generate.js from levels.json difficulty) and the crowned district finale (every 50th level).
 Only the districts near the view are drawn.
 Controls: tap a boat to pick its group, then Forward/Back, or swipe on a boat (along its bow = Forward).
+Keyboard: arrows or WASD move, Z/Backspace undo, R restart, H hint, Tab or 1-6 pick a group.
+
+## On phones
+- The back button (Android) steps back inside the game: card, level, map, menu.
+- Offline: `sw.js` keeps a copy of everything once loaded (pages network-first, files cache-first by
+  their `?v=` version). Installable: manifest with PNG icons (192, 512, maskable) and an apple-touch-icon.
+- Hints: on the level's own shortest solution the next move is instant; off it, `hintworker.js` searches
+  in a worker (up to 3 million positions), so no level freezes the screen.
+- Sound effects and music are separate switches; vibration can be turned off; language TR/EN.
+- Held sideways a notice asks for upright play; a lifebuoy spins while the game loads.
+- Lost graphics (long in the background) are rebuilt; slow phones draw at a lower resolution.
+- Saves: a save made before the v4 levels drops its results for levels 451-1000 (other puzzles now).
 
 ## Rules (engine.js is the single source of truth)
 Since v3 (levels 101+): currents `^ > v <` carry a boat that arrives on them one more square; drawbridges
@@ -71,7 +83,7 @@ a block 90° clockwise for good; arriving on `S` detaches it into its own group.
 
 ## Tools (Node, no packages)
     node tools/test.js            # engine rule tests
-    node tools/generate.js 1000 --keep 100 --jobs 10
+    node tools/generate.js 1000 --keep 450 --jobs 10 [--reuse]
                                   # levels.json + levels.js; keeps levels 1-100 as they are, builds the
                                   # candidate pools of the later chapters in 10 parallel processes
     node tools/generate.js --game-file   # rewrite the slim levels.js the game loads from levels.json
@@ -81,9 +93,19 @@ The validator replays every stored solution with the real engine, re-proves opti
 checks that every special tile matters, and detects duplicates including rotated/mirrored copies.
 Difficulty numbers are a solver-derived proxy with assumed weights; no playtesting has been done.
 
+The "mind" score (tools/analyze.js, 0-100) estimates how much thinking a level asks for: how many
+positions a thoughtful player (best-first search on distance to the targets) has to look at, how far
+every solution must step back from apparent progress, tempting wrong moves, length and forced steps.
+Since v4, levels 451-1000 are chosen on it with floors that rise chapter by chapter (tools/curve.js:
+mindFloor, effortFloor): 451-500 bridge, 501-800 demanding, 801-1000 the hardest.
+
 ## Status
 1000 levels. Levels 1-100 are the playtested first phase and are kept unchanged by `--keep 100`; levels
 101-1000 come in 50-level chapters, each with a focus (currents, drawbridges, ferries, locks, tides,
-cutters, long ropes, machinery, everything) and growing boards (up to 8x9), groups (up to 6 boats) and optimal lengths (up to 22).
+cutters, long ropes, machinery, everything) and growing boards (up to 8x9), groups (up to 6 boats) and optimal lengths (up to 28).
+v4 (levels 451-1000 rebuilt with `--keep 450 --reuse`): every chapter asks for more thinking than the one
+before (mind 64 at 451 to 90 at 951, the finale 98; the thoughtful player's search grows from ~500 to
+~8000 positions). Levels 1-450 are unchanged. All 1000 levels were played through the game's own code
+(load, pick, move, win card, unlock) without a failure; no human has played 451+ yet.
 Level 1000 is a separate finale. Delay mechanic not implemented. Store packaging (Capacitor for
 iOS/Android, Tauri or Electron for macOS/Windows) is still to do.

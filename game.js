@@ -38,12 +38,12 @@
       pick: 'Önce oynatmak istediğin tekneye dokun.', stuck: 'Bu yönde hiçbir tekne kıpırdamıyor.',
       hintNone: 'Bu durumdan çözüm yok. Geri al ya da baştan başla.',
       hintCap: 'Bu durumdan çözüm hesaplanamadı. Geri almayı dene.',
-      hint1: 'En az {0} hamle kaldı. Işıldayan tekne sıradaki hamlede.',
+      hint1: 'En az {0} hamle kaldı. Işıldayan tekne sıradaki hamlede.', thinking: 'Liman ustası düşünüyor…', rotate: 'Telefonu dik tut',
       hint2: 'Sıradaki hamlenin yönü: {0}.', hint3: 'Sıradaki hamle: bu grup, {0}.',
       dFwd: 'ileri', dBack: 'geri', chapter: '{0}. Mahalle{1}',
       newTag: 'YENİ', fogHint: '{0}. bölümü geç, sis dağılsın', fogNew: 'Yeni bir parça seni bekliyor',
       fogMore: 'Sisin ardında {0} mahalle daha', newChap: 'Yeni mahalle: {0}', storm: 'Fırtına', boss: 'Mahalle finali',
-      sound: 'Ses', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', on: 'Açık', off: 'Kapalı',
+      sound: 'Ses efektleri', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', on: 'Açık', off: 'Kapalı',
       reset: 'İlerlemeyi sıfırla', resetSure: 'Emin misin? Tekrar dokun', resetDone: 'İlerleme sıfırlandı.',
       hapticNote: 'Titreşim Android’de ve iOS 18+ Safari’de çalışır.',
       rulesBody: `<ol class="rules">
@@ -81,12 +81,12 @@
       pick: 'Tap the boat you want to move first.', stuck: 'No boat can move that way.',
       hintNone: 'No solution from here. Undo or restart.',
       hintCap: 'Could not compute a solution from here. Try undoing.',
-      hint1: 'At least {0} moves left. The glowing boat is in the next move.',
+      hint1: 'At least {0} moves left. The glowing boat is in the next move.', thinking: 'The harbour master is thinking…', rotate: 'Turn your phone upright',
       hint2: 'Direction of the next move: {0}.', hint3: 'Next move: this group, {0}.',
       dFwd: 'forward', dBack: 'back', chapter: 'District {0}{1}',
       newTag: 'NEW', fogHint: 'Clear level {0} to lift the fog', fogNew: 'A new piece is waiting',
       fogMore: '{0} more districts beyond the fog', newChap: 'New district: {0}', storm: 'Storm', boss: 'District finale',
-      sound: 'Sound', music: 'Music', haptics: 'Vibration', language: 'Language', on: 'On', off: 'Off',
+      sound: 'Sound effects', music: 'Music', haptics: 'Vibration', language: 'Language', on: 'On', off: 'Off',
       reset: 'Reset progress', resetSure: 'Sure? Tap again', resetDone: 'Progress reset.',
       hapticNote: 'Vibration works on Android and on iOS 18+ Safari.',
       rulesBody: `<ol class="rules">
@@ -123,6 +123,13 @@
   try { save = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { save = null; }
   save = Object.assign({ unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, sound: true, music: true, haptics: true }, save || {});
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) { /* private mode */ } };
+  // v4 rebuilt levels 451-1000: results kept for those ids belong to other puzzles now, so they go
+  // (the levels stay open; only their stars, hints and statistics are cleared).
+  const LEVELS_V = 4;
+  if ((save.lv || 3) < LEVELS_V) {
+    for (const bag of [save.best, save.hints, save.stats]) for (const id of Object.keys(bag)) if (+id > 450) delete bag[id];
+    save.lv = LEVELS_V; persist();
+  }
   const stat = id => save.stats[id] || (save.stats[id] = { plays: 0, restarts: 0, undos: 0, hints: 0, solves: 0, firstSolveMs: null });
   const canPlay = id => DEV || id <= save.unlocked;
   AU.sound = save.sound; AU.music = save.music; AU.haptics = save.haptics;
@@ -132,7 +139,20 @@
     for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
     window.scrollTo(0, 0);
     if (id === 'menu') startDemo(); else stopDemo();
+    guard();
   }
+  // The phone's back button (and the browser's) steps back inside the game: card → level → map → menu.
+  // One guard entry sits on the history while there is somewhere to go back to; at the menu it is let go.
+  function guard() {
+    const need = $('menu').hidden || !$('sheet').hidden;
+    if (need && !(history.state && history.state.cs)) history.pushState({ cs: 1 }, '');
+  }
+  window.addEventListener('popstate', () => {
+    if (!$('sheet').hidden) { const card = $('sheet').classList.contains('card'); closeSheet(); if (card && won) showMap(); }
+    else if (!$('game').hidden) showMap();
+    else if (!$('map').hidden) show('menu');
+    guard();
+  });
 
   function openSheet(html, cls) {
     $('sheetBody').innerHTML = html;
@@ -140,6 +160,7 @@
     $('sheet').hidden = false;
     requestAnimationFrame(() => $('sheet').classList.add('in'));
     AU.play('page');
+    guard();
   }
   function closeSheet() { $('sheet').hidden = true; $('sheet').classList.remove('in'); }
 
@@ -411,7 +432,7 @@
   function hud() {
     ensureSelection();
     board.setSelected(sel >= 0 ? group(sel) : -1);
-    const hp = hint && hint.r.path;
+    const hp = hint && hint.r && hint.r.path;
     board.setHint(hp && hint.tier >= 1 ? hint.r.path[0][0] : -1);
     const hs = hp && hint.tier >= 2 ? hint.r.path[0][1] : 0;
     $('bFwd').classList.toggle('glow', hs > 0);
@@ -448,18 +469,18 @@
     board.update(s, { kind: 'move', rep, sign });
     AU.play('move', rep);
     if (r.ev & (E.EV.SLIP | E.EV.BLOCK)) AU.play('bump', 0, 0.07);
-    if (r.ev & E.EV.ROT) AU.play('rotate', 0, 0.1);
-    if (r.ev & E.EV.SPLIT) AU.play('split', 0, 0.1);
+    if (r.ev & E.EV.ROT) AU.play('rotate', 0, 0.2);
+    if (r.ev & E.EV.SPLIT) AU.play('split', 0, 0.2);
     if (r.ev & E.EV.CURRENT) AU.play('current', 0, 0.14);
-    if (L.hasBridge) AU.play('bridge', E.bridgeUp(L, r.s) ? 1 : 0, 0.2);
+    if (L.hasBridge) AU.play('bridge', E.bridgeUp(L, r.s) ? 1 : 0, 0.24);
     if (L.hasFerry) { let turned = false; for (let i = 0; i < L.n; i++) if (L.ferry[i] && prev[L.n + i] !== r.s[L.n + i]) turned = true; AU.play(turned ? 'ferryTurn' : 'ferry', 0, 0.22); }
     const g0 = E.gateOpen(L, prev), g1 = E.gateOpen(L, s);
-    if (g0 !== g1) AU.play(g1 ? 'gateOpen' : 'gateClose', 0, 0.09);
+    if (g0 !== g1) AU.play(g1 ? 'gateOpen' : 'gateClose', 0, 0.2);
     const before = seatedSet(prev), after = seatedSet(s);
     const gained = after.filter(i => !before.includes(i)).length, lost = before.filter(i => !after.includes(i)).length;
-    if (gained) AU.play('seat', after.length - 1, 0.13);
+    if (gained) AU.play('seat', after.length - 1, 0.23);
     else if (lost) AU.play('unseat', 0, 0.1);
-    AU.vibe(gained ? 16 : 8);
+    if (gained) setTimeout(() => AU.vibe(16), 220); else AU.vibe(8); // the landing is felt when the boat lands
     if (E.isWin(L, s)) win(); else hud();
   }
 
@@ -493,8 +514,10 @@
     if (id < LEVELS.length) save.current = id + 1;
     persist();
     hud();
-    await wait(230);
-    await board.celebrate(k => { AU.play('cheer', k); AU.vibe(12); }, () => { AU.play('win'); AU.vibe([18, 60, 26]); });
+    if (!(DEV && window.__fast)) { // automated play-throughs skip the show
+      await wait(230);
+      await board.celebrate(k => { AU.play('cheer', k); AU.vibe(12); }, () => { AU.play('win'); AU.vibe([18, 60, 26]); });
+    }
     busy = false; hud();
     const perfect = moves <= lv.len;
     const stars = perfect ? 3 : moves <= Math.ceil(lv.len * 1.5) ? 2 : 1;
@@ -510,12 +533,46 @@
       </div>`, 'card');
   }
 
-  // Progressive hint, always computed from the current state.
+  // Progressive hint, always from the current state. On the level's own shortest solution the next move
+  // is known at once; off it, a worker searches so a big late level never freezes the screen.
+  let witness = null, hintWorker = null, hintAsk = 0, hintBusy = false;
+  function witnessHint() {
+    if (!witness || witness.id !== lv.id) {
+      const keys = new Map(); let st = s0; keys.set(E.key(st), 0);
+      lv.solution.forEach((m, k) => { const [r, sg] = E.parseMove(m); st = E.step(L, st, r, sg).s; if (!keys.has(E.key(st))) keys.set(E.key(st), k + 1); });
+      witness = { id: lv.id, keys };
+    }
+    const k = witness.keys.get(E.key(s));
+    return k == null ? null : { status: 'solved', path: lv.solution.slice(k).map(E.parseMove) };
+  }
+  function solveAsync(cb) {
+    const ask = ++hintAsk, k = E.key(s);
+    const done = r => { if (ask === hintAsk && L && E.key(s) === k) cb(r); };
+    try {
+      if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; } // a search for an old position: drop it
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=3500');
+      hintBusy = true;
+      hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
+      hintWorker.onerror = () => { hintWorker = null; done(E.solve(L, s, 200000)); };
+      hintWorker.postMessage({ id: ask, lv, s: Array.from(s), cap: 3000000 });
+    } catch (e) { done(E.solve(L, s, 200000)); }
+  }
   function doHint() {
     if (won || busy || !L) return;
     AU.unlock();
     const k = E.key(s);
-    if (!hint || hint.key !== k) hint = { key: k, r: E.solve(L, s, 300000), tier: 0 };
+    if (!hint || hint.key !== k) {
+      const r = witnessHint();
+      if (!r) {
+        if (hint && hint.key === k && hint.pending) return;
+        hint = { key: k, pending: true, tier: 0 };
+        msg(t('thinking'));
+        solveAsync(r2 => { hint = { key: k, r: r2, tier: 0 }; doHint(); });
+        return;
+      }
+      hint = { key: k, r, tier: 0 };
+    }
+    if (hint.pending) return;
     if (hint.r.status !== 'solved') { msg(t(hint.r.status === 'unsolvable' ? 'hintNone' : 'hintCap')); AU.play('stuck'); return; }
     hint.tier = Math.min(3, hint.tier + 1);
     stat(lv.id).hints++; save.hints[lv.id] = (save.hints[lv.id] || 0) + 1; persist();
@@ -597,6 +654,7 @@
   if (window.ResizeObserver) { let rq = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(refit); }); ro.observe($('stage')); ro.observe(document.querySelector('.demo-stage')); }
 
   $('mapTitle').textContent = t('levels');
+  $('rotateTxt').textContent = t('rotate');
   $('bFwd').querySelector('span').textContent = t('fwd');
   $('bBack').querySelector('span').textContent = t('back');
   $('bUndo').querySelector('span').textContent = t('undo');
@@ -607,4 +665,11 @@
 
   if (!LEVELS.length) { document.body.textContent = 'levels.js missing'; return; }
   show('menu');
+  document.body.classList.add('ready');
+  // for automated play-throughs in developer mode: the same functions the buttons call
+  if (DEV) window.__cs = { load, move, tap: tapPiece, undo, restart, hint: doHint, get: () => ({ id: lv && lv.id, moves, won, busy, sel, unlocked: save.unlocked, best: save.best[lv && lv.id], sheet: !$('sheet').hidden, msg: $('msg').textContent }) };
+  // offline play and installing to the home screen
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* no offline copy then */ }));
+  }
 })();

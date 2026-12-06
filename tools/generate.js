@@ -97,22 +97,31 @@ function latePhases() {
     if (from === 201) { out.push(intro(201, 'bridge', { bridge: 1, bridgeN: [1, 1] })); from++; }
     if (from === 301) { out.push(intro(301, 'ferry', { ferry: 1, ferryN: [1, 1] })); from++; }
     const lo = C.lenRange(from)[0], hi = C.lenRange(to)[1];
+    // v4: from 501 the campaign has to ask for real thinking, from 801 for brilliance. The "mind" score
+    // (analyze.js) and the thoughtful player's search effort set a floor that rises chapter by chapter.
+    const deep = ch >= 10, u = deep ? (ch - 10) / 9 : 0;
+    // 451-500 bridges into the deep half: a gentle floor so it is not the dip before the climb
+    const bridgeCh = ch === 9;
     const small = [[3, 1], [2, 2], [3, 2], [2, 2, 1], [4, 1], [2, 1, 1]];
     const large = [[3, 3], [4, 2], [2, 2, 2], [3, 2, 1], [4, 1, 1], [3, 1, 1]];
     const groups = F.bigGroups ? [[4], [5], [3, 3], [4, 2], [5, 1]] : F.small ? [[2, 1], [3, 1], [2, 2], [3], [2, 1, 1]] : t < 0.3 ? small : t < 0.6 ? small.concat(large.slice(0, 3)) : small.slice(2).concat(large);
+    const pilot = process.env.PILOT === '1';
     out.push({
       from, to, focus: F.name,
-      w: F.small || t < 0.35 ? [6, 7] : [6, 8], h: F.small ? [6, 7] : t < 0.35 ? [6, 8] : [7, 9],
-      groups, walls: [0.08, 0.24],
+      w: deep ? [7, 8] : F.small || t < 0.35 ? [6, 7] : [6, 8], h: deep ? [7, 9] : F.small ? [6, 7] : t < 0.35 ? [6, 8] : [7, 9],
+      groups: deep && F.small ? [[2, 1], [3, 1], [2, 2], [2, 1, 1], [3, 2]] : groups, walls: [0.08, 0.24],
       gate: F.gate, gates2: F.gates2 || 0.25, rot: F.rot, rotN: F.rotN, split: F.split, splitN: F.splitN,
       cur: F.cur, curN: F.curN, bridge: F.bridge, bridgeN: F.bridgeN, ferry: F.ferry, ferryN: F.ferryN,
       require: F.require, len: [lo, hi], noGreedy: true,
-      maxRandom: +(0.03 - 0.025 * t).toFixed(4), cap: 150000, perLevel: 9, tries: 6,
+      maxRandom: +(0.03 - 0.025 * t).toFixed(4), cap: deep ? 250000 : 150000, perLevel: deep ? 4 : 9, tries: deep ? 10 : 6,
+      ...(deep ? { key: 'mind', needDetour: true, minMind: pilot ? 0 : C.mindFloor(from), minEffort: pilot ? 0 : C.effortFloor(from), ms: 60 * 60000 } : {}),
+      ...(bridgeCh ? { key: 'mind', needDetour: true, minMind: pilot ? 0 : 54, minEffort: pilot ? 0 : 100, len: [13, 20], cap: 200000, perLevel: 5, tries: 8, ms: 45 * 60000 } : {}),
     });
   }
   // the finale: the longest, hardest puzzle of the campaign
   out.push({ from: 1000, to: 1000, focus: 'finale', w: [7, 8], h: [7, 9], groups: [[3, 2, 1], [2, 2, 2], [3, 3], [4, 2]], walls: [0.1, 0.24],
-    gate: 1, rot: 1, split: 0.6, cur: 0.6, require: ['gate', 'rotate'], len: C.lenRange(1000), noGreedy: true, maxRandom: 0.005, cap: 200000, q: [0.92, 0.92], need: 40, tries: 8, ms: 20 * 60000 });
+    gate: 1, rot: 1, split: 0.6, cur: 0.6, require: ['gate', 'rotate'], len: C.lenRange(1000), noGreedy: true, maxRandom: 0.005, cap: 300000, q: [0.97, 0.97], need: 40, tries: 10, ms: 60 * 60000,
+    key: 'mind', needDetour: true, minMind: process.env.PILOT === '1' ? 0 : 84, minEffort: process.env.PILOT === '1' ? 0 : 5000 });
   return out;
 }
 
@@ -191,6 +200,9 @@ function quality(an, level, P) {
   if (P.from <= 30 && an.features.states > 20000) return false;
   if (P.noGreedy && an.greedy) return false;
   if (P.maxRandom != null && an.random40 > P.maxRandom) return false;
+  if (P.needDetour && !(an.detourNeeded || an.sacrificeNeeded)) return false;
+  if (P.minMind && an.mind < P.minMind) return false;
+  if (P.minEffort && an.features.effort < P.minEffort) return false;
   return true;
 }
 
@@ -246,7 +258,8 @@ function hardSet(levels) {
   const out = new Set();
   for (let c = 0; c * 50 < levels.length; c++) {
     const ch = levels.slice(c * 50, c * 50 + 49).filter(l => !l.tip && l.id > 20);
-    ch.sort((a, b) => b.difficulty - a.difficulty).slice(0, 3).forEach(l => out.add(l.id));
+    const d = l => (l.features && l.features.mind != null ? l.features.mind : l.difficulty);
+    ch.sort((a, b) => d(b) - d(a)).slice(0, 3).forEach(l => out.add(l.id));
   }
   return out;
 }
@@ -317,12 +330,15 @@ async function main() {
     if (P.from <= KEEP) throw new Error(`--keep ${KEEP} must end on a phase boundary (phase ${P.from}-${P.to})`);
     todo.push(i);
   });
-  await runPools(todo);
+  // --reuse: phases whose pool file is already there keep it (only missing pools are built)
+  const reuse = ARGS.includes('--reuse');
+  await runPools(todo.filter(i => !(reuse && fs.existsSync(path.join(POOLS, `p${PHASES[i].from}.json`)))));
   for (const i of todo) {
     const P = PHASES[i], info = JSON.parse(fs.readFileSync(path.join(POOLS, `p${P.from}.json`), 'utf8'));
     const [from, to] = phaseRange(P), ids = [];
     for (let id = from; id <= to; id++) ids.push(id);
-    let pool = info.pool.filter(c => !used.has(c.sig)).sort((a, b) => a.an.raw - b.an.raw);
+    const key = c => (P.key === 'mind' ? c.an.mind : c.an.raw);
+    let pool = info.pool.filter(c => !used.has(c.sig)).sort((a, b) => key(a) - key(b));
     if (pool.length < ids.length) throw new Error(`phase ${from}-${to}: only ${pool.length} candidates`);
     const ts = ids.map(C.target), tmin = Math.min(...ts), tmax = Math.max(...ts);
     const [q0, q1] = P.q || [0.35, 0.97];
@@ -330,12 +346,13 @@ async function main() {
     for (const id of ids) {
       const t = C.target(id);
       const q = q0 + (tmax > tmin ? (t - tmin) / (tmax - tmin) : 0.5) * (q1 - q0);
-      const want = pool[Math.round(q * (pool.length - 1))].an.raw;
+      // v4 phases aim at an absolute "mind" curve, so chapters climb smoothly from one to the next
+      const want = P.key === 'mind' ? C.mindTarget(id) : key(pool[Math.round(q * (pool.length - 1))]);
       const p1 = fams[fams.length - 1], p2 = fams[fams.length - 2];
       let best = -1, bestCost = Infinity;
       pool.forEach((c, k) => {
         if (taken.has(k) || used.has(c.sig)) return;
-        let cost = Math.abs(c.an.raw - want);
+        let cost = Math.abs(key(c) - want);
         if (c.an.family === p1) cost += 4;
         if (c.an.family === p1 && c.an.family === p2) cost += 8;
         if (P.prefer === 'detour' && (c.an.sacrificeNeeded || c.an.detourNeeded)) cost -= 5;

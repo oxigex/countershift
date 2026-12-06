@@ -43,10 +43,36 @@ function lenRange(level) {
   if (level <= 100) return [5, 15];
   if (level <= 200) return [10, 16];
   if (level <= 400) return [11, 18];
-  if (level <= 600) return [12, 19];
-  if (level <= 800) return [13, 20];
-  if (level <= 999) return [14, 21];
-  return [19, 22];
+  if (level <= 450) return [12, 19];
+  if (level <= 500) return [13, 20]; // v4 bridge into the deep half
+  // v4: from 501 longer, deeper puzzles; from 801 the hardest of the campaign
+  if (level <= 650) return [15, 22];
+  if (level <= 800) return [16, 24];
+  if (level <= 900) return [18, 26];
+  if (level <= 999) return [19, 28];
+  return [22, 30];
 }
 
-module.exports = { ONB, ONB_COMPLETION, formula, target, lenRange };
+// v4 floors for levels 501+: the "mind" score (analyze.js) and the thoughtful player's search effort.
+// 501 starts just above where 401-500 ended; 801 steps up to genius level; both keep rising.
+function mindFloor(level) {
+  if (level <= 500) return 0;
+  if (level <= 800) return Math.round(58 + 12 * (level - 501) / 299);
+  return Math.round(70 + 10 * (level - 801) / 199);
+}
+// v4 target "mind" per level for 451+: a steady climb with the same 10-level wave as the rest of the
+// campaign (a breather, a build-up, a peak). 451-500 bridges, 501-800 demanding, 801+ the hardest.
+function mindTarget(level) {
+  const base = level <= 500 ? 61 + 5 * (level - 451) / 49
+    : level <= 800 ? 66 + 13 * (level - 501) / 299
+    : 80 + 10 * (level - 801) / 198;
+  const cycle = [-3, -1, 1, 4, 6, -4, -2, 3, 6, 10];
+  return level === 1000 ? 100 : base + cycle[(level - 1) % 10] * 0.5;
+}
+function effortFloor(level) {
+  if (level <= 500) return 0;
+  if (level <= 800) return Math.round(150 * Math.pow(6, (level - 501) / 299));
+  return Math.round(1200 * Math.pow(5, (level - 801) / 199));
+}
+
+module.exports = { ONB, ONB_COMPLETION, formula, target, lenRange, mindFloor, effortFloor, mindTarget };

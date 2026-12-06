@@ -27,7 +27,24 @@ html, body { margin: 0; height: 100%; background: #1d5e86; }
 body {
   font-family: var(--round); color: var(--cream); overflow: hidden;
   -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
+html { overscroll-behavior: none; }
+img, svg { -webkit-user-drag: none; }
+/* loading: a turning lifebuoy until the game is ready */
+#splash { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(120% 80% at 50% 40%, #2f8cc0, #1d5e86); transition: opacity .45s, visibility .45s; }
+#splash b { font-family: var(--round); font-size: 26px; letter-spacing: .06em; color: #fff; text-shadow: 0 3px 0 #0f2438; }
+#splash .buoy { width: 64px; height: 64px; border-radius: 50%; animation: spin 1.4s linear infinite;
+  background: radial-gradient(circle closest-side, transparent 0 52%, #c9b48a 53% 56%, transparent 57%),
+    conic-gradient(#e04a3a 0 10.5%, #f2dba6 10.5% 14.5%, #fbf7ee 14.5% 35.5%, #f2dba6 35.5% 39.5%, #e04a3a 39.5% 60.5%, #f2dba6 60.5% 64.5%, #fbf7ee 64.5% 85.5%, #f2dba6 85.5% 89.5%, #e04a3a 89.5%);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 52%, #000 53%); mask: radial-gradient(circle closest-side, transparent 52%, #000 53%); }
+@keyframes spin { to { transform: rotate(360deg); } }
+body.ready #splash { opacity: 0; visibility: hidden; }
+/* a phone held sideways: the game is made for upright play */
+#rotate { display: none; position: fixed; inset: 0; z-index: 250; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(15, 36, 56, .94); color: #fff; font-size: 18px; text-align: center; }
+#rotate svg { width: 84px; height: 84px; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) { #rotate { display: flex; } }
 button { font: inherit; -webkit-appearance: none; appearance: none; }
 [hidden] { display: none !important; }
 #app { height: 100dvh; max-width: 640px; margin: 0 auto; position: relative; overflow: hidden; background: #2a86b6; }

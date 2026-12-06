@@ -1,8 +1,8 @@
 {
  "seed": 20261206,
  "count": 1000,
- "kept": 100,
- "seconds": 1076.607,
+ "kept": 450,
+ "seconds": 0.03,
  "phases": [
   {
    "phase": "3-5",
@@ -171,97 +171,97 @@
   {
    "phase": "451-500",
    "focus": "tides",
-   "boards": 7916,
-   "candidates": 451,
-   "ms": 126586,
+   "boards": 8156,
+   "candidates": 252,
+   "ms": 158772,
    "timedOut": false
   },
   {
    "phase": "501-550",
    "focus": "cutters",
-   "boards": 2120,
-   "candidates": 450,
-   "ms": 259356,
+   "boards": 1223,
+   "candidates": 204,
+   "ms": 249430,
    "timedOut": false
   },
   {
    "phase": "551-600",
    "focus": "drawbridges",
-   "boards": 3359,
-   "candidates": 450,
-   "ms": 27197,
+   "boards": 2067,
+   "candidates": 205,
+   "ms": 143045,
    "timedOut": false
   },
   {
    "phase": "601-650",
    "focus": "everything",
-   "boards": 984,
-   "candidates": 453,
-   "ms": 163748,
+   "boards": 834,
+   "candidates": 200,
+   "ms": 304228,
    "timedOut": false
   },
   {
    "phase": "651-700",
    "focus": "locks",
-   "boards": 6543,
-   "candidates": 450,
-   "ms": 664854,
+   "boards": 3104,
+   "candidates": 201,
+   "ms": 814263,
    "timedOut": false
   },
   {
    "phase": "701-750",
    "focus": "currents",
-   "boards": 8415,
-   "candidates": 451,
-   "ms": 1021915,
+   "boards": 5295,
+   "candidates": 205,
+   "ms": 1552011,
    "timedOut": false
   },
   {
    "phase": "751-800",
    "focus": "ropes",
-   "boards": 557,
-   "candidates": 453,
-   "ms": 21663,
+   "boards": 493,
+   "candidates": 204,
+   "ms": 52687,
    "timedOut": false
   },
   {
    "phase": "801-850",
    "focus": "ferries",
-   "boards": 3266,
-   "candidates": 453,
-   "ms": 177023,
+   "boards": 2179,
+   "candidates": 201,
+   "ms": 679229,
    "timedOut": false
   },
   {
    "phase": "851-900",
    "focus": "machinery",
-   "boards": 14901,
-   "candidates": 451,
-   "ms": 980777,
+   "boards": 11971,
+   "candidates": 200,
+   "ms": 1759605,
    "timedOut": false
   },
   {
    "phase": "901-950",
    "focus": "everything",
-   "boards": 1335,
-   "candidates": 450,
-   "ms": 313710,
+   "boards": 3160,
+   "candidates": 202,
+   "ms": 1189816,
    "timedOut": false
   },
   {
    "phase": "951-999",
    "focus": "everything",
-   "boards": 1735,
-   "candidates": 441,
-   "ms": 464084,
+   "boards": 5513,
+   "candidates": 196,
+   "ms": 1599835,
    "timedOut": false
   },
   {
    "phase": "1000-1000",
    "focus": "finale",
-   "boards": 2411,
-   "candidates": 42,
-   "ms": 617780,
+   "boards": 5186,
+   "candidates": 40,
+   "ms": 1748700,
    "timedOut": false
   }
  ]

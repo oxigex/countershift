@@ -101,6 +101,42 @@ function greedyWins(L, G, H, len) {
   return false;
 }
 
+// A thoughtful player: best-first search that always looks next at the most promising position seen
+// so far (smallest total distance to the targets), never twice. effort = positions looked at before the
+// solution turns up. A high count means the obvious direction keeps failing and real planning is needed.
+function searchEffort(L, G, H) {
+  const N = G.states.length, seen = new Uint8Array(N), heap = [];
+  const push = (i, k) => { heap.push([H[i], k, i]); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (heap[p][0] < heap[c][0] || (heap[p][0] === heap[c][0] && heap[p][1] <= heap[c][1])) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; const lt = (a, b) => heap[a][0] < heap[b][0] || (heap[a][0] === heap[b][0] && heap[a][1] < heap[b][1]); if (l < heap.length && lt(l, m)) m = l; if (r < heap.length && lt(r, m)) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
+  let k = 0, looked = 0;
+  push(0, k++); seen[0] = 1;
+  while (heap.length) {
+    const [, , i] = pop(); looked++;
+    if (E.isWin(L, G.states[i])) return looked;
+    const o = G.edges[i];
+    for (let e = 0; e < o.length; e += 4) { const j = o[e]; if (!seen[j]) { seen[j] = 1; push(j, k++); } }
+  }
+  return looked;
+}
+// How far every solution has to move away from the goal: the smallest possible peak of the total distance
+// to the targets over all solutions, minus the starting distance (bottleneck shortest path).
+function requiredRise(L, G, H) {
+  const N = G.states.length, best = new Int32Array(N).fill(1 << 30), done = new Uint8Array(N);
+  best[0] = H[0];
+  const buckets = []; const add = (v, i) => { (buckets[v] = buckets[v] || []).push(i); };
+  add(H[0], 0);
+  for (let v = 0; v < buckets.length; v++) {
+    const b = buckets[v]; if (!b) continue;
+    for (let q = 0; q < b.length; q++) {
+      const i = b[q]; if (done[i] || best[i] !== v) continue; done[i] = 1;
+      if (E.isWin(L, G.states[i])) return v - H[0];
+      const o = G.edges[i];
+      for (let e = 0; e < o.length; e += 4) { const j = o[e], nv = Math.max(v, H[j]); if (nv < best[j]) { best[j] = nv; add(nv, j); } }
+    }
+  }
+  return 0;
+}
+
 const MECH = [['slip', E.EV.SLIP], ['blocker', E.EV.BLOCK], ['gate', E.EV.GATE], ['rotate', E.EV.ROT], ['split', E.EV.SPLIT],
   ['current', E.EV.CURRENT], ['bridge', E.EV.BRIDGE], ['ferry', E.EV.FERRY]];
 const clamp = v => Math.max(0, Math.min(1, v));
@@ -182,11 +218,26 @@ function analyze(L, G) {
     0.05 * nFam / 4);
   const greedy = greedyWins(L, G, H, len);
   const random40 = randomWin(L, G, 40);
+  const effort = searchEffort(L, G, H), rise = requiredRise(L, G, H);
+  // witness regress: the largest step back from the best progress reached so far along the solution
+  let regress = 0; { let c = 0, lo = H[0]; for (const _ of solution) { void _; let nx = -1; const o = G.edges[c]; for (let k = 0; k < o.length; k += 4) if (dg[o[k]] === dg[c] - 1) { nx = o[k]; break; } c = nx; regress = Math.max(regress, H[c] - lo); lo = Math.min(lo, H[c]); } }
+  // the "mind" score: how much thinking a level asks for beyond moving boats about (0-100). It rewards
+  // levels the obvious approach cannot crack: a large search for a thoughtful player, a long way back
+  // from apparent progress, many tempting wrong moves, long solutions and few forced steps.
+  const mind = 100 * (
+    0.30 * clamp(Math.log10(Math.max(1, effort)) / 4) +
+    0.18 * clamp(Math.max(rise, regress * 0.7) / 8) +
+    0.14 * clamp(len / 26) +
+    0.12 * clamp(bits / 36) +
+    0.10 * clamp(decept / 20) +
+    0.08 * detour +
+    0.08 * clamp(mechCount / 5));
   return {
     len, solution, raw: Math.round(raw * 10) / 10, family, families: fam, mechanics, greedy, random40,
     features: { len, decisionBits: +bits.toFixed(2), deceptive: decept, forcedSteps: forced,
       mechanics: mechCount, detour, states: N, families: nFam, groups,
-      greedySolves: greedy, randomSolve40: +random40.toFixed(3) },
+      greedySolves: greedy, randomSolve40: +random40.toFixed(3), effort, rise, regress, mind: Math.round(mind * 10) / 10 },
+    mind: Math.round(mind * 10) / 10,
     movedAll: moved.every((v, i) => v === 1 || L.ferry[i]), sacrificeNeeded, detourNeeded,
   };
 }

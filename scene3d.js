@@ -293,7 +293,11 @@ class Board3D {
     this.pal = PALETTES[0];
     this.reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    r.setPixelRatio(this.dpr);
+    // the phone may take the graphics away (long in the background, low memory): wait for them back and rebuild
+    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
+    this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; if (this.lv) { this.setLevel(this.lv, this.L, this.s); } });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
@@ -1266,7 +1270,16 @@ class Board3D {
     if (this.moored && !this.reduce) for (const m of this.moored) { m.position.y = Math.sin(t * 1.5 + m.userData.phase) * .015; m.rotation.z = Math.sin(t * 1.1 + m.userData.phase) * .035; }
     if (this.sparks) for (const sp of this.sparks) { const a = (now - sp.userData.t) / 900; sp.material.opacity = a < 0 || a > 1 ? 0 : Math.sin(a * Math.PI); sp.scale.setScalar(.12 + .25 * Math.sin(Math.max(0, Math.min(1, a)) * Math.PI)); sp.position.y = .1 + a * .3; }
     if (this.snapped) this.snapped = this.snapped.filter(r => { const a = (now - r.snap) / 450; r.mat.opacity = Math.max(0, 1 - a); if (a >= 1) { this.level.remove(r.mesh); r.mesh.geometry.dispose(); return false; } return true; });
+    if (this.lost) return;
     this.renderer.render(this.scene, this.camera);
+    // a slow phone: draw fewer pixels rather than stutter (checked over two seconds, only downwards)
+    if (!this.fr || now - this.fr.last > 250) this.fr = { n: 0, t: now }; // after a pause (hidden, other screen) start counting again
+    this.fr.last = now;
+    if (++this.fr.n >= 120) {
+      const ms = (now - this.fr.t) / this.fr.n;
+      if (ms > 24 && this.dpr > 1) { this.dpr = Math.max(1, this.dpr - .25); this.renderer.setPixelRatio(this.dpr); this.fit(); }
+      this.fr = { n: 0, t: now, last: now };
+    }
   }
 
   place(now = performance.now(), t = this.now()) {
