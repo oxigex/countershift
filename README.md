@@ -1,0 +1,53 @@
+# COUNTERSHIFT
+
+Abstract mechanical logic puzzle. Plain HTML/CSS/JS, no dependencies, no build step.
+
+## Play
+Open `index.html` in a browser (works from `file://`), or serve the folder:
+
+    python3 -m http.server 8765    # → http://127.0.0.1:8765
+
+`?dev=1` turns developer mode on (all levels open, Skip button, link to `debug.html`); `?dev=0` turns it off.
+`?lang=tr` / `?lang=en` sets the language. Keys: ←/→ move, 1–6 or Tab pick a group, Z undo, R restart, H hint.
+
+## Look and feel
+A sunny little harbour town in warm evening light, drawn at an angle so stone, crates and boats have a
+visible front face. Each block is a boat whose bow is its direction; its flag carries its colour and symbol.
+A group is boats tied with rope; targets are glowing dashed berths. Walls are crates on stone, `G` a wooden
+lock barrier (red lamp shut, green open), `K` a brass anchor plate, `R` a purple turning tile, `S` a
+rope-cutting tile. The town around the basin (canal, quay blocks, bollards, tiled houses with flower boxes,
+lighthouse) is painted on a canvas from the level id; each 50-level chapter is a district with its own
+colours. Solving is staged: every lantern flares with a small bell, lamps and windows light up, the
+lighthouse sweeps its beam, the gulls fly off, the water sparkles, then the card shows 1–3 stars.
+Buttons are cream with a solid 3D edge on a wooden panel; titles are hanging wooden signs.
+Sounds are synthesised with Web Audio (`audio.js`); haptics use the Vibration API, or the iOS 18+ switch tick.
+The water is live (`water.js`, a WebGL shader): moving surface, slabs and pebbles seen through it with
+refraction and caustics, sun glints, foam along the stone, and rings pushed out by the boats; boats row
+with oars on every move. Without WebGL a painted water is used.
+Files: `board.js` (basin, town painting and animation), `water.js`, `game.js` (screens and flow), `style.css`.
+When you change a file, raise the `?v=` number on its tag in `index.html` so phones fetch the new copy.
+
+## Rules (engine.js is the single source of truth)
+Pick a group, press Forward (each block steps along its arrow, the boat's bow) or Back (against it). Blocks stopped by a
+wall, the edge, a closed gate or a block that stays put remain; the rest of the group still moves. Moves are
+simultaneous and order-independent. Gate `G` is open while any block is on switch `K`. Arriving on `R` turns
+a block 90° clockwise for good; arriving on `S` detaches it into its own group. Win: every block on its target.
+
+## Tools (Node, no packages)
+    node tools/test.js            # engine rule tests
+    node tools/generate.js 1000 --keep 100 --jobs 10
+                                  # levels.json + levels.js; keeps levels 1-100 as they are, builds the
+                                  # candidate pools of the later chapters in 10 parallel processes
+    node tools/generate.js --game-file   # rewrite the slim levels.js the game loads from levels.json
+    node tools/validate.js        # validation_report.json + report.js; exit 1 on any error
+
+The validator replays every stored solution with the real engine, re-proves optimal length by full BFS,
+checks that every special tile matters, and detects duplicates including rotated/mirrored copies.
+Difficulty numbers are a solver-derived proxy with assumed weights; no playtesting has been done.
+
+## Status
+1000 levels. Levels 1-100 are the playtested first phase and are kept unchanged by `--keep 100`; levels
+101-1000 come in 50-level chapters, each with a focus (mixed, locks, currents, cutters, long ropes,
+machinery) and growing boards (up to 8x9), groups (up to 6 boats) and optimal lengths (up to 22).
+Level 1000 is a separate finale. Delay mechanic not implemented. Store packaging (Capacitor for
+iOS/Android, Tauri or Electron for macOS/Windows) is still to do.

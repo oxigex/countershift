@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COUNTERSHIFT — difficulty debug</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; color: #222; background: #fbfaf6; }
+  svg { width: 100%; height: auto; background: #fff; border: 1px solid #ccc; }
+  .k span { display: inline-block; margin-right: 14px; }
+  .k i { display: inline-block; width: 14px; height: 4px; vertical-align: middle; margin-right: 4px; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h3>COUNTERSHIFT — development difficulty graph</h3>
+<p class="k">
+  <span><i style="background:#0072b2"></i>target (campaign scale)</span>
+  <span><i style="background:#d55e00"></i>measured proxy, rank-calibrated</span>
+  <span><i style="background:#e69f00;height:8px;width:8px;border-radius:50%"></i>raw proxy score</span>
+  <span><i style="background:#ccc;height:10px"></i>optimal length (right axis, 0–25)</span>
+  <span><i style="border-top:2px dashed #009e73;background:none"></i>onboarding target (0–100, levels 1–30)</span>
+</p>
+<div id="chart"></div>
+<pre id="sum"></pre>
+<script src="report.js"></script>
+<script>
+(function () {
+  const R = window.REPORT, rows = R.levels, N = rows.length;
+  const W = 1000, H = 420, P = 40, x = i => P + (i + 0.5) * (W - 2 * P) / N, y = v => H - P - v / 100 * (H - 2 * P);
+  const yl = v => H - P - v / 25 * (H - 2 * P);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let v = 0; v <= 100; v += 20) s += `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/><text x="4" y="${y(v) + 4}" font-size="11">${v}</text>`;
+  for (let v = 0; v <= 25; v += 5) s += `<text x="${W - P + 6}" y="${yl(v) + 4}" font-size="11" fill="#888">${v}</text>`;
+  const bw = (W - 2 * P) / N * 0.7;
+  rows.forEach((r, i) => { s += `<rect x="${x(i) - bw / 2}" y="${yl(r.len)}" width="${bw}" height="${H - P - yl(r.len)}" fill="#e4e4e4"/>`; });
+  for (let i = 0; i < N; i += 10) s += `<text x="${x(i)}" y="${H - P + 14}" font-size="11" text-anchor="middle">${rows[i].id}</text>`;
+  const line = (f, col, dash) => `<polyline fill="none" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="5 4"' : ''} points="${rows.map((r, i) => f(r) == null ? '' : x(i) + ',' + y(f(r))).filter(Boolean).join(' ')}"/>`;
+  s += line(r => r.target, '#0072b2');
+  s += line(r => r.calibrated, '#d55e00');
+  s += `<polyline fill="none" stroke="#009e73" stroke-width="2" stroke-dasharray="5 4" points="${rows.slice(0, 30).map((r, i) => x(i) + ',' + y(R.levels[i].id <= 30 ? [5,9,16,20,25,16,20,28,33,38,24,28,33,39,43,29,33,42,47,51,35,39,44,49,54,39,44,52,56,63][i] : 0)).join(' ')}"/>`;
+  rows.forEach((r, i) => { if (r.actual != null) s += `<circle cx="${x(i)}" cy="${y(r.actual)}" r="2.5" fill="#e69f00"><title>${r.id}: raw ${r.actual}, target ${r.target}, len ${r.len}, ${r.family}</title></circle>`; });
+  s += '</svg>';
+  document.getElementById('chart').innerHTML = s;
+  const d = R.difficulty;
+  document.getElementById('sum').textContent =
+    `levels ${R.totalLevels}/${R.campaignTarget} · solvable ${R.verifiedSolvable} · proven optimal ${R.provenOptimal} · duplicates ${R.duplicates} · timeouts ${R.solverTimeouts} · errors ${R.levelsWithErrors}\n` +
+    `spearman(target, measured) ${d.spearmanTargetVsActual} · mean |calibrated − target| ${d.meanAbsCalibratedDiff}\n` +
+    `10-level cycle target shape  ${JSON.stringify(d.cycleTargetShape)}\n10-level cycle measured resid ${JSON.stringify(d.cycleMeasuredResidual)}\n` +
+    `families ${JSON.stringify(R.familyDistribution)}\nmechanics ${JSON.stringify(R.mechanicsDistribution)}\n` +
+    `Measured values are a solver-derived proxy. No playtest data exists yet.`;
+})();
+</script>
+</body>
+</html>

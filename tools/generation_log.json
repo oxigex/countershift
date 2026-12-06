@@ -1,0 +1,244 @@
+{
+ "seed": 20261206,
+ "count": 1000,
+ "kept": 100,
+ "seconds": 956.091,
+ "phases": [
+  {
+   "phase": "3-5",
+   "boards": 936,
+   "candidates": 120,
+   "ms": 19
+  },
+  {
+   "phase": "6-10",
+   "boards": 1015,
+   "candidates": 200,
+   "ms": 46
+  },
+  {
+   "phase": "11-15",
+   "boards": 431,
+   "candidates": 202,
+   "ms": 72
+  },
+  {
+   "phase": "16-20",
+   "boards": 401,
+   "candidates": 202,
+   "ms": 129
+  },
+  {
+   "phase": "21-21",
+   "boards": 6388,
+   "candidates": 120,
+   "ms": 330
+  },
+  {
+   "phase": "22-25",
+   "boards": 4288,
+   "candidates": 160,
+   "ms": 745
+  },
+  {
+   "phase": "26-30",
+   "boards": 547,
+   "candidates": 200,
+   "ms": 247
+  },
+  {
+   "phase": "31-40",
+   "boards": 835,
+   "candidates": 400,
+   "ms": 832
+  },
+  {
+   "phase": "41-41",
+   "boards": 2253,
+   "candidates": 120,
+   "ms": 600
+  },
+  {
+   "phase": "42-50",
+   "boards": 2366,
+   "candidates": 361,
+   "ms": 5833
+  },
+  {
+   "phase": "51-60",
+   "boards": 14824,
+   "candidates": 401,
+   "ms": 21150
+  },
+  {
+   "phase": "61-61",
+   "boards": 1738,
+   "candidates": 121,
+   "ms": 141
+  },
+  {
+   "phase": "62-70",
+   "boards": 2483,
+   "candidates": 360,
+   "ms": 2093
+  },
+  {
+   "phase": "71-100",
+   "boards": 5721,
+   "candidates": 1200,
+   "ms": 34422
+  },
+  {
+   "phase": "101-150",
+   "focus": "mixed",
+   "boards": 1054,
+   "candidates": 452,
+   "ms": 35657,
+   "timedOut": false
+  },
+  {
+   "phase": "151-200",
+   "focus": "locks",
+   "boards": 6013,
+   "candidates": 450,
+   "ms": 85356,
+   "timedOut": false
+  },
+  {
+   "phase": "201-250",
+   "focus": "currents",
+   "boards": 1354,
+   "candidates": 451,
+   "ms": 90126,
+   "timedOut": false
+  },
+  {
+   "phase": "251-300",
+   "focus": "cutters",
+   "boards": 3033,
+   "candidates": 450,
+   "ms": 106956,
+   "timedOut": false
+  },
+  {
+   "phase": "301-350",
+   "focus": "ropes",
+   "boards": 563,
+   "candidates": 451,
+   "ms": 20543,
+   "timedOut": false
+  },
+  {
+   "phase": "351-400",
+   "focus": "machinery",
+   "boards": 14570,
+   "candidates": 452,
+   "ms": 292447,
+   "timedOut": false
+  },
+  {
+   "phase": "401-450",
+   "focus": "mixed",
+   "boards": 984,
+   "candidates": 453,
+   "ms": 90362,
+   "timedOut": false
+  },
+  {
+   "phase": "451-500",
+   "focus": "locks",
+   "boards": 5543,
+   "candidates": 450,
+   "ms": 285630,
+   "timedOut": false
+  },
+  {
+   "phase": "501-550",
+   "focus": "currents",
+   "boards": 1775,
+   "candidates": 450,
+   "ms": 226895,
+   "timedOut": false
+  },
+  {
+   "phase": "551-600",
+   "focus": "cutters",
+   "boards": 3495,
+   "candidates": 450,
+   "ms": 381085,
+   "timedOut": false
+  },
+  {
+   "phase": "601-650",
+   "focus": "ropes",
+   "boards": 515,
+   "candidates": 453,
+   "ms": 19785,
+   "timedOut": false
+  },
+  {
+   "phase": "651-700",
+   "focus": "machinery",
+   "boards": 15451,
+   "candidates": 450,
+   "ms": 955934,
+   "timedOut": false
+  },
+  {
+   "phase": "701-750",
+   "focus": "mixed",
+   "boards": 624,
+   "candidates": 455,
+   "ms": 83756,
+   "timedOut": false
+  },
+  {
+   "phase": "751-800",
+   "focus": "locks",
+   "boards": 5252,
+   "candidates": 450,
+   "ms": 362596,
+   "timedOut": false
+  },
+  {
+   "phase": "801-850",
+   "focus": "currents",
+   "boards": 1317,
+   "candidates": 452,
+   "ms": 243023,
+   "timedOut": false
+  },
+  {
+   "phase": "851-900",
+   "focus": "cutters",
+   "boards": 2780,
+   "candidates": 452,
+   "ms": 435091,
+   "timedOut": false
+  },
+  {
+   "phase": "901-950",
+   "focus": "ropes",
+   "boards": 570,
+   "candidates": 455,
+   "ms": 28712,
+   "timedOut": false
+  },
+  {
+   "phase": "951-999",
+   "focus": "machinery",
+   "boards": 14433,
+   "candidates": 442,
+   "ms": 901973,
+   "timedOut": false
+  },
+  {
+   "phase": "1000-1000",
+   "focus": "finale",
+   "boards": 1037,
+   "candidates": 47,
+   "ms": 286886,
+   "timedOut": false
+  }
+ ]
+}
