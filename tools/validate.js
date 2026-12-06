@@ -14,17 +14,20 @@ function structural(lv) {
   const errs = [];
   const h = lv.grid.length, w = lv.grid[0].length;
   if (lv.grid.some(r => r.length !== w)) errs.push('grid not rectangular');
-  if (lv.grid.some(r => /[^.#RSGK]/.test(r))) errs.push('unknown tile');
+  if (lv.grid.some(r => /[^.#RSGK^>v<B]/.test(r))) errs.push('unknown tile');
   const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? lv.grid[y][x] : null);
   const starts = new Set(), targets = new Set();
   lv.blocks.forEach((b, i) => {
     if (!'URDL'.includes(b.d) || b.d.length !== 1) errs.push(`block ${i}: bad direction`);
-    const c = at(b.x, b.y), t = at(b.tx, b.ty);
+    const c = at(b.x, b.y);
     if (c === null || c === '#') errs.push(`block ${i}: start not on floor`);
-    if (t === null || t === '#') errs.push(`block ${i}: target not on floor`);
     if (starts.has(b.y * w + b.x)) errs.push(`block ${i}: overlapping start`);
+    starts.add(b.y * w + b.x);
+    if (b.f) { if (b.g !== i) errs.push(`ferry ${i}: must be its own group`); return; }
+    const t = at(b.tx, b.ty);
+    if (t === null || t === '#') errs.push(`block ${i}: target not on floor`);
     if (targets.has(b.ty * w + b.tx)) errs.push(`block ${i}: shared target`);
-    starts.add(b.y * w + b.x); targets.add(b.ty * w + b.tx);
+    targets.add(b.ty * w + b.tx);
     if (b.g > i || lv.blocks[b.g].g !== b.g) errs.push(`block ${i}: group label not canonical`);
   });
   return errs;

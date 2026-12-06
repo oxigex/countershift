@@ -30,6 +30,7 @@ function posKey(s, n) { return String.fromCharCode.apply(null, s.subarray(0, n))
 function heur(L, s) {
   let t = 0;
   for (let i = 0; i < L.n; i++) {
+    if (L.ferry[i]) continue;
     const p = s[i], q = L.tgt[i];
     t += Math.abs(p % L.w - q % L.w) + Math.abs(((p / L.w) | 0) - ((q / L.w) | 0));
   }
@@ -100,7 +101,8 @@ function greedyWins(L, G, H, len) {
   return false;
 }
 
-const MECH = [['slip', E.EV.SLIP], ['blocker', E.EV.BLOCK], ['gate', E.EV.GATE], ['rotate', E.EV.ROT], ['split', E.EV.SPLIT]];
+const MECH = [['slip', E.EV.SLIP], ['blocker', E.EV.BLOCK], ['gate', E.EV.GATE], ['rotate', E.EV.ROT], ['split', E.EV.SPLIT],
+  ['current', E.EV.CURRENT], ['bridge', E.EV.BRIDGE], ['ferry', E.EV.FERRY]];
 const clamp = v => Math.max(0, Math.min(1, v));
 
 /* Difficulty features (all derived from the complete state graph):
@@ -146,7 +148,7 @@ function analyze(L, G) {
   const detourNeeded = !reachesGoal(L, G, (i, j) => H[j] <= H[i]);
   const sacrificeNeeded = !reachesGoal(L, G, (i, j) => {
     const a = S[i], b = S[j];
-    for (let k = 0; k < n; k++) if (a[k] === tgt[k] && b[k] !== tgt[k]) return false;
+    for (let k = 0; k < n; k++) if (!L.ferry[k] && a[k] === tgt[k] && b[k] !== tgt[k]) return false;
     return true;
   });
   const s0 = S[0];
@@ -159,7 +161,7 @@ function analyze(L, G) {
     balancing: !!(evAll & E.EV.SLIP),
     sequence: !!(evAll & (E.EV.GATE | E.EV.BLOCK)) || (groups > 1 && forced / len >= 0.5),
     sacrifice: sacrificeNeeded || detourNeeded,
-    system: !!(evAll & (E.EV.ROT | E.EV.SPLIT)),
+    system: !!(evAll & (E.EV.ROT | E.EV.SPLIT | E.EV.CURRENT | E.EV.BRIDGE | E.EV.FERRY)),
   };
   const family = fam.system ? 'system'
     : sacrificeNeeded ? 'sacrifice'
@@ -185,7 +187,7 @@ function analyze(L, G) {
     features: { len, decisionBits: +bits.toFixed(2), deceptive: decept, forcedSteps: forced,
       mechanics: mechCount, detour, states: N, families: nFam, groups,
       greedySolves: greedy, randomSolve40: +random40.toFixed(3) },
-    movedAll: moved.every(v => v === 1), sacrificeNeeded, detourNeeded,
+    movedAll: moved.every((v, i) => v === 1 || L.ferry[i]), sacrificeNeeded, detourNeeded,
   };
 }
 
@@ -214,6 +216,25 @@ function tileProblems(level, len, cap = 80000) {
     if (open === len || open === -2) bad.push('gate: closing it changes nothing');
     if (shut === len || shut === -2) bad.push('gate: passing it is not needed');
   }
+  level.grid.forEach((row, y) => [...row].forEach((c, x) => {
+    if (!'^>v<'.includes(c)) return;
+    const r = solveLen(withGrid(level, (cc, xx, yy) => (xx === x && yy === y ? '.' : cc)), cap);
+    if (r === len || r === -2) bad.push(`current ${c}@${x},${y} decorative`);
+  }));
+  if (level.grid.some(r => r.includes('B'))) {
+    const up = solveLen(withGrid(level, c => (c === 'B' ? '.' : c)), cap);
+    const down = solveLen(withGrid(level, c => (c === 'B' ? '#' : c)), cap);
+    if (up === len || up === -2) bad.push('bridge: a bridge that never lowers changes nothing');
+    if (down === len || down === -2) bad.push('bridge: passing under it is not needed');
+  }
+  level.blocks.forEach((b, i) => {
+    if (!b.f) return;
+    const blocks = level.blocks.filter((_, j) => j !== i).map(bb => ({ ...bb }));
+    // group labels are block indices: shift those after the removed ferry
+    blocks.forEach(bb => { if (bb.g > i) bb.g--; });
+    const r = solveLen({ ...level, blocks }, cap);
+    if (r === len || r === -2) bad.push(`ferry ${i} decorative`);
+  });
   if (level.grid.some(r => r.includes('K')) !== level.grid.some(r => r.includes('G'))) bad.push('switch/gate mismatch');
   return bad;
 }
@@ -222,20 +243,21 @@ function tileProblems(level, len, cap = 80000) {
 function transform(lv, t) {
   let w = lv.grid[0].length, h = lv.grid.length;
   let cells = lv.grid.map(r => r.split(''));
-  const bl = lv.blocks.map(b => ({ x: b.x, y: b.y, d: E.DIRS.indexOf(b.d), tx: b.tx, ty: b.ty, g: b.g }));
+  const bl = lv.blocks.map(b => ({ x: b.x, y: b.y, d: E.DIRS.indexOf(b.d), tx: b.f ? -9 : b.tx, ty: b.f ? -9 : b.ty, g: b.g, f: b.f ? 1 : 0 }));
+  const ARR = '^>v<';
   if (t >= 4) {
-    cells = cells.map(r => r.slice().reverse());
+    cells = cells.map(r => r.slice().reverse().map(c => (c === '>' ? '<' : c === '<' ? '>' : c)));
     bl.forEach(b => { b.x = w - 1 - b.x; b.tx = w - 1 - b.tx; if (b.d & 1) b.d ^= 2; });
   }
   for (let k = 0; k < (t & 3); k++) {
     const nc = [];
-    for (let y2 = 0; y2 < w; y2++) { const row = []; for (let x2 = 0; x2 < h; x2++) row.push(cells[h - 1 - x2][y2]); nc.push(row); }
+    for (let y2 = 0; y2 < w; y2++) { const row = []; for (let x2 = 0; x2 < h; x2++) { const c = cells[h - 1 - x2][y2], a = ARR.indexOf(c); row.push(a >= 0 ? ARR[(a + 1) & 3] : c); } nc.push(row); }
     cells = nc;
     bl.forEach(b => { [b.x, b.y] = [h - 1 - b.y, b.x]; [b.tx, b.ty] = [h - 1 - b.ty, b.tx]; b.d = (b.d + 1) & 3; });
     [w, h] = [h, w];
   }
   const groups = {};
-  bl.forEach(b => { (groups[b.g] = groups[b.g] || []).push(`${b.x},${b.y},${b.d}>${b.tx},${b.ty}`); });
+  bl.forEach(b => { (groups[b.g] = groups[b.g] || []).push(b.f ? `F${b.x},${b.y},${b.d}` : `${b.x},${b.y},${b.d}>${b.tx},${b.ty}`); });
   const gs = Object.values(groups).map(g => g.sort().join(';')).sort();
   return cells.map(r => r.join('')).join('/') + '|' + gs.join('|');
 }

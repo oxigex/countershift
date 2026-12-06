@@ -43,6 +43,11 @@ per district and a little boat on the current level; only the districts near the
 Controls: tap a boat to pick its group, then Forward/Back, or swipe on a boat (along its bow = Forward).
 
 ## Rules (engine.js is the single source of truth)
+Since v3 (levels 101+): currents `^ > v <` carry a boat that arrives on them one more square; drawbridges
+`B` are up at the start and flip on every move (down = closed to boats); ferries (blocks with `"f": 1`)
+are not the player's: after every move each steps along its bow, or turns around when its way is shut.
+Introduced at levels 101, 201 and 301 with a tip each.
+
 Pick a group, press Forward (each block steps along its arrow, the boat's bow) or Back (against it). Blocks stopped by a
 wall, the edge, a closed gate or a block that stays put remain; the rest of the group still moves. Moves are
 simultaneous and order-independent. Gate `G` is open while any block is on switch `K`. Arriving on `R` turns
@@ -62,7 +67,7 @@ Difficulty numbers are a solver-derived proxy with assumed weights; no playtesti
 
 ## Status
 1000 levels. Levels 1-100 are the playtested first phase and are kept unchanged by `--keep 100`; levels
-101-1000 come in 50-level chapters, each with a focus (mixed, locks, currents, cutters, long ropes,
-machinery) and growing boards (up to 8x9), groups (up to 6 boats) and optimal lengths (up to 22).
+101-1000 come in 50-level chapters, each with a focus (currents, drawbridges, ferries, locks, tides,
+cutters, long ropes, machinery, everything) and growing boards (up to 8x9), groups (up to 6 boats) and optimal lengths (up to 22).
 Level 1000 is a separate finale. Delay mechanic not implemented. Store packaging (Capacitor for
 iOS/Android, Tauri or Electron for macOS/Windows) is still to do.

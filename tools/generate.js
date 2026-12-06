@@ -35,7 +35,7 @@ const HAND = [
     blocks: [{ x: 3, y: 2, d: 'R', g: 0, tx: 1, ty: 2 }, { x: 2, y: 4, d: 'D', g: 0, tx: 2, ty: 2 }] },
 ];
 
-const TIPS = { 1: 'l1', 2: 'l2', 3: 'slip', 11: 'groups', 21: 'gate', 41: 'rot', 61: 'split' };
+const TIPS = { 1: 'l1', 2: 'l2', 3: 'slip', 11: 'groups', 21: 'gate', 41: 'rot', 61: 'split', 101: 'current', 201: 'bridge', 301: 'ferry' };
 
 // Phases: board size, group sizes, wall density, mechanic probabilities, required mechanics,
 // optimal length range, quantile band of the candidate pool used for selection.
@@ -64,33 +64,55 @@ const PHASES = [
 // the campaign keeps changing character; boards, groups and solution lengths grow with the chapter, and
 // the anti-triviality filters tighten. The wave inside a chapter comes from the quantile selection.
 function latePhases() {
-  const FOCUS = [
-    { name: 'mixed', gate: 0.45, rot: 0.5, split: 0.4 },
-    { name: 'locks', gate: 1, gates2: 0.5, rot: 0.3, split: 0.2, require: ['gate'] },
-    { name: 'currents', rot: 1, rotN: [1, 2], gate: 0.3, split: 0.2, require: ['rotate'] },
-    { name: 'cutters', split: 1, splitN: [1, 2], rot: 0.4, gate: 0.3, require: ['split'] },
-    { name: 'ropes', gate: 0.25, rot: 0.25, split: 0.15, bigGroups: true },
-    { name: 'machinery', gate: 1, gates2: 0.15, rot: 1, rotN: [1, 1], split: 0.3, require: ['gate'] },
-  ];
+  // v3: three new pieces join the town: currents (101), drawbridges (201), ferries (301). Each gets an
+  // easy introduction level, a chapter of its own, and then mixes into the later chapters.
+  const ALL = { gate: 0.35, rot: 0.35, split: 0.25, cur: 0.35, bridge: 0.25, ferry: 0.25 };
+  const PLAN = {
+    2: { name: 'currents', cur: 1, curN: [1, 3], rot: 0.3, gate: 0.3, require: ['current'] },
+    3: { name: 'mixed', gate: 0.4, rot: 0.4, split: 0.3, cur: 0.5 },
+    4: { name: 'drawbridges', bridge: 1, bridgeN: [1, 2], gate: 0.3, cur: 0.3, require: ['bridge'] },
+    5: { name: 'locks', gate: 1, gates2: 0.4, bridge: 0.4, rot: 0.3, require: ['gate'] },
+    6: { name: 'ferries', ferry: 1, cur: 0.3, bridge: 0.2, rot: 0.2, require: ['ferry'], small: true },
+    7: { name: 'ropes', bigGroups: true, cur: 0.4, gate: 0.2, rot: 0.2 },
+    8: { name: 'machinery', gate: 1, gates2: 0.15, rot: 1, rotN: [1, 1], bridge: 0.3, require: ['gate'] },
+    9: { name: 'tides', cur: 1, curN: [2, 3], ferry: 0.5, require: ['current'], small: true },
+    10: { name: 'cutters', split: 1, splitN: [1, 2], cur: 0.3, rot: 0.3, require: ['split'] },
+    11: { name: 'drawbridges', bridge: 1, bridgeN: [1, 2], ferry: 0.4, gate: 0.2, require: ['bridge'], small: true },
+    12: { name: 'everything', ...ALL },
+    13: { name: 'locks', gate: 1, gates2: 0.3, ferry: 0.4, cur: 0.3, require: ['gate'] },
+    14: { name: 'currents', cur: 1, curN: [2, 4], rot: 0.5, require: ['current'] },
+    15: { name: 'ropes', bigGroups: true, bridge: 0.4, cur: 0.3 },
+    16: { name: 'ferries', ferry: 1, ferryN: [1, 2], gate: 0.3, cur: 0.3, require: ['ferry'], small: true },
+    17: { name: 'machinery', gate: 1, rot: 1, rotN: [1, 1], cur: 0.4, require: ['gate'] },
+    18: { name: 'everything', ...ALL },
+    19: { name: 'everything', ...ALL, gate: 0.5, cur: 0.5 },
+  };
+  const intro = (id, mech, extra) => ({ from: id, to: id, focus: 'intro ' + mech, w: [5, 6], h: [5, 6], groups: [[1, 1], [2, 1], [2]], walls: [0.05, 0.2],
+    require: [mech], len: [5, 8], noGreedy: true, maxRandom: 0.25, q: [0, 0.4], cap: 60000, ...extra });
   const out = [];
   for (let ch = 2; ch < 20; ch++) {
-    const from = ch * 50 + 1, to = ch === 19 ? 999 : ch * 50 + 50, t = (ch - 2) / 17, F = FOCUS[(ch - 2) % FOCUS.length];
+    let from = ch * 50 + 1;
+    const to = ch === 19 ? 999 : ch * 50 + 50, t = (ch - 2) / 17, F = PLAN[ch];
+    if (from === 101) { out.push(intro(101, 'current', { cur: 1, curN: [1, 1] })); from++; }
+    if (from === 201) { out.push(intro(201, 'bridge', { bridge: 1, bridgeN: [1, 1] })); from++; }
+    if (from === 301) { out.push(intro(301, 'ferry', { ferry: 1, ferryN: [1, 1] })); from++; }
     const lo = C.lenRange(from)[0], hi = C.lenRange(to)[1];
     const small = [[3, 1], [2, 2], [3, 2], [2, 2, 1], [4, 1], [2, 1, 1]];
     const large = [[3, 3], [4, 2], [2, 2, 2], [3, 2, 1], [4, 1, 1], [3, 1, 1]];
-    const groups = F.bigGroups ? [[4], [5], [3, 3], [4, 2], [5, 1]] : t < 0.3 ? small : t < 0.6 ? small.concat(large.slice(0, 3)) : small.slice(2).concat(large);
+    const groups = F.bigGroups ? [[4], [5], [3, 3], [4, 2], [5, 1]] : F.small ? [[2, 1], [3, 1], [2, 2], [3], [2, 1, 1]] : t < 0.3 ? small : t < 0.6 ? small.concat(large.slice(0, 3)) : small.slice(2).concat(large);
     out.push({
       from, to, focus: F.name,
-      w: t < 0.35 ? [6, 7] : [6, 8], h: t < 0.35 ? [6, 8] : [7, 9],
+      w: F.small || t < 0.35 ? [6, 7] : [6, 8], h: F.small ? [6, 7] : t < 0.35 ? [6, 8] : [7, 9],
       groups, walls: [0.08, 0.24],
       gate: F.gate, gates2: F.gates2 || 0.25, rot: F.rot, rotN: F.rotN, split: F.split, splitN: F.splitN,
+      cur: F.cur, curN: F.curN, bridge: F.bridge, bridgeN: F.bridgeN, ferry: F.ferry, ferryN: F.ferryN,
       require: F.require, len: [lo, hi], noGreedy: true,
       maxRandom: +(0.03 - 0.025 * t).toFixed(4), cap: 150000, perLevel: 9, tries: 6,
     });
   }
   // the finale: the longest, hardest puzzle of the campaign
   out.push({ from: 1000, to: 1000, focus: 'finale', w: [7, 8], h: [7, 9], groups: [[3, 2, 1], [2, 2, 2], [3, 3], [4, 2]], walls: [0.1, 0.24],
-    gate: 1, rot: 1, split: 0.6, require: ['gate', 'rotate'], len: C.lenRange(1000), noGreedy: true, maxRandom: 0.005, cap: 200000, q: [0.92, 0.92], need: 40, tries: 8, ms: 20 * 60000 });
+    gate: 1, rot: 1, split: 0.6, cur: 0.6, require: ['gate', 'rotate'], len: C.lenRange(1000), noGreedy: true, maxRandom: 0.005, cap: 200000, q: [0.92, 0.92], need: 40, tries: 8, ms: 20 * 60000 });
   return out;
 }
 
@@ -113,6 +135,22 @@ function makeBoard(P, R) {
   }
   if (P.rot && R() < P.rot) { const nr = P.rotN ? rint(R, P.rotN) : R() < 0.35 ? 2 : 1; for (let k = 0; k < nr; k++) put(free(), 'R'); }
   if (P.split && R() < P.split) { const ns = P.splitN ? rint(R, P.splitN) : 1; for (let k = 0; k < ns; k++) put(free(), 'S'); }
+  if (P.cur && R() < P.cur) { // currents point at open water, otherwise they could never carry anything
+    const nc = P.curN ? rint(R, P.curN) : 1;
+    for (let k = 0; k < nc; k++) {
+      const opts = [];
+      for (const [x, y] of free()) for (let d = 0; d < 4; d++) if (!solid(x + E.DX[d], y + E.DY[d])) opts.push([x, y, d]);
+      if (opts.length) { const [x, y, d] = pick(R, opts); g[y][x] = '^>v<'[d]; }
+    }
+  }
+  if (P.bridge && R() < P.bridge) {
+    const nb = P.bridgeN ? rint(R, P.bridgeN) : 1;
+    for (let k = 0; k < nb; k++) {
+      const fr = free();
+      const corr = fr.filter(([x, y]) => (solid(x - 1, y) && solid(x + 1, y)) || (solid(x, y - 1) && solid(x, y + 1)));
+      put(corr.length && R() < 0.7 ? corr : fr, 'B');
+    }
+  }
   const sizes = pick(R, P.groups);
   const n = sizes.reduce((a, b) => a + b, 0);
   const fr = free();
@@ -123,6 +161,23 @@ function makeBoard(P, R) {
     for (let k = 0; k < size; k++) {
       const [x, y] = fr.splice(Math.floor(R() * fr.length), 1)[0];
       blocks.push({ x, y, d: E.DIRS[Math.floor(R() * 4)], g: label });
+    }
+  }
+  // ferries go last: each starts on open water with at least two free cells ahead
+  if (P.ferry && R() < P.ferry) {
+    const nf = P.ferryN ? rint(R, P.ferryN) : 1;
+    const taken = new Set(blocks.map(b => b.y * w + b.x));
+    const open = (x, y) => !solid(x, y) && g[y][x] !== 'G' && !taken.has(y * w + x);
+    for (let k = 0; k < nf; k++) {
+      const opts = [];
+      for (const [x, y] of fr) {
+        if (taken.has(y * w + x)) continue;
+        for (let d = 0; d < 4; d++) if (open(x + E.DX[d], y + E.DY[d]) && open(x + 2 * E.DX[d], y + 2 * E.DY[d])) opts.push([x, y, d]);
+      }
+      if (!opts.length) break;
+      const [x, y, d] = pick(R, opts);
+      taken.add(y * w + x);
+      blocks.push({ x, y, d: E.DIRS[d], g: blocks.length, f: 1 });
     }
   }
   return { grid: g.map(r => r.join('')), blocks };
@@ -140,7 +195,7 @@ function quality(an, level, P) {
 }
 
 function candidates(board, P, R) {
-  const base = { grid: board.grid, blocks: board.blocks.map(b => ({ ...b, tx: b.x, ty: b.y })) };
+  const base = { grid: board.grid, blocks: board.blocks.map(b => (b.f ? { ...b } : { ...b, tx: b.x, ty: b.y })) };
   const L = E.parse(base), s0 = E.initState(L);
   const G = A.explore(L, s0, P.cap || 60000);
   if (!G) return [];
@@ -153,7 +208,7 @@ function candidates(board, P, R) {
   const out = [];
   for (let tries = 0; tries < (P.tries || 3) && opts.length; tries++) {
     const st = G.states[opts.splice(Math.floor(R() * opts.length), 1)[0]];
-    const level = { grid: base.grid, blocks: base.blocks.map((b, k) => ({ ...b, tx: st[k] % L.w, ty: (st[k] / L.w) | 0 })) };
+    const level = { grid: base.grid, blocks: base.blocks.map((b, k) => (b.f ? b : { ...b, tx: st[k] % L.w, ty: (st[k] / L.w) | 0 })) };
     const an = A.analyze(E.parse(level), G);
     if (!an || an.len < P.len[0] || an.len > P.len[1] || !quality(an, level, P)) continue;
     if (A.tileProblems(level, an.len, Math.max(80000, P.cap || 0)).length) continue;
@@ -231,6 +286,7 @@ function runPools(list) {
 async function main() {
   const pi = ARGS.indexOf('--pool');
   if (pi >= 0) { buildPool(+ARGS[pi + 1]); return; }
+  if (ARGS.includes('--list')) { PHASES.forEach((P, i) => process.stdout.write(`${i} ${P.from}-${P.to} ${P.focus || ''}\n`)); return; }
   if (ARGS.includes('--game-file')) { writeGameLevels(JSON.parse(fs.readFileSync(path.join(ROOT, 'levels.json'), 'utf8'))); return; }
   const t0 = Date.now(), out = [], used = new Set(), fams = [], log = [];
   if (KEEP) {

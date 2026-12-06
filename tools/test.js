@@ -80,4 +80,56 @@ test('solver finds the shortest path', () => {
   assert.strictEqual(r.status, 'solved');
   assert.strictEqual(r.path.length, 3);
 });
+test('current carries a block one more cell', () => {
+  const [L, s] = setup(['.>..'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  const r = E.step(L, s, 0, 1);
+  assert.deepStrictEqual(pos(L, r.s, 0), [2, 0]);
+  assert.ok(r.ev & E.EV.CURRENT);
+});
+test('current: a carried block is not carried again, and stops at a wall', () => {
+  const [L, s] = setup(['.>>.'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  assert.deepStrictEqual(pos(L, E.step(L, s, 0, 1).s, 0), [2, 0]);
+  const [L2, s2] = setup(['.>#'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  assert.deepStrictEqual(pos(L2, E.step(L2, s2, 0, 1).s, 0), [1, 0]);
+});
+test('current carries onto a rotate tile and the block turns', () => {
+  const [L, s] = setup(['.vR', '..R', '.R.'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  const r = E.step(L, s, 0, 1);
+  assert.deepStrictEqual(pos(L, r.s, 0), [1, 1]);
+  const [L2, s2] = setup(['.v.', '.R.'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  const r2 = E.step(L2, s2, 0, 1);
+  assert.deepStrictEqual(pos(L2, r2.s, 0), [1, 1]);
+  assert.strictEqual(r2.s[L2.n], 2); // R -> D after the turn
+});
+test('bridge: up at the start, down after one move, up again after two', () => {
+  const [L, s] = setup(['..B.'], [{ x: 0, y: 0, d: 'R', g: 0 }, { x: 3, y: 0, d: 'U', g: 1 }]);
+  assert.ok(E.bridgeUp(L, s));
+  const a = E.step(L, s, 0, 1);              // 0 -> 1, bridge goes down
+  assert.ok(!E.bridgeUp(L, a.s));
+  assert.strictEqual(E.step(L, a.s, 0, 1), null); // cannot enter a lowered bridge
+  const b = E.step(L, a.s, 0, -1);           // back to 0, bridge goes up
+  assert.ok(E.bridgeUp(L, b.s));
+  const c = E.step(L, b.s, 0, 1), d = E.step(L, c.s, 0, 1);
+  assert.strictEqual(d, null);               // at (1,0) the bridge is down again
+});
+test('ferry steps after every move and turns around when blocked', () => {
+  const [L, s] = setup(['....', '....'], [{ x: 0, y: 1, d: 'R', g: 0 }, { x: 2, y: 0, d: 'R', f: 1, g: 1 }]);
+  assert.deepStrictEqual(E.reps(L, s), [0]);
+  const a = E.step(L, s, 0, 1);
+  assert.deepStrictEqual(pos(L, a.s, 1), [3, 0]);
+  const b = E.step(L, a.s, 0, 1);             // edge ahead: turns, stays
+  assert.deepStrictEqual(pos(L, b.s, 1), [3, 0]);
+  assert.strictEqual(b.s[L.n + 1], 3);
+  const c = E.step(L, b.s, 0, -1);
+  assert.deepStrictEqual(pos(L, c.s, 1), [2, 0]);
+  assert.ok(E.isWin({ ...L, tgt: Int16Array.from([c.s[0], -1]) }, c.s));
+});
+test('a boat blocks a ferry, a ferry blocks a boat', () => {
+  const [L, s] = setup(['...'], [{ x: 0, y: 0, d: 'R', g: 0 }, { x: 2, y: 0, d: 'L', f: 1, g: 1 }]);
+  const a = E.step(L, s, 0, 1);               // boat to (1,0); ferry wants (1,0): blocked, turns
+  assert.deepStrictEqual([pos(L, a.s, 0), pos(L, a.s, 1)], [[1, 0], [2, 0]]);
+  assert.strictEqual(a.s[L.n + 1], 1);
+  assert.ok(a.ev & E.EV.FERRY);
+  assert.strictEqual(E.step(L, a.s, 0, 1), null); // ferry in the way, nothing moves
+});
 console.log(`${passed} tests passed`);

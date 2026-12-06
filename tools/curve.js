@@ -36,6 +36,7 @@ function target(level) {
 
 function lenRange(level) {
   if (level <= 2) return [1, 2];
+  if (level === 101 || level === 201 || level === 301) return [5, 8]; // introductions of currents, bridges, ferries
   // v2: raised after the first playtest felt too easy (original brief: 3-5, 4-7, 5-9, 6-11, ...)
   if (level <= 10) return [4, 7];
   if (level <= 30) return [5, 11];

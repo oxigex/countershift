@@ -52,6 +52,10 @@
         <li><b>Kanal kapağı</b> yalnızca bir tekne <b>vinçli iskelenin</b> üstündeyken açıktır. Fenerler kırmızıysa kapalı, yeşilse açık.</li>
         <li><b>Girdaba</b> giren teknenin burnu saat yönünde döner ve öyle kalır.</li>
         <li>İki kazık arasındaki <b>halat kesiciye</b> giren tekne grubundan ayrılır, artık tek başına gider.</li>
+        <li><b>Akıntı</b> (akan oklar): kendi hamlesiyle üstüne gelen tekneyi okların yönünde bir kare daha sürükler.</li>
+        <li><b>Asma köprü</b> her hamlede bir kalkar, bir iner. Kalkıkken (yeşil fener) altından geçilir, inikken (kırmızı) geçilmez. Bölüm başında kalkıktır.</li>
+        <li><b>Feribot</b> senin değildir: her hamleden sonra burnu yönünde bir kare gider, önü kapanınca geri döner. Noktalar rotasını gösterir. Tekneler onu, o da tekneleri durdurur.</li>
+        <li>Teknenin üstünde parmağını burnu yönünde kaydırırsan ileri, tersine kaydırırsan geri gider.</li>
         <li>Süre yok, ceza yok. Geri al ve Baştan sınırsız. Takılırsan İpucu’na bas.</li></ol>`,
       tip_l1: 'İleri’ye bas: tekne burnunun gösterdiği yöne gider. Onu kendi renkli şamandırasına götür.',
       tip_l2: 'Halatla bağlı tekneler birlikte, her biri kendi burnu yönünde gider. Geri, tornistan çeker.',
@@ -60,6 +64,10 @@
       tip_gate: 'Kanal kapağı yalnızca bir tekne vinçli iskelenin üstündeyken açılır.',
       tip_rot: 'Girdaba giren teknenin burnu saat yönünde döner ve öyle kalır.',
       tip_split: 'İki kazık arasındaki kesiciye giren tekne halatından kurtulur.',
+      tip_current: 'Akıntıya giren tekne okların yönünde bir kare daha sürüklenir.',
+      tip_bridge: 'Asma köprü her hamlede bir kalkar, bir iner. Kalkıkken geç.',
+      tip_ferry: 'Feribot her hamleden sonra bir kare gider; önü kapanınca geri döner. Onu sen yönetemezsin.',
+      ferryTap: 'Feribot kendi rotasında gider; onu yönetemezsin.',
     },
     en: {
       tagline: 'a puzzle in a canal town', play: 'Play', cont: 'Continue · {0}', levels: 'Map', rules: 'How to play',
@@ -85,6 +93,10 @@
         <li>A <b>lock gate</b> is open only while a boat sits on the <b>winch pontoon</b>. Red lamps: shut. Green: open.</li>
         <li>A boat entering a <b>whirlpool</b> turns clockwise and stays turned.</li>
         <li>A boat entering the <b>rope cutter</b> between two stakes leaves its group and moves on its own.</li>
+        <li>A <b>current</b> (flowing arrows) carries a boat that arrives on it by its own move one more square the way it flows.</li>
+        <li>A <b>drawbridge</b> rises and lowers on every move. Up (green lamp): boats pass under. Down (red): they cannot. It starts up.</li>
+        <li>A <b>ferry</b> is not yours: after every move it steps one square along its bow, and turns around when the way is shut. The dots show its route. Boats stop it and it stops boats.</li>
+        <li>Swipe on a boat along its bow to move Forward, against it to move Back.</li>
         <li>No timer, no penalty. Undo and Restart are unlimited. Stuck? Press Hint.</li></ol>`,
       tip_l1: 'Press Forward: the boat goes the way its bow points. Take it to the buoy of its colour.',
       tip_l2: 'Boats tied with rope move together, each the way its own bow points. Back rows astern.',
@@ -93,6 +105,10 @@
       tip_gate: 'The lock gate opens only while a boat sits on the winch pontoon.',
       tip_rot: 'A boat entering the whirlpool turns clockwise and stays turned.',
       tip_split: 'A boat entering the cutter between two stakes is freed from its rope.',
+      tip_current: 'A boat that enters a current is carried one more square the way it flows.',
+      tip_bridge: 'The drawbridge rises and lowers on every move. Pass while it is up.',
+      tip_ferry: 'The ferry steps one square after every move and turns around when blocked. You cannot steer it.',
+      ferryTap: 'The ferry keeps to its route; you cannot steer it.',
     },
   };
   const t = (k, ...a) => (STR[lang][k] || STR.en[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -339,6 +355,7 @@
   }
 
   function tapPiece(i) {
+    if (L && L.ferry[i]) { msg(t('ferryTap')); return; }
     if (won || busy) return;
     AU.unlock();
     const before = sel >= 0 ? group(sel) : -1;
@@ -363,6 +380,9 @@
     if (r.ev & (E.EV.SLIP | E.EV.BLOCK)) AU.play('bump', 0, 0.07);
     if (r.ev & E.EV.ROT) AU.play('rotate', 0, 0.1);
     if (r.ev & E.EV.SPLIT) AU.play('split', 0, 0.1);
+    if (r.ev & E.EV.CURRENT) AU.play('current', 0, 0.14);
+    if (L.hasBridge) AU.play('bridge', E.bridgeUp(L, r.s) ? 1 : 0, 0.2);
+    if (L.hasFerry) { let turned = false; for (let i = 0; i < L.n; i++) if (L.ferry[i] && prev[L.n + i] !== r.s[L.n + i]) turned = true; AU.play(turned ? 'ferryTurn' : 'ferry', 0, 0.22); }
     const g0 = E.gateOpen(L, prev), g1 = E.gateOpen(L, s);
     if (g0 !== g1) AU.play(g1 ? 'gateOpen' : 'gateClose', 0, 0.09);
     const before = seatedSet(prev), after = seatedSet(s);
@@ -495,7 +515,7 @@
     else if (k === 'Tab') {
       const r = E.reps(L, s), cur = sel >= 0 ? r.indexOf(group(sel)) : -1;
       sel = r[(cur + (e.shiftKey ? r.length - 1 : 1)) % r.length]; hud();
-    } else if (/^[1-6]$/.test(k) && +k <= L.n) { sel = +k - 1; hud(); }
+    } else if (/^[1-6]$/.test(k) && +k <= L.n && !L.ferry[+k - 1]) { sel = +k - 1; hud(); }
     else return;
     e.preventDefault();
   });

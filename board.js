@@ -119,7 +119,7 @@
       if (this.lights) this.lights.classList.remove('lit');
       this.layers = {};
       for (const k of ['fittings', 'berths', 'fx', 'ropes', 'boats']) this.inner.appendChild(this.layers[k] = el('div', 'layer ' + k));
-      this.gates = []; this.switches = []; this.berths = []; this.boats = []; this.vis = []; this.ropes = new Map(); this.treeCache = new Map();
+      this.gates = []; this.switches = []; this.berths = []; this.boats = []; this.vis = []; this.ropes = new Map(); this.treeCache = new Map(); this.dbridges = [];
       lv.grid.forEach((row, y) => [...row].forEach((c, x) => {
         if (c === '.' || c === '#') return;
         const t = el('div', 'tile');
@@ -134,12 +134,13 @@
         this.layers.fittings.appendChild(t);
       }));
       lv.blocks.forEach((b, i) => {
+        if (b.f) { this.berths.push(null); return; }
         const be = el('div', 'berth', `<i class="frame">${Board.symbol(i)}</i>`);
         be.style.cssText = Board.boatStyle(i) + `;left:calc(var(--c) * ${b.tx});top:calc(var(--c) * ${b.ty})`;
         this.layers.berths.appendChild(be); this.berths.push(be);
       });
       for (let i = 0; i < n; i++) {
-        const p = el('div', 'boat');
+        const p = el('div', 'boat' + (lv.blocks[i].f ? ' ferry' : ''));
         p.dataset.i = i;
         p.style.cssText = Board.boatStyle(i) + `;--bob:${(-i * 0.71).toFixed(2)}s`;
         p.innerHTML = `<i class="glow"></i><div class="float">
@@ -571,12 +572,13 @@
       const L = this.L, n = L.n, s = this.s;
       const open = E.gateOpen(L, s);
       for (const g of this.gates) g.classList.toggle('open', open);
+      for (const b of this.dbridges) b.classList.toggle('up', E.bridgeUp(L, s));
       const occ = new Set(Array.from(s.subarray(0, n)));
       for (const sw of this.switches) sw.classList.toggle('on', occ.has(+sw.dataset.p));
       for (let i = 0; i < n; i++) {
         const seated = s[i] === L.tgt[i];
         this.boats[i].el.classList.toggle('seated', seated);
-        this.berths[i].classList.toggle('filled', seated);
+        if (this.berths[i]) this.berths[i].classList.toggle('filled', seated);
       }
       // Ropes: the shortest tree joining each group, worked out once per membership so the ropes
       // do not jump around as boats move; it changes only when a cutter splits a group.

@@ -210,6 +210,12 @@ body.three .screen::before {
 }
 .tile.gate.open .sig { background: radial-gradient(circle at 40% 35%, #d4ffe0, #3fcf74 60%); box-shadow: 0 0 0 2px #3a2418, 0 0 10px 3px rgba(80, 230, 130, .75); }
 
+/* 2D fallback: currents, drawbridges, ferries */
+.tile.flow i { width: 70%; height: 70%; border-radius: 18%; background: repeating-linear-gradient(0deg, rgba(220, 248, 255, .5) 0 4px, transparent 4px 12px); transform: rotate(var(--rot)); clip-path: polygon(50% 0, 100% 45%, 70% 45%, 70% 100%, 30% 100%, 30% 45%, 0 45%); }
+.tile.dbridge .deck { width: 90%; height: 30%; border-radius: 3px; background: linear-gradient(180deg, #c48a52, #8a5a30); box-shadow: 0 3px 0 #5a3a1c; transition: opacity .3s, transform .3s; }
+.tile.dbridge.up .deck { opacity: .35; transform: scaleY(.4) translateY(-60%); }
+.boat.ferry .h-out { fill: #f4f1ea; } .boat.ferry .flag, .boat.ferry .mast { display: none; }
+
 /* berths: a glowing dashed square in the boat's colour */
 .berth .frame {
   position: absolute; left: 7%; top: 7%; width: 86%; height: 82%; border-radius: 18%; display: flex; align-items: center; justify-content: center;

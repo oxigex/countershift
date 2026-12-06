@@ -107,6 +107,11 @@ function textures() {
   }, { repeat: false });
   TEX.iconRot = icon([['M27 40A25 25 0 0 1 70 32', 's', 10], ['M73 60A25 25 0 0 1 30 68', 's', 10], ['M62 21L84 34 63 47z', 'f'], ['M38 79L16 66 37 53z', 'f']], '#f6edff');
   TEX.iconCut = icon([['M31 70m-11 0a11 11 0 1 0 22 0a11 11 0 1 0-22 0', 's', 8], ['M69 70m-11 0a11 11 0 1 0 22 0a11 11 0 1 0-22 0', 's', 8], ['M38 61L72 20M62 61L28 20', 's', 8]], '#fff4ec');
+  TEX.current = canvasTex(128, (g, w) => {
+    g.clearRect(0, 0, w, w);
+    g.strokeStyle = 'rgba(235,252,255,.85)'; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const y0 of [12, 76]) { g.beginPath(); g.moveTo(34, y0 + 34); g.lineTo(64, y0 + 6); g.lineTo(94, y0 + 34); g.stroke(); }
+  });
   TEX.iconAnchor = icon([['M50 22m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0', 's', 8], ['M50 30V82M34 42H66M22 58a28 26 0 0 0 56 0', 's', 8]], '#6e4a10');
   TEX.flag = BOATS.map(b => canvasTex(128, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, new THREE.Color(b.col).offsetHSL(0, 0, .12).getStyle()); gr.addColorStop(1, b.col);
@@ -628,6 +633,7 @@ class Board3D {
   buildPieces() {
     const L = this.L, lv = this.lv, { w, n } = L, M = this.mats, T = this.tex;
     this.gates = []; this.switches = []; this.pads = []; this.berths = []; this.boats = []; this.vis = []; this.ropes = new Map(); this.treeCache = new Map();
+    this.currents = []; this.bridges = []; this.routes = [];
     const blocked = (x, y) => x < 0 || y < 0 || x >= L.w || y >= L.h || lv.grid[y][x] === '#';
     const iconPlane = (tex, size) => { const m = new THREE.Mesh(cached('plane', () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.material.userData.own = true; m.rotation.x = -Math.PI / 2; m.scale.set(size, size, 1); return m; };
     const pad = (x, y, color, edge, tex) => {
@@ -647,6 +653,31 @@ class Board3D {
         const plate = new THREE.Mesh(CYL(24), plateMat); plate.scale.set(.6, .06, .6); plate.position.y = .08; plate.castShadow = true; g.add(plate);
         const ic = iconPlane(T.iconAnchor, .44); ic.position.y = .115; g.add(ic);
         this.level.add(g); this.switches.push({ g, plate, ic, mat: plateMat, p: y * w + x, k: 0 });
+      } else if ('^>v<'.includes(c)) {
+        // a current: a darker channel with chevrons flowing the way it carries
+        const d = '^>v<'.indexOf(c), g = new THREE.Group(); g.position.set(x + .5, 0, y + .5); g.rotation.y = -d * Math.PI / 2;
+        const bed = new THREE.MeshBasicMaterial({ color: 0x0b5c86, transparent: true, opacity: .35, depthWrite: false }); bed.userData.own = true;
+        const b = new THREE.Mesh(cached('plane', () => new THREE.PlaneGeometry(1, 1)), bed); b.rotation.x = -Math.PI / 2; b.scale.set(.86, .86, 1); b.position.y = .012; g.add(b);
+        const tex = this.tex.current.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        const cm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: .9 }); cm.userData.own = true;
+        const ch = new THREE.Mesh(cached('plane', () => new THREE.PlaneGeometry(1, 1)), cm); ch.rotation.x = -Math.PI / 2; ch.scale.set(.78, .78, 1); ch.position.y = .02; ch.renderOrder = 2; g.add(ch);
+        this.level.add(g); this.currents.push({ tex });
+      } else if (c === 'B') {
+        // a drawbridge: stone piers on both banks and a wooden deck that rises and lowers each move
+        const vert = !(blocked(x - 1, y) && blocked(x + 1, y)) && blocked(x, y - 1) && blocked(x, y + 1);
+        const g = new THREE.Group(); g.position.set(x + .5, 0, y + .5); if (vert) g.rotation.y = Math.PI / 2;
+        const piers = new Batch();
+        for (const sx of [-1, 1]) { piers.add(M.stone, rbox(.18, .74, .5, .04), [sx * .47, .05, 0], null, null, '#d8d0c2'); piers.add(M.metal, BOX(), [sx * .47, .44, -.2], null, [.04, .2, .04], '#2d2a28'); }
+        piers.build(g);
+        const hinge = new THREE.Group(); hinge.position.set(-.4, .4, 0); g.add(hinge);
+        const deck = new THREE.Group(); hinge.add(deck);
+        const dp = new Batch();
+        dp.add(M.wood, BOX(), [.4, 0, 0], null, [.82, .07, .46], '#b07a48');
+        for (const z of [-.21, .21]) dp.add(M.wood, BOX(), [.4, .07, z], null, [.82, .08, .04], '#7a4e28');
+        dp.build(deck);
+        const lampMat = new THREE.MeshStandardMaterial({ color: 0x56e08a, emissive: 0x56e08a, emissiveIntensity: 1.4 }); lampMat.userData.own = true;
+        for (const sx of [-1, 1]) { const l = new THREE.Mesh(SPH(), lampMat); l.scale.setScalar(.08); l.position.set(sx * .47, .57, -.2); g.add(l); }
+        this.level.add(g); this.bridges.push({ g, hinge, lamp: lampMat, k: 1 });
       } else if (c === 'G') {
         const vert = !(blocked(x - 1, y) && blocked(x + 1, y)) && blocked(x, y - 1) && blocked(x, y + 1);
         const g = new THREE.Group(); g.position.set(x + .5, 0, y + .5); if (vert) g.rotation.y = Math.PI / 2;
@@ -662,17 +693,59 @@ class Board3D {
     }));
     // berths
     lv.blocks.forEach((b, i) => {
+      if (b.f) { this.berths.push(null); return; }
       const m = iconPlane(T.berth[i % 6], .9); m.position.set(b.tx + .5, .03, b.ty + .5); m.renderOrder = 2;
       this.level.add(m); this.berths.push(m);
     });
     // boats
     for (let i = 0; i < n; i++) {
-      const bt = this.boat(i);
+      const bt = lv.blocks[i].f ? this.ferry(i) : this.boat(i);
       const ang = this.s[n + i];
       bt.rot.rotation.y = -ang * Math.PI / 2; bt.ang = -ang * Math.PI / 2;
       this.level.add(bt.root); this.boats.push(bt);
+      if (bt.ferry) this.ferryRoute(i);
       const x = this.s[i] % w, y = (this.s[i] / w) | 0;
       this.vis.push({ x, y, fx: x, fy: y, tx: x, ty: y, bx: 0, by: 0 });
+    }
+  }
+
+  // A ferry: bigger, white, a wheelhouse and a funnel; it is not the player's, so no flag and no oars.
+  ferry(i) {
+    if (!GEO.has('hull')) { const b = this.boat(0); b.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); }
+    const H = GEO.get('hull'), M = this.mats;
+    const root = new THREE.Group(), bob = new THREE.Group(), rot = new THREE.Group();
+    root.add(bob); bob.add(rot); root.scale.setScalar(1.3);
+    const own = o => { o.userData.own = true; return o; };
+    const paint = own(new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: .45 }));
+    const band = own(new THREE.MeshStandardMaterial({ color: 0x1f4f8f, roughness: .45 }));
+    const deck = own(new THREE.MeshStandardMaterial({ color: 0xc9a06e, map: this.tex.wood, roughness: .8 }));
+    for (const [geo, mat] of [[H.wall, paint], [H.bottom, band], [H.rim, band], [H.deck, deck]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; rot.add(m); }
+    const parts = new Batch();
+    parts.add(M.paint, BOX(), [0, .15, .06], null, [.26, .17, .3], '#f8f5ee');
+    parts.add(M.paint, BOX(), [0, .25, .06], null, [.3, .03, .34], '#1f4f8f');
+    for (const z of [-.04, .06, .16]) for (const sx of [-1, 1]) parts.add(M.glass, BOX(), [sx * .131, .17, z], null, [.01, .05, .06]);
+    parts.add(M.paint, CYL(12), [0, .34, .14], null, [.07, .16, .07], '#d6453a');
+    parts.add(M.paint, CYL(12), [0, .43, .14], null, [.075, .03, .075], '#2d2a28');
+    parts.add(M.paint, cached('ring', () => new THREE.TorusGeometry(.05, .016, 6, 14)), [.235, .07, -.1], [0, Math.PI / 2, 0], null, '#ffffff');
+    parts.add(M.paint, cached('ring', () => new THREE.TorusGeometry(.05, .016, 6, 14)), [-.235, .07, -.1], [0, Math.PI / 2, 0], null, '#ffffff');
+    parts.build(rot);
+    const lampMat = own(new THREE.MeshStandardMaterial({ color: 0x6a5a44, emissive: 0xffc860, emissiveIntensity: .4 }));
+    const lamp = new THREE.Mesh(SPH(), lampMat); lamp.scale.setScalar(.05); lamp.position.set(0, .3, -.12); rot.add(lamp);
+    const glow = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: this.tex.glow, color: 0xffd080, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })));
+    const haloMat = own(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }));
+    return { root, bob, rot, oars: [], flag: null, fg: null, lampMat, glow, haloMat, phase: i * 1.37, row: -1, cheer: -1, seated: false, sel: false, hint: false, ferry: true };
+  }
+
+  // the line a ferry runs on: every open cell straight ahead and behind it, as faint dots on the water
+  ferryRoute(i) {
+    const L = this.L, w = L.w, h = L.h, g = this.lv.grid, d = this.s[L.n + i], x0 = this.s[i] % w, y0 = (this.s[i] / w) | 0;
+    const ok = (x, y) => x >= 0 && y >= 0 && x < w && y < h && g[y][x] !== '#';
+    const cells = [[x0, y0]];
+    for (const sg of [1, -1]) { let x = x0 + E.DX[d] * sg, y = y0 + E.DY[d] * sg; while (ok(x, y)) { cells.push([x, y]); x += E.DX[d] * sg; y += E.DY[d] * sg; } }
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45, depthWrite: false }); mat.userData.own = true;
+    for (const [x, y] of cells) {
+      const dot = new THREE.Mesh(cached('dot', () => new THREE.CircleGeometry(.06, 12)), mat);
+      dot.rotation.x = -Math.PI / 2; dot.position.set(x + .5, .022, y + .5); dot.renderOrder = 1; this.level.add(dot);
     }
   }
 
@@ -821,12 +894,14 @@ class Board3D {
   refresh(animated) {
     const L = this.L, n = L.n, s = this.s, open = E.gateOpen(L, s);
     for (const g of this.gates) g.open = open;
+    const up = E.bridgeUp(L, s);
+    for (const b of this.bridges) b.up = up;
     const occ = new Set(Array.from(s.subarray(0, n)));
     for (const sw of this.switches) sw.on = occ.has(sw.p);
     for (let i = 0; i < n; i++) {
       const seated = s[i] === L.tgt[i];
       this.boats[i].seated = seated;
-      this.berths[i].userData.filled = seated;
+      if (this.berths[i]) this.berths[i].userData.filled = seated;
     }
     const want = new Set();
     for (const r of E.reps(L, s)) {
@@ -893,13 +968,13 @@ class Board3D {
     const cr = this.canvas.getBoundingClientRect();
     const p = new THREE.Vector2((e.clientX - cr.left) / cr.width * 2 - 1, -((e.clientY - cr.top) / cr.height) * 2 + 1);
     this.raycaster.setFromCamera(p, this.camera);
-    const hits = this.raycaster.intersectObjects(this.boats.map(b => b.root), true);
+    const hits = this.raycaster.intersectObjects(this.boats.filter(b => !b.ferry).map(b => b.root), true);
     if (hits.length) { let o = hits[0].object; while (o && !this.boats.some(b => b.root === o)) o = o.parent; const i = this.boats.findIndex(b => b.root === o); if (i >= 0) return i; }
     // otherwise the boat whose square was tapped (or the nearest within half a square)
     const hit = new THREE.Vector3();
     if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return -1;
     let best = -1, bd = .75;
-    this.vis.forEach((v, i) => { const d = Math.hypot(hit.x - (v.x + .5), hit.z - (v.y + .5)); if (d < bd) { bd = d; best = i; } });
+    this.vis.forEach((v, i) => { if (this.boats[i].ferry) return; const d = Math.hypot(hit.x - (v.x + .5), hit.z - (v.y + .5)); if (d < bd) { bd = d; best = i; } });
     return best;
   }
 
@@ -917,7 +992,9 @@ class Board3D {
     for (const g of this.gates) { g.k = lerp(g.k, g.open ? 1 : 0, .18); g.bar.position.y = -g.k * .5; g.lamp.color.set(g.open ? 0x56e08a : 0xff5a3c); g.lamp.emissive.copy(g.lamp.color); }
     for (const s of this.switches) { s.k = lerp(s.k, s.on ? 1 : 0, .25); s.plate.position.y = .08 - s.k * .035; s.ic.position.y = .115 - s.k * .035; s.mat.emissiveIntensity = s.k * .55; }
     for (const p of this.pads) if (p.spin && !this.reduce) p.ic.rotation.z = -t * 1.1;
-    for (const m of this.berths) m.material.opacity = m.userData.filled ? 1 : .72 + .28 * Math.sin(t * 2.6);
+    for (const m of this.berths) if (m) m.material.opacity = m.userData.filled ? 1 : .72 + .28 * Math.sin(t * 2.6);
+    for (const c of this.currents) if (!this.reduce) c.tex.offset.y = -(t * .9) % 1;
+    for (const b of this.bridges) { b.k = lerp(b.k, b.up ? 1 : 0, .16); b.hinge.rotation.z = b.k * 1.35; b.lamp.color.set(b.up ? 0x56e08a : 0xff5a3c); b.lamp.emissive.copy(b.lamp.color); }
     // the solved moment: windows, lamps, beam, gulls, sparkles
     const sol = this.solvedAt ? (now - this.solvedAt) / 1000 : -1;
     if (this.winMats) this.winMats.forEach((m, i) => { m.emissiveIntensity = sol < 0 ? .35 : lerp(.35, 1.6, Math.min(1, Math.max(0, (sol - i * .15) / .4))); });
@@ -956,9 +1033,11 @@ class Board3D {
       const sw = ra < 1 ? Math.sin(ra * Math.PI) * .75 : 0;
       for (const o of b.oars) o.rotation.y = o.userData.sx * sw;
       // flag ripples in the breeze
-      const pa = b.fg.attributes.position, base = b.fbase;
-      for (let k = 0; k < pa.count; k++) { const x = base[k * 3]; pa.array[k * 3 + 2] = Math.sin(x * 18 - t * 6 + ph) * .03 * (x / .36); }
-      pa.needsUpdate = true;
+      if (b.fg) {
+        const pa = b.fg.attributes.position, base = b.fbase;
+        for (let k = 0; k < pa.count; k++) { const x = base[k * 3]; pa.array[k * 3 + 2] = Math.sin(x * 18 - t * 6 + ph) * .03 * (x / .36); }
+        pa.needsUpdate = true;
+      }
       // lantern, glow, selection ring
       const ch = b.cheer > 0 ? Math.max(0, 1 - (now - b.cheer) / 900) : 0;
       b.lampMat.emissiveIntensity = (b.seated ? 1.6 : 0) + ch * 2;
