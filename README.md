@@ -14,7 +14,12 @@ Play online: https://oxigex.github.io/countershift/ — or serve the folder (the
 The game draws a 3D harbour with three.js (`scene3d.js`, library in `vendor/three/`, MIT): a tilted
 perspective camera, a low warm sun with soft shadows, live water (refraction, caustics, glints, foam, boat
 wakes), stone quay and piers, a town with lit windows, a lighthouse and gulls; boats are small 3D models
-that row, bob and carry their colour and symbol on a flag. Browsers without WebGL get the painted 2D
+that row, bob and carry their colour and symbol on a flag. Around the basin the town is laid out like a
+real one: a paved promenade (benches, cafes, bunting between the lamps), a cobbled street with kerbs and
+zebra crossings, a pavement and the house fronts (storeys, framed windows, shops with awnings and fruit,
+balconies, chimneys). It lives: people walk the promenades and pavements and sit at the cafes, vans and
+bikes drive the streets, chimneys smoke, washing swings in the alleys and gulls circle overhead; people
+hop when a level is solved. Back-row houses are kept plain so phones stay light. Browsers without WebGL get the painted 2D
 version described below (`board.js` + `water.js`).
 
 A sunny little harbour town in warm evening light, drawn at an angle so stone, crates and boats have a
