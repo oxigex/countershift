@@ -136,15 +136,12 @@ body.three .screen::before {
 .round:active { box-shadow: 0 0 0 2px var(--buoy-lo), 0 1px 0 var(--buoy-lo), 0 3px 6px rgba(0, 0, 0, .3); }
 .round svg { width: 42%; height: 42%; fill: var(--navy); stroke: var(--navy); }
 .round.count {
-  cursor: default;
-  background: radial-gradient(circle at 87.7% 71.8%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px), radial-gradient(circle at 50% 93.5%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px),
-    radial-gradient(circle at 12.3% 71.8%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px), radial-gradient(circle at 12.3% 28.2%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px),
-    radial-gradient(circle at 50% 6.5%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px), radial-gradient(circle at 87.7% 28.2%, #fff3c0 0 1.2px, var(--brass-lo) 2.2px, transparent 2.8px),
-    radial-gradient(circle closest-side at 42% 38%, #ffffff, #e6f2f6 40%, #c4dde8 63%, var(--brass-lo) 64% 67%, #ffe7a0 68%, var(--brass) 80%, #b8862a 92%, var(--brass-lo) 97%);
-  box-shadow: 0 0 0 2px var(--brass-lo), 0 5px 0 #6a470f, 0 10px 16px rgba(0, 0, 0, .3);
+  cursor: default; /* the counter is a ship's dial: the navy of the harbour boards in a slim brass ring */
+  background: radial-gradient(circle closest-side at 50% 36%, #3d79ad, var(--navy) 62%, var(--navy-lo) 80%, #ffe7a0 82%, var(--brass) 90%, var(--brass-lo));
+  box-shadow: 0 0 0 2px var(--navy-edge), 0 5px 0 var(--navy-edge), 0 10px 16px rgba(0, 0, 0, .3);
 }
-.round.count b { font-size: 20px; line-height: 1; color: var(--navy-lo); font-variant-numeric: tabular-nums; }
-.round.count span { font-size: 9px; letter-spacing: .04em; color: #4a6a82; }
+.round.count b { font-size: 21px; line-height: 1; color: #fff; text-shadow: 0 2px 0 var(--navy-edge); font-variant-numeric: tabular-nums; }
+.round.count span { font-size: 9px; letter-spacing: .04em; color: #f5d68c; }
 .round.count:active { transform: none; }
 .bar { position: relative; }
 .note {
