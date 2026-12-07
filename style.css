@@ -279,6 +279,8 @@ body.three .screen::before {
 .tile.dbridge .deck { width: 90%; height: 30%; border-radius: 3px; background: linear-gradient(180deg, #c48a52, #8a5a30); box-shadow: 0 3px 0 #5a3a1c; transition: opacity .3s, transform .3s; }
 .tile.dbridge.up .deck { opacity: .35; transform: scaleY(.4) translateY(-60%); }
 .boat.ferry .h-out { fill: #f4f1ea; } .boat.ferry .flag, .boat.ferry .mast { display: none; }
+.boat.ferry.shark .h-out { fill: #6d7f8e; } .boat.ferry.shark .cargo { display: none; }
+.tile.mine .ball { width: 56%; height: 56%; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #6a707a, #23262c 60%); box-shadow: 0 0 0 calc(var(--c) * .05) rgba(255, 90, 60, .7), 0 0 calc(var(--c) * .2) rgba(255, 60, 40, .6); }
 
 /* berths: a glowing dashed square in the boat's colour */
 .berth .frame {

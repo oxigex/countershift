@@ -3,24 +3,26 @@
 // Independent validation of levels.json against the real engine. Writes validation_report.json + report.js.
 // Exit code 1 if any level has an error.
 const fs = require('fs'), path = require('path');
-const E = require('../engine.js'), A = require('./analyze.js'), C = require('./curve.js');
+const E = require('../engine.js'), A = require('./analyze.js'), K = require('./campaign.js');
+const CH = 20; // levels per district
+const asked = id => (id <= 30 ? 3 * id / 2 : K.target(id).len + 2 * K.target(id).sw); // length + 2 × group changes
 
 const ROOT = path.join(__dirname, '..');
 const levels = JSON.parse(fs.readFileSync(path.join(ROOT, 'levels.json'), 'utf8'));
 let seed = null;
-try { seed = JSON.parse(fs.readFileSync(path.join(__dirname, 'generation_log.json'), 'utf8')).seed; } catch (e) { /* none */ }
+seed = 'evolution (tools/campaign.js)';
 
 function structural(lv) {
   const errs = [];
   const h = lv.grid.length, w = lv.grid[0].length;
   if (lv.grid.some(r => r.length !== w)) errs.push('grid not rectangular');
-  if (lv.grid.some(r => /[^.#RSGK^>v<B]/.test(r))) errs.push('unknown tile');
+  if (lv.grid.some(r => /[^.#RSGK^>v<B*]/.test(r))) errs.push('unknown tile');
   const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? lv.grid[y][x] : null);
   const starts = new Set(), targets = new Set();
   lv.blocks.forEach((b, i) => {
     if (!'URDL'.includes(b.d) || b.d.length !== 1) errs.push(`block ${i}: bad direction`);
     const c = at(b.x, b.y);
-    if (c === null || c === '#') errs.push(`block ${i}: start not on floor`);
+    if (c === null || c === '#' || c === '*') errs.push(`block ${i}: start not on floor`);
     if (starts.has(b.y * w + b.x)) errs.push(`block ${i}: overlapping start`);
     starts.add(b.y * w + b.x);
     const D = 'URDL'.indexOf(b.d), bx = [0, 1, 0, -1][D], by = [-1, 0, 1, 0][D];
@@ -30,7 +32,7 @@ function structural(lv) {
       if (starts.has(sy * w + sx)) errs.push(`block ${i}: overlapping stern`);
       starts.add(sy * w + sx);
     }
-    if (b.f) { if (b.g !== i) errs.push(`ferry ${i}: must be its own group`); return; }
+    if (b.f || b.sh) { if (b.g !== i) errs.push(`ferry ${i}: must be its own group`); return; }
     const t = at(b.tx, b.ty);
     if (t === null || t === '#') errs.push(`block ${i}: target not on floor`);
     if (targets.has(b.ty * w + b.tx)) errs.push(`block ${i}: shared target`);
@@ -62,7 +64,7 @@ levels.forEach((lv, k) => {
   const id = lv.id, errs = [];
   if (id !== k + 1) errs.push('ids not sequential');
   errs.push(...structural(lv));
-  let row = { id, target: C.target(id), len: lv.len };
+  let row = { id, target: asked(id), len: lv.len };
   if (!errs.length) {
     const L = E.parse(lv), s0 = E.initState(L);
     if (E.isWin(L, s0)) errs.push('instant win');
@@ -99,8 +101,7 @@ levels.forEach((lv, k) => {
     // 5. duplicates (incl. rotations / mirrors)
     const sig = A.signature(lv);
     if (sigs.has(sig)) { dups++; errs.push(`duplicate of level ${sigs.get(sig)}`); } else sigs.set(sig, id);
-    const [a, b] = C.lenRange(id);
-    if (lv.len < a || lv.len > b) warnings.push(`level ${id}: length ${lv.len} outside soft range ${a}-${b}`);
+    if (id > 30 && !lv.tip && Math.abs(lv.len - K.target(id).len) > 8) warnings.push(`level ${id}: ${lv.len} moves, ${K.target(id).len} were asked`);
   }
   if (errs.length) errors.push({ id, errors: errs });
   rows.push(row);
@@ -125,9 +126,10 @@ for (let i = 30; i + 10 <= rows.length; i += 10) {
 const cycleMeasured = cyc.map(v => (v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null));
 
 const chapters = [];
-for (let c = 0; c * 50 < rows.length; c++) {
-  const blk = rows.slice(c * 50, c * 50 + 50);
-  chapters.push({ chapter: c + 1, levels: `${c * 50 + 1}-${c * 50 + blk.length}`,
+for (let c = 0; c * CH < rows.length; c++) {
+  const blk = rows.slice(c * CH, c * CH + CH);
+  chapters.push({ chapter: c + 1, levels: `${c * CH + 1}-${c * CH + blk.length}`,
+    avgSwitches: +(blk.reduce((s, r) => s + (r.features ? r.features.switches : 0), 0) / blk.length).toFixed(1),
     avgOptimalLength: +(blk.reduce((s, r) => s + r.len, 0) / blk.length).toFixed(2),
     avgActualDifficulty: +(blk.reduce((s, r) => s + (r.actual || 0), 0) / blk.length).toFixed(1),
     avgMind: +(blk.reduce((s, r) => s + (r.mind || 0), 0) / blk.length).toFixed(1),
@@ -168,7 +170,7 @@ console.log(`levels ${levels.length} | solvable ${solvable} | proven optimal ${o
 console.log(`spearman ${report.difficulty.spearmanTargetVsActual} | mean |calibrated diff| ${report.difficulty.meanAbsCalibratedDiff}`);
 console.log('cycle residual', JSON.stringify(cycleMeasured));
 console.log(`spearman target vs mind ${report.difficulty.spearmanTargetVsMind} | chapter dips ${JSON.stringify(report.difficulty.chapterDips)}`);
-console.log('chapter mind', chapters.map(c => `${c.levels}:${c.avgMind}/${c.medianEffort}`).join('  '));
+console.log('district moves/group changes', chapters.map(c => `${c.levels}:${c.avgOptimalLength}/${c.avgSwitches}`).join('  '));
 for (let i = 0; i < rows.length; i += 10) {
   const b = rows.slice(i, i + 10).filter(r => r.features);
   console.log(`levels ${i + 1}-${i + b.length}: len ${(b.reduce((s, r) => s + r.len, 0) / b.length).toFixed(1)} | greedy solves ${b.filter(r => r.features.greedySolves).length}/${b.length} | random-in-40 ${(100 * b.reduce((s, r) => s + r.features.randomSolve40, 0) / b.length).toFixed(0)}%`);

@@ -179,6 +179,17 @@
       burst(t, 220, 0.6, 0.45, 0.35, 'lowpass', 0.6); tone(70, t, 0.35, 0.4, 'sine', 140, 0.4);
       for (let i = 0; i < 9; i++) burst(t + 0.12 + Math.random() * 0.7, 3500 + Math.random() * 3000, 4, 0.05 + Math.random() * 0.04, 0.03, 'bandpass', 0.6);
     },
+    // a mine: a deep blast, a burst of spray and falling drops
+    boom(t) {
+      burst(t, 160, 0.5, 0.8, 0.6, 'lowpass', 0.5); tone(52, t, 0.6, 0.7, 'sine', 130, 0.3);
+      swish(t + 0.05, 2600, 900, 400, 0.4, 0.8, 0.6);
+      for (let i = 0; i < 10; i++) drop(t + 0.35 + Math.random() * 0.6, 500 + Math.random() * 900, 0.3);
+    },
+    // a shark: a rush of water, then the snap of jaws
+    chomp(t) {
+      swish(t, 300, 1500, 500, 0.4, 0.3, 1.5);
+      burst(t + 0.22, 900, 2, 0.5, 0.08, 'bandpass', 0.3); tone(150, t + 0.22, 0.4, 0.12, 'square', 260, 0.3); burst(t + 0.3, 2400, 3, 0.25, 0.05, 'bandpass', 0.3);
+    },
     record(t) { [1046.5, 1568, 2093].forEach((f, i) => tone(f, t + i * 0.06, 0.06, 0.25, 'triangle', null, 0.6)); },
     unlock(t) { tone(900, t, 0.08, 0.06, 'square', 1400, 0.3); burst(t, 2500, 3, 0.15, 0.05, 'bandpass', 0.3); bell(1568, t + 0.08, 0.35); },
     move(t, rep) {

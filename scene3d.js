@@ -403,7 +403,7 @@ class Board3D {
   }
 
   clear() {
-    this.fw = []; this.flash = 0;
+    this.fw = []; this.debris = []; this.flash = 0; this.shakeAt = 0; this.mines = []; this.warn = [];
     if (!this.level) return;
     this.scene.remove(this.level);
     this.level.traverse(o => {
@@ -898,7 +898,7 @@ class Board3D {
   buildPieces() {
     const L = this.L, lv = this.lv, { w, n } = L, M = this.mats, T = this.tex;
     this.gates = []; this.switches = []; this.pads = []; this.berths = []; this.boats = []; this.vis = []; this.ropes = new Map(); this.treeCache = new Map();
-    this.currents = []; this.bridges = []; this.routes = [];
+    this.currents = []; this.bridges = []; this.routes = []; this.mines = []; this.warn = [];
     const blocked = (x, y) => x < 0 || y < 0 || x >= L.w || y >= L.h || lv.grid[y][x] === '#';
     const iconPlane = (tex, size) => { const m = new THREE.Mesh(cached('plane', () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.material.userData.own = true; m.rotation.x = -Math.PI / 2; m.scale.set(size, size, 1); return m; };
     const pad = (x, y, color, edge, tex) => {
@@ -927,6 +927,22 @@ class Board3D {
         const cm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: .9 }); cm.userData.own = true;
         const ch = new THREE.Mesh(cached('plane', () => new THREE.PlaneGeometry(1, 1)), cm); ch.rotation.x = -Math.PI / 2; ch.scale.set(.78, .78, 1); ch.position.y = .02; ch.renderOrder = 2; g.add(ch);
         this.level.add(g); this.currents.push({ tex });
+      } else if (c === '*') {
+        // a floating mine: a black iron ball with horns and a red lamp, bobbing in a ring of warning
+        const g = new THREE.Group(); g.position.set(x + .5, 0, y + .5);
+        const ball = new THREE.Group(); g.add(ball);
+        const mb = new Batch();
+        mb.add(M.metal, SPH(), [0, .1, 0], null, [.5, .5, .5], '#2a2d33');
+        for (const [dx, dy, dz] of [[0, 1, 0], [1, .15, 0], [-1, .15, 0], [0, .15, 1], [0, .15, -1], [.7, .7, .7], [-.7, .7, -.7], [.7, .7, -.7], [-.7, .7, .7]]) {
+          const v = new THREE.Vector3(dx, dy, dz).normalize(), eu = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v));
+          mb.add(M.metal, CYL(6), [v.x * .27, .1 + v.y * .27, v.z * .27], [eu.x, eu.y, eu.z], [.055, .11, .055], '#5a606a');
+        }
+        mb.build(ball);
+        const lm = new THREE.MeshStandardMaterial({ color: 0xff3a2a, emissive: 0xff3a2a, emissiveIntensity: 1 }); lm.userData.own = true;
+        const lamp = new THREE.Mesh(SPH(), lm); lamp.scale.setScalar(.11); lamp.position.y = .42; ball.add(lamp);
+        const rm = new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: .5, depthWrite: false }); rm.userData.own = true;
+        const ring = new THREE.Mesh(cached('warn', () => new THREE.RingGeometry(.36, .43, 32)), rm); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; g.add(ring);
+        this.level.add(g); this.mines.push({ ball, lamp: lm, ring: rm, ph: (x * 7 + y * 3) % 6 });
       } else if (c === 'B') {
         // a drawbridge: stone piers on both banks and a wooden deck that rises and lowers each move
         const vert = !(blocked(x - 1, y) && blocked(x + 1, y)) && blocked(x, y - 1) && blocked(x, y + 1);
@@ -958,7 +974,7 @@ class Board3D {
     }));
     // berths
     lv.blocks.forEach((b, i) => {
-      if (b.f) { this.berths.push(null); return; }
+      if (b.f || b.sh) { this.berths.push(null); return; }
       const long = b.l === 2, d = E.DIRS.indexOf(b.d);
       const m = iconPlane((long ? T.berthLong : T.berth)[i % 6], .9); m.position.set(b.tx + .5, .03, b.ty + .5); m.renderOrder = 2;
       if (long) { // two squares, from the bow's berth back to the stern's
@@ -969,7 +985,7 @@ class Board3D {
     });
     // boats
     for (let i = 0; i < n; i++) {
-      const bt = lv.blocks[i].f ? this.ferry(i) : this.boat(i);
+      const bt = lv.blocks[i].sh ? this.shark(i) : lv.blocks[i].f ? this.ferry(i) : this.boat(i);
       const ang = this.s[n + i];
       bt.rot.rotation.y = -ang * Math.PI / 2; bt.ang = -ang * Math.PI / 2;
       this.level.add(bt.root); this.boats.push(bt);
@@ -1014,13 +1030,121 @@ class Board3D {
     return { root, bob, rot, oars: [], flag: null, fg: null, lampMat, glow, haloMat, phase: i * 1.37, row: -1, cheer: -1, seated: false, sel: false, hint: false, ferry: true };
   }
 
+  // A shark: a grey back and tail fin cutting the water, with a shadow under it. Where it will swim next
+  // is ringed in red, so its bite can be planned around.
+  shark(i) {
+    const M = this.mats, root = new THREE.Group(), bob = new THREE.Group(), rot = new THREE.Group();
+    root.add(bob); bob.add(rot);
+    const own = o => { o.userData.own = true; return o; };
+    const shadow = new THREE.Mesh(cached('dot', () => new THREE.CircleGeometry(.06, 12)), own(new THREE.MeshBasicMaterial({ color: 0x08324a, transparent: true, opacity: .45, depthWrite: false })));
+    shadow.rotation.x = -Math.PI / 2; shadow.scale.set(3.6, 7.2, 1); shadow.position.y = .016; rot.add(shadow);
+    const pb = new Batch(), cone = cached('cone12', () => new THREE.ConeGeometry(.5, 1, 12));
+    pb.add(M.metal, SPH(), [0, .02, -.02], null, [.3, .17, .6], '#6d7f8e');
+    pb.add(M.metal, cone, [0, .02, -.38], [-Math.PI / 2, 0, 0], [.2, .2, .14], '#6d7f8e');
+    pb.add(M.paint, SPH(), [0, -.01, -.1], null, [.26, .1, .42], '#e8eef2');
+    pb.add(M.metal, cone, [0, .2, .02], [.55, 0, 0], [.07, .3, .22], '#55687a'); // dorsal fin
+    for (const sx of [-1, 1]) {
+      pb.add(M.metal, cone, [sx * .2, .03, -.03], [.4, 0, -sx * 1.45], [.08, .22, .15], '#55687a');
+      pb.add(M.paint, SPH(), [sx * .1, .08, -.27], null, [.045, .045, .045], '#14181c');
+      for (let k = 0; k < 3; k++) pb.add(M.paint, cone, [sx * (.05 + k * .022), .0, -.4 + k * .035], [Math.PI, 0, 0], [.018, .045, .018], '#ffffff');
+    }
+    pb.build(rot);
+    const tail = new THREE.Group(); tail.position.set(0, .03, .27); rot.add(tail);
+    const tb = new Batch();
+    tb.add(M.metal, cone, [0, 0, .08], [Math.PI / 2, 0, 0], [.14, .2, .1], '#6d7f8e');
+    tb.add(M.metal, cone, [0, .1, .2], [.75, 0, 0], [.05, .24, .12], '#55687a');
+    tb.build(tail);
+    const glow = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: this.tex.glow, color: 0xffd080, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })));
+    const haloMat = own(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 })), lampMat = own(new THREE.MeshStandardMaterial());
+    root.scale.setScalar(1.15);
+    return { root, bob, rot, tail, oars: [], flag: null, fg: null, lampMat, glow, haloMat, phase: i * 1.37, row: -1, cheer: -1, seated: false, sel: false, hint: false, ferry: true, shark: true };
+  }
+
+  // the ring on the cell each shark swims into next
+  sharkAim() {
+    const L = this.L, w = L.w, h = L.h, g = this.lv.grid, s = this.s, up = E.bridgeUp(L, s), open = E.gateOpen(L, s);
+    let k = 0;
+    for (let i = 0; i < L.n; i++) {
+      if (!L.shark[i]) continue;
+      let d = s[L.n + i];
+      const x = s[i] % w, y = (s[i] / w) | 0;
+      const shut = (px, py) => px < 0 || py < 0 || px >= w || py >= h || '#*'.includes(g[py][px]) || (g[py][px] === 'G' && !open) || (g[py][px] === 'B' && up);
+      // (the bridge flips before the shark moves)
+      if (shut(x + E.DX[d], y + E.DY[d])) d = -1;
+      let m = this.warn[k];
+      if (!m) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: .8, depthWrite: false }); mat.userData.own = true;
+        m = this.warn[k] = new THREE.Mesh(cached('warn', () => new THREE.RingGeometry(.36, .43, 32)), mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; this.level.add(m);
+      }
+      m.visible = d >= 0; if (d >= 0) m.position.set(x + E.DX[d] + .5, .03, y + E.DY[d] + .5);
+      k++;
+    }
+  }
+
+  // A mine goes off or a shark bites: the boat runs into it, blows apart into planks and sinks. The game
+  // then starts the level over.
+  boom(info) {
+    const L = this.L, x = info.cell % L.w + .5, z = ((info.cell / L.w) | 0) + .5, i = info.who, lv = this.level;
+    for (const v of this.vis) { v.fx = v.x; v.fy = v.y; v.tx = v.x; v.ty = v.y; v.bx = 0; v.by = 0; }
+    const v = this.vis[i];
+    if (v) { v.tx = v.x + (x - .5 - v.x) * .7; v.ty = v.y + (z - .5 - v.y) * .7; }
+    this.animate(230);
+    setTimeout(() => {
+      if (this.level !== lv) return;
+      const b = this.boats[i];
+      const at = b ? b.root.position : new THREE.Vector3(x, 0, z);
+      const col = new THREE.Color(info.kind === 'mine' ? 0xff8a2a : 0xff3a3a);
+      this.burst(new THREE.Vector3((x + at.x) / 2, .35, (z + at.z) / 2), 0, col.getHex());
+      this.burst(new THREE.Vector3(at.x, .3, at.z), 1, info.kind === 'mine' ? 0xffd24a : 0xffffff);
+      this.ripple(x, z); this.ripple(at.x, at.z);
+      this.shatter(at.x, at.z, i);
+      if (b) b.root.visible = false;
+      for (const [key, rope] of this.ropes) if (key.split('-').map(Number).includes(i)) rope.mesh.visible = false;
+      this.shakeAt = performance.now() - 120;
+      setTimeout(() => { if (this.level === lv) this.ripple(at.x, at.z); }, 350);
+    }, 210);
+  }
+  // planks, crate pieces and a torn flag fly up, fall and float for a moment
+  shatter(x, z, i) {
+    this.debris = this.debris || [];
+    const M = this.mats, paint = new THREE.MeshStandardMaterial({ color: BOATS[i % 6].col, roughness: .6 }); paint.userData.own = true;
+    for (let k = 0; k < 26; k++) {
+      const m = new THREE.Mesh(BOX(), k % 3 === 0 ? paint : M.woodPlain);
+      m.scale.set(.05 + Math.random() * .16, .025 + Math.random() * .03, .03 + Math.random() * .05);
+      m.position.set(x + (Math.random() - .5) * .4, .12, z + (Math.random() - .5) * .4);
+      m.castShadow = true;
+      const a = Math.random() * Math.PI * 2, sp = .5 + Math.random() * 1.4;
+      m.userData = { v: new THREE.Vector3(Math.cos(a) * sp, 1.6 + Math.random() * 2.2, Math.sin(a) * sp), w: new THREE.Vector3(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6), t: performance.now() };
+      this.level.add(m); this.debris.push(m);
+    }
+  }
+  debrisStep(now, dt) {
+    if (!this.debris || !this.debris.length) return;
+    this.debris = this.debris.filter(m => {
+      const u = m.userData, age = (now - u.t) / 1000;
+      if (age > 1.9) { this.level.remove(m); return false; }
+      if (m.position.y > .02 || u.v.y > 0) {
+        u.v.y -= 7 * dt; m.position.addScaledVector(u.v, dt);
+        m.rotation.x += u.w.x * dt; m.rotation.y += u.w.y * dt; m.rotation.z += u.w.z * dt;
+      } else { m.position.y = Math.max(-.12, .02 - (age - .9) * .09); m.rotation.x *= .9; m.rotation.z *= .9; }
+      return true;
+    });
+  }
+  // everything whole again (the level starts over)
+  unwreck() {
+    for (const b of this.boats || []) b.root.visible = true;
+    for (const [, rope] of this.ropes || []) rope.mesh.visible = true;
+    for (const m of this.debris || []) this.level.remove(m);
+    this.debris = [];
+  }
+
   // the line a ferry runs on: every open cell straight ahead and behind it, as faint dots on the water
   ferryRoute(i) {
     const L = this.L, w = L.w, h = L.h, g = this.lv.grid, d = this.s[L.n + i], x0 = this.s[i] % w, y0 = (this.s[i] / w) | 0;
     const ok = (x, y) => x >= 0 && y >= 0 && x < w && y < h && g[y][x] !== '#';
     const cells = [[x0, y0]];
     for (const sg of [1, -1]) { let x = x0 + E.DX[d] * sg, y = y0 + E.DY[d] * sg; while (ok(x, y)) { cells.push([x, y]); x += E.DX[d] * sg; y += E.DY[d] * sg; } }
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45, depthWrite: false }); mat.userData.own = true;
+    const mat = new THREE.MeshBasicMaterial({ color: this.L.shark[i] ? 0xff7a5a : 0xffffff, transparent: true, opacity: .45, depthWrite: false }); mat.userData.own = true;
     for (const [x, y] of cells) {
       const dot = new THREE.Mesh(cached('dot', () => new THREE.CircleGeometry(.06, 12)), mat);
       dot.rotation.x = -Math.PI / 2; dot.position.set(x + .5, .022, y + .5); dot.renderOrder = 1; this.level.add(dot);
@@ -1149,6 +1273,7 @@ class Board3D {
 
   update(ns, info) {
     info = info || {};
+    if (info.kind === 'restart') this.unwreck();
     const L = this.L, n = L.n, w = L.w, prev = this.s;
     for (let i = 0; i < n; i++) {
       const v = this.vis[i], b = this.boats[i];
@@ -1187,8 +1312,9 @@ class Board3D {
     const L = this.L, n = L.n, s = this.s, open = E.gateOpen(L, s);
     for (const g of this.gates) g.open = open;
     const up = E.bridgeUp(L, s);
-    const occ = new Set(Array.from(s.subarray(0, n)));
-    for (let i = 0; i < n; i++) if (L.long[i]) occ.add(E.rear(L, s, i));
+    const occ = new Set();
+    for (let i = 0; i < n; i++) { if (!L.shark[i]) occ.add(s[i]); if (L.long[i]) occ.add(E.rear(L, s, i)); }
+    this.sharkAim();
     for (const b of this.bridges) b.up = up || occ.has(b.p);
     for (const sw of this.switches) sw.on = occ.has(sw.p);
     for (let i = 0; i < n; i++) {
@@ -1261,7 +1387,7 @@ class Board3D {
     this.fw.push({ kind: 'rocket', sp, from, to, t0: performance.now(), dur: 620, k, onBurst });
     if (onLaunch) onLaunch(k);
   }
-  burst(p, k) {
+  burst(p, k, color) {
     const COLS = [0xff5a3c, 0xffd24a, 0x5ad0ff, 0x7dff8a, 0xff8ad8, 0xffffff];
     const n = 120, pos = new Float32Array(n * 3), vel = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -1270,7 +1396,7 @@ class Board3D {
       pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ map: this.tex.glow, color: COLS[(k + Math.floor(Math.random() * 6)) % COLS.length], size: .7, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const mat = new THREE.PointsMaterial({ map: this.tex.glow, color: color || COLS[(k + Math.floor(Math.random() * 6)) % COLS.length], size: color ? .5 : .7, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     mat.userData.own = true;
     const pts = new THREE.Points(geo, mat); this.level.add(pts);
     this.fw.push({ kind: 'burst', pts, vel, t0: performance.now(), dur: 1700 });
@@ -1356,7 +1482,15 @@ class Board3D {
       } else { w1.rotation.z = .1; w2.rotation.z = -.1; g.rotation.x = Math.max(0, Math.sin(t * 1.3 + i * 2)) * .25; }
     });
     this.life(t, dt, sol);
+    for (const m of this.mines) { m.ball.position.y = Math.sin(t * 1.7 + m.ph) * .03; const blink = Math.sin(t * 4 + m.ph) > .3 ? 1.6 : .25; m.lamp.emissiveIntensity = blink; m.ring.opacity = .3 + .25 * Math.sin(t * 3 + m.ph); }
+    for (const b of this.boats) if (b.shark) { b.tail.rotation.y = Math.sin(t * 5 + b.phase) * .45; b.rot.position.x = Math.sin(t * 5 + b.phase + 1.2) * .02; }
+    for (const m of this.warn) if (m.visible) { m.material.opacity = .55 + .35 * Math.sin(t * 5); m.scale.setScalar(1 + .08 * Math.sin(t * 5)); }
+    // an explosion shakes the view for a moment
+    const sh = this.shakeAt ? Math.max(0, 1 - (now - this.shakeAt - 120) / 420) : 0;
+    const shake = sh > 0 && sh < 1 ? sh * 7 : 0;
+    this.canvas.style.transform = shake ? `translate(${(Math.sin(now / 17) * shake).toFixed(1)}px, ${(Math.cos(now / 23) * shake).toFixed(1)}px)` : '';
     this.fireworksStep(now, dt);
+    this.debrisStep(now, dt);
     // the light of a burst, and the camera leaning in a little at the solved moment
     const since = this.flash ? now - this.flash : 1e9, fl = since < 120 ? since / 120 : Math.max(0, 1 - (since - 120) / 450);
     this.hemi.intensity = 1.6 + fl * .25;

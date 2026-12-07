@@ -31,7 +31,14 @@
  *   Entering a cutter with the leading end frees them. A current takes hold when the leading end enters
  *   it and shifts the whole boat one cell (sideways too, if both new cells are free). A bridge lowered
  *   over one end never cuts it: only entering a lowered bridge is blocked, so the rest follows through.
- * - Order of a move: the group moves, tile effects, currents carry, bridges flip, ferries step.
+ * - Mines '*': a move that would take any boat (or a current that would carry one) onto a mine blows up:
+ *   the move does not happen (L.boom says where and which boat). In the game that boat is wrecked and the
+ *   level starts over; the solver simply never makes such a move. A mine cannot be used to slip against.
+ *   Ferries and sharks turn away from mines.
+ * - Sharks (blocks with sh: 1): swim like ferries, one cell after every move, turning at obstacles, but
+ *   they do not press switches. A boat driven into a shark, or a shark swimming into a boat, is a bite,
+ *   treated like a mine (L.boom).
+ * - Order of a move: the group moves, tile effects, currents carry, bridges flip, ferries and sharks step.
  * - Win: every block (ferries excepted) is on its own target.
  *
  * STATE: Int16Array [pos 0..n-1, dir 0..n-1, group 0..n-1, (bridge phase, only if the level has
@@ -45,8 +52,8 @@
   'use strict';
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const DIRS = 'URDL';
-  const FLOOR = 0, WALL = 1, ROT = 2, SPLIT = 3, GATE = 4, SWITCH = 5, CUR = 6, BRIDGE = 10; // CUR..CUR+3 = currents U R D L
-  const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE };
+  const FLOOR = 0, WALL = 1, ROT = 2, SPLIT = 3, GATE = 4, SWITCH = 5, CUR = 6, BRIDGE = 10, MINE = 11; // CUR..CUR+3 = currents U R D L
+  const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE, '*': MINE };
   const EV = { SLIP: 1, BLOCK: 2, GATE: 4, ROT: 8, SPLIT: 16, CURRENT: 32, BRIDGE: 64, FERRY: 128, LONG: 256 };
   const isCur = t => t >= CUR && t < CUR + 4;
 
@@ -61,10 +68,11 @@
         cells[y * w + x] = t;
       }
     }
-    const n = level.blocks.length, tgt = new Int16Array(n), ferry = new Uint8Array(n), long = new Uint8Array(n);
-    level.blocks.forEach((b, i) => { if (b.f) { ferry[i] = 1; tgt[i] = -1; } else tgt[i] = b.ty * w + b.tx; if (b.l === 2) long[i] = 1; });
+    const n = level.blocks.length, tgt = new Int16Array(n), ferry = new Uint8Array(n), long = new Uint8Array(n), shark = new Uint8Array(n);
+    // a shark is a ferry as far as the player is concerned (not steered, no berth), with teeth
+    level.blocks.forEach((b, i) => { if (b.f || b.sh) { ferry[i] = 1; tgt[i] = -1; } else tgt[i] = b.ty * w + b.tx; if (b.sh) shark[i] = 1; if (b.l === 2) long[i] = 1; });
     const hasBridge = cells.includes(BRIDGE), hasFerry = ferry.includes(1), hasCur = cells.some(t => t >= CUR && t < CUR + 4);
-    return { w, h, n, cells, tgt, ferry, long, hasLong: long.includes(1), hasBridge, hasFerry, hasCur, len: 3 * n + (hasBridge ? 1 : 0), occ: new Int16Array(w * h).fill(-1), level };
+    return { w, h, n, cells, tgt, ferry, shark, boom: null, hasShark: shark.includes(1), long, hasLong: long.includes(1), hasBridge, hasFerry, hasCur, len: 3 * n + (hasBridge ? 1 : 0), occ: new Int16Array(w * h).fill(-1), level };
   }
 
   function canon(n, s) {
@@ -103,7 +111,7 @@
   }
 
   function gateOpen(L, s) {
-    for (let i = 0; i < L.n; i++) if (L.cells[s[i]] === SWITCH || (L.long[i] && L.cells[rear(L, s, i)] === SWITCH)) return true;
+    for (let i = 0; i < L.n; i++) if (!L.shark[i] && (L.cells[s[i]] === SWITCH || (L.long[i] && L.cells[rear(L, s, i)] === SWITCH))) return true;
     return false;
   }
 
@@ -134,18 +142,21 @@
     }
   }
 
-  // Returns { s: newState, ev: event bits } or null when nothing can move.
+  // Returns { s: newState, ev: event bits }, or null when nothing can move or the move would end in a
+  // mine or a shark (then L.boom = { kind: 'mine' | 'shark', cell }).
   function step(L, s, rep, sign) {
-    const n = L.n, w = L.w, h = L.h, c = L.cells, occ = L.occ, o = 2 * n, long = L.long;
+    const n = L.n, w = L.w, h = L.h, c = L.cells, occ = L.occ, o = 2 * n, long = L.long, shark = L.shark;
+    L.boom = null;
     const grp = s[o + rep], up = bridgeUp(L, s);
     let open = false, size = 0;
     for (let i = 0; i < n; i++) {
       occ[s[i]] = i;
-      if (c[s[i]] === SWITCH) open = true;
+      if (c[s[i]] === SWITCH && !shark[i]) open = true;
       if (long[i]) { const r = rear(L, s, i); occ[r] = i; if (c[r] === SWITCH) open = true; }
       if (s[o + i] === grp) size++;
     }
     const clearOcc = st => { for (let i = 0; i < n; i++) { occ[st[i]] = -1; if (long[i]) occ[rear(L, st, i)] = -1; } };
+    const blow = (kind, cell, st, who) => { clearOcc(st); L.boom = { kind, cell, who }; return null; };
     // the cell one step from p, or -1 if the grid ends there or the tile is shut
     const into = (p, dx, dy, isOpen, isUp) => {
       const x = p % w + dx, y = ((p / w) | 0) + dy;
@@ -164,6 +175,8 @@
       const lead = long[i] && sign < 0 ? back : s[i];
       const e = into(lead, dx, dy, open, up);
       if (e < 0) { stuck++; continue; }
+      if (c[e] === MINE) return blow('mine', e, s, i);
+      if (occ[e] >= 0 && shark[occ[e]]) return blow('shark', e, s, i);
       mv[i] = 1; a1[i] = e;
       v1[i] = long[i] ? (sign > 0 ? back : s[i]) : s[i];
       dst[i] = long[i] ? s[i] + dx + dy * w : e; // the new bow
@@ -227,6 +240,14 @@
       if (any) {
         ev |= EV.CURRENT;
         for (let i = 0; i < n; i++) { occ[ns[i]] = i; if (long[i]) occ[rear(L, ns, i)] = i; }
+        for (let i = 0; i < n; i++) {
+          if (!cm[i]) continue;
+          for (const q of [a1[i], a2[i]]) {
+            if (q < 0) continue;
+            if (c[q] === MINE) return blow('mine', q, ns, i);
+            if (occ[q] >= 0 && shark[occ[q]]) return blow('shark', q, ns, i);
+          }
+        }
         settle(n, cm, a1, a2, v1, v2, occ, null);
         clearOcc(ns);
         for (let i = 0; i < n; i++) if (cm[i]) arrive(i, cd[i], a1[i], a2[i]);
@@ -242,10 +263,12 @@
       for (let i = 0; i < n; i++) {
         if (!L.ferry[i]) continue;
         const d = ns[n + i], q = into(ns[i], DX[d], DY[d], open2, up2);
-        if (q < 0) continue;
+        if (q < 0 || c[q] === MINE) continue;
         fm[i] = 1; fd[i] = q; fv[i] = ns[i];
       }
       for (let i = 0; i < n; i++) { occ[ns[i]] = i; if (long[i]) occ[rear(L, ns, i)] = i; }
+      // a shark whose way leads into a boat bites
+      for (let i = 0; i < n; i++) if (fm[i] && shark[i] && occ[fd[i]] >= 0 && !L.ferry[occ[fd[i]]]) return blow('shark', fd[i], ns, occ[fd[i]]);
       settle(n, fm, fd, none, fv, none, occ, (i, q) => { if (!L.ferry[q]) ev |= EV.FERRY; });
       clearOcc(ns);
       for (let i = 0; i < n; i++) {
@@ -291,6 +314,6 @@
   // Solution moves are stored as "<rep><+|->", e.g. "0+" = group of block 0, forward.
   function parseMove(m) { return [parseInt(m, 10), m[m.length - 1] === '-' ? -1 : 1]; }
 
-  return { DX, DY, DIRS, FLOOR, WALL, ROT, SPLIT, GATE, SWITCH, CUR, BRIDGE, EV, isCur,
+  return { DX, DY, DIRS, FLOOR, WALL, ROT, SPLIT, GATE, SWITCH, CUR, BRIDGE, MINE, EV, isCur,
     parse, initState, canon, reps, rear, gateOpen, bridgeUp, step, isWin, key, solve, parseMove };
 }));

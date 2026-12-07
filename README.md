@@ -27,7 +27,7 @@ visible front face. Each block is a boat whose bow is its direction; its flag ca
 A group is boats tied with rope; targets are glowing dashed berths. Walls are crates on stone, `G` a wooden
 lock barrier (red lamp shut, green open), `K` a brass anchor plate, `R` a purple turning tile, `S` a
 rope-cutting tile. The town around the basin (canal, quay blocks, bollards, tiled houses with flower boxes,
-lighthouse) is painted on a canvas from the level id; each 50-level chapter is a district with its own
+lighthouse) is painted on a canvas from the level id; each 20-level district is a quarter with its own
 colours. Solving is staged: every lantern flares with a small bell, lamps and windows light up, the
 lighthouse sweeps its beam, the gulls fly off, the water sparkles, then the card shows 1–3 stars.
 The interface is harbour gear: titles are navy harbour boards with brass rivets and a rope edge, round buttons
@@ -54,7 +54,7 @@ props and a landmark that lights up when its last level is solved; a gate opens 
 districts reached so far are shown, the next one lies under fog (name and "a new piece is waiting" when
 it brings one) and the fog lifts with a toast when it opens. Special stops: NEW (a level that introduces a
 piece, with its icon), storm (the three hardest of a district, `hard` in levels.js, chosen by
-tools/generate.js from levels.json difficulty) and the crowned district finale (every 50th level).
+tools/campaign.js) and the crowned district finale (every 20th level).
 Only the districts near the view are drawn.
 Controls: tap a boat to pick its group, then Forward/Back, or swipe on a boat (along its bow = Forward).
 Keyboard: arrows or WASD move, Z/Backspace undo, R restart, H hint, Tab or 1-6 pick a group.
@@ -76,54 +76,42 @@ the map the newly opened stop pops into place. Screens fade in.
 - Sound effects and music are separate switches; vibration can be turned off; language TR/EN.
 - Held sideways a notice asks for upright play; a lifebuoy spins while the game loads.
 - Lost graphics (long in the background) are rebuilt; slow phones draw at a lower resolution.
-- Saves: a save made before the v4 levels drops its results for levels 451-1000 (other puzzles now).
+- Saves: a save from the earlier 1000-level campaign keeps levels 1-30 and continues from 31 at most.
 
 ## Rules (engine.js is the single source of truth)
-Long boats (supported by the engine and the views; so far only in the sample page `deneme.html`): long boats (`"l": 2`, "barges") cover the bow (x, y) and the cell behind it, never
-turn (a whirlpool does nothing to them), move one cell at a time, press a switch with either half, are
-freed by a cutter and carried by a current when the leading end enters it, and are never cut by a bridge
-that lowers over them. Their berth is two cells.
-Since v3 (levels 101+): currents `^ > v <` carry a boat that arrives on them one more square; drawbridges
-`B` are up at the start and flip on every move (down = closed to boats); ferries (blocks with `"f": 1`)
-are not the player's: after every move each steps along its bow, or turns around when its way is shut.
-Introduced at levels 101, 201 and 301 with a tip each.
+Pick a group, press Forward (each block steps along its arrow, the boat's bow) or Back (against it). Blocks
+stopped by a wall, the edge, a closed gate or a block that stays put remain; the rest of the group still
+moves. Moves are simultaneous and order-independent. Gate `G` is open while any block is on switch `K`.
+Arriving on `R` turns a block 90° clockwise for good; arriving on `S` detaches it into its own group. Win:
+every block on its target. Pieces and where the campaign introduces them:
+- gate and switch (21), whirlpool `R` (41)
+- barges (61): `"l": 2`, bow (x, y) and the cell behind; never turn; a berth of two cells
+- cutter `S` (81)
+- currents `^ > v <` (101): carry a boat that arrives on them one more square
+- drawbridges `B` (121): up at the start, flipping on every move
+- ferries (141): `"f": 1`, not the player's; step after every move, turn around when the way is shut
+- mines `*` (201): a boat that touches one is wrecked and the level starts over (the solver never makes
+  such a move)
+- sharks (241): `"sh": 1`, swim like ferries; driving into one, or being where it swims, wrecks the boat
 
-Pick a group, press Forward (each block steps along its arrow, the boat's bow) or Back (against it). Blocks stopped by a
-wall, the edge, a closed gate or a block that stays put remain; the rest of the group still moves. Moves are
-simultaneous and order-independent. Gate `G` is open while any block is on switch `K`. Arriving on `R` turns
-a block 90° clockwise for good; arriving on `S` detaches it into its own group. Win: every block on its target.
+## Campaign
+300 levels in 15 districts of 20. Levels 1-30 are the playtested lessons (`tools/lessons.json`). Levels
+31-300 are found by evolution (`tools/campaign.js`): a board is changed a little at a time and a change is
+kept only if the puzzle does not get easier, which reaches far harder puzzles than random sampling. Each
+level is asked for a solution length and a least number of group changes that grow along the campaign
+(about 10 and 4 at 31, 31 and 15 at 220, 52 and 28 at the finale). Numbers are computer measurements;
+difficulty has to be confirmed by playing. `deneme.html` holds twelve earlier samples.
 
 ## Tools (Node, no packages)
-    node tools/test.js            # engine rule tests
-    node tools/generate.js 1000 --keep 150 --jobs 9 [--reuse]
-                                  # levels.json + levels.js; keeps levels 1-100 as they are, builds the
-                                  # candidate pools of the later chapters in 10 parallel processes
-    node tools/generate.js --game-file   # rewrite the slim levels.js the game loads from levels.json
-    node tools/validate.js        # validation_report.json + report.js; exit 1 on any error
+    node tools/test.js                    # engine rule tests
+    node tools/campaign.js --jobs 9       # harvest every district by evolution and build levels.json + levels.js
+    node tools/campaign.js --build        # rebuild from the last harvest (tools/pools/)
+    node tools/validate.js                # validation_report.json + report.js; exit 1 on any error
 
 The validator replays every stored solution with the real engine, re-proves optimal length by full BFS,
-checks that every special tile matters, and detects duplicates including rotated/mirrored copies.
-Difficulty numbers are a solver-derived proxy with assumed weights; no playtesting has been done.
-
-The "mind" score (tools/analyze.js, 0-100) estimates how much thinking a level asks for: how many
-positions a thoughtful player (best-first search on distance to the targets) has to look at, how far
-every solution must step back from apparent progress, tempting wrong moves, length and forced steps.
-Since v4, levels 451-1000 are chosen on it with floors that rise chapter by chapter (tools/curve.js:
-mindFloor, effortFloor): 451-500 bridge, 501-800 demanding, 801-1000 the hardest.
-
-## Finding hard levels
-`node tools/evolve.js <seed> <minutes> <out.json> [style] [minGroups] [lenCap]` searches by evolution: it
-keeps changing a board and keeps changes that do not make the puzzle easier. It reaches far harder
-puzzles (40-60 moves, 20-30 forced group changes) than random sampling (about 28 and 12). `deneme.html`
-plays twelve such samples (`deneme-levels.js`) with their own save, to judge difficulty by playing.
+checks that every special tile, mine, ferry, shark and long boat matters, and detects duplicates including
+rotated/mirrored copies.
 
 ## Status
-1000 levels. Levels 1-100 are the playtested first phase and are kept unchanged by `--keep 100`; levels
-101-1000 come in 50-level chapters, each with a focus (currents, drawbridges, ferries, locks, tides,
-cutters, long ropes, machinery, everything) and growing boards (up to 8x9), groups (up to 6 boats) and optimal lengths (up to 28).
-v4 (levels 451-1000 rebuilt with `--keep 450 --reuse`): every chapter asks for more thinking than the one
-before (mind 64 at 451 to 90 at 951, the finale 98; the thoughtful player's search grows from ~500 to
-~8000 positions). Levels 1-450 are unchanged. All 1000 levels were played through the game's own code
-(load, pick, move, win card, unlock) without a failure; no human has played 451+ yet.
-Level 1000 is a separate finale. Delay mechanic not implemented. Store packaging (Capacitor for
-iOS/Android, Tauri or Electron for macOS/Windows) is still to do.
+Delay mechanic not implemented. Store packaging (Capacitor for iOS/Android, Tauri or Electron for
+macOS/Windows) is still to do.

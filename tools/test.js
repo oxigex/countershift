@@ -197,4 +197,34 @@ test('long boat: a ferry turns away from either half; win needs the bow on its b
   const G = E.parse({ grid: ['....'], blocks: [{ x: 1, y: 0, d: 'R', g: 0, l: 2, tx: 2, ty: 0 }] });
   assert.strictEqual(E.solve(G, E.initState(G)).path.length, 1);
 });
+test('mine: a move that would run a boat onto it does not happen, even for the rest of the group', () => {
+  const [L, s] = setup(['.*.', '...'], [{ x: 0, y: 0, d: 'R', g: 0 }, { x: 0, y: 1, d: 'R', g: 0 }]);
+  assert.strictEqual(E.step(L, s, 0, 1), null);
+  assert.deepStrictEqual(L.boom, { kind: 'mine', cell: 1, who: 0 });
+  const [L2, s2] = setup(['.#.', '...'], [{ x: 0, y: 0, d: 'R', g: 0 }, { x: 0, y: 1, d: 'R', g: 0 }]);
+  assert.ok(E.step(L2, s2, 0, 1));                              // against a wall the mate still slips on
+  assert.strictEqual(L2.boom, null);
+});
+test('mine: a current that would carry a boat onto it blows up too', () => {
+  const [L, s] = setup(['.>*'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  assert.strictEqual(E.step(L, s, 0, 1), null);
+  assert.strictEqual(L.boom.kind, 'mine');
+});
+test('shark: swims after every move, turns at the edge, presses no switch', () => {
+  const [L, s] = setup(['....', '..K.'], [{ x: 0, y: 0, d: 'R', g: 0 }, { x: 2, y: 1, d: 'R', sh: 1, g: 1 }]);
+  assert.deepStrictEqual(E.reps(L, s), [0]);
+  assert.ok(!E.gateOpen(L, s));
+  const a = E.step(L, s, 0, 1);
+  assert.deepStrictEqual(pos(L, a.s, 1), [3, 1]);
+  const b = E.step(L, a.s, 0, 1);
+  assert.strictEqual(b.s[L.n + 1], 3);
+});
+test('shark: driving into it, or it swimming into a boat, is a bite and the move is not made', () => {
+  const [L, s] = setup(['...'], [{ x: 0, y: 0, d: 'R', g: 0 }, { x: 1, y: 0, d: 'R', sh: 1, g: 1 }]);
+  assert.strictEqual(E.step(L, s, 0, 1), null);
+  assert.strictEqual(L.boom.kind, 'shark');
+  const [L2, s2] = setup(['....', '....'], [{ x: 0, y: 1, d: 'U', g: 0 }, { x: 1, y: 0, d: 'L', sh: 1, g: 1 }]);
+  assert.strictEqual(E.step(L2, s2, 0, 1), null);              // the boat goes up to (0,0), where the shark is heading
+  assert.deepStrictEqual(L2.boom, { kind: 'shark', cell: 0, who: 0 });
+});
 console.log(`${passed} tests passed`);

@@ -331,6 +331,19 @@ function tileProblems(level, len, cap = 80000) {
     const r = solveLen({ ...level, blocks }, cap);
     if (r === len || r === -2) bad.push(`ferry ${i} decorative`);
   });
+  // every mine and every shark has to matter
+  level.grid.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '*') return;
+    const r = solveLen(withGrid(level, (cc, xx, yy) => (xx === x && yy === y ? '.' : cc)), cap);
+    if (r === len || r === -2) bad.push(`mine@${x},${y} decorative`);
+  }));
+  level.blocks.forEach((b, i) => {
+    if (!b.sh) return;
+    const blocks = level.blocks.filter((_, j) => j !== i).map(bb => ({ ...bb }));
+    blocks.forEach(bb => { if (bb.g > i) bb.g--; });
+    const r = solveLen({ ...level, blocks }, cap);
+    if (r === len || r === -2) bad.push(`shark ${i} decorative`);
+  });
   // a long boat must matter as a long boat: with only its bow half the puzzle has to change
   level.blocks.forEach((b, i) => {
     if (b.l !== 2) return;
@@ -346,7 +359,7 @@ function tileProblems(level, len, cap = 80000) {
 function transform(lv, t) {
   let w = lv.grid[0].length, h = lv.grid.length;
   let cells = lv.grid.map(r => r.split(''));
-  const bl = lv.blocks.map(b => ({ x: b.x, y: b.y, d: E.DIRS.indexOf(b.d), tx: b.f ? -9 : b.tx, ty: b.f ? -9 : b.ty, g: b.g, f: b.f ? 1 : 0, l: b.l === 2 ? 'L' : '' }));
+  const bl = lv.blocks.map(b => ({ x: b.x, y: b.y, d: E.DIRS.indexOf(b.d), tx: b.f || b.sh ? -9 : b.tx, ty: b.f || b.sh ? -9 : b.ty, g: b.g, f: b.f ? 1 : b.sh ? 2 : 0, l: b.l === 2 ? 'L' : '' }));
   const ARR = '^>v<';
   if (t >= 4) {
     cells = cells.map(r => r.slice().reverse().map(c => (c === '>' ? '<' : c === '<' ? '>' : c)));
@@ -360,7 +373,7 @@ function transform(lv, t) {
     [w, h] = [h, w];
   }
   const groups = {};
-  bl.forEach(b => { (groups[b.g] = groups[b.g] || []).push(b.f ? `F${b.x},${b.y},${b.d}` : `${b.l}${b.x},${b.y},${b.d}>${b.tx},${b.ty}`); });
+  bl.forEach(b => { (groups[b.g] = groups[b.g] || []).push(b.f ? `F${b.f},${b.x},${b.y},${b.d}` : `${b.l}${b.x},${b.y},${b.d}>${b.tx},${b.ty}`); });
   const gs = Object.values(groups).map(g => g.sort().join(';')).sort();
   return cells.map(r => r.join('')).join('/') + '|' + gs.join('|');
 }

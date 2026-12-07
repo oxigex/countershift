@@ -124,7 +124,8 @@
         if (c === '.' || c === '#') return;
         const t = el('div', 'tile');
         t.style.left = `calc(var(--c) * ${x})`; t.style.top = `calc(var(--c) * ${y})`;
-        if (c === 'R') { t.classList.add('whirl'); t.innerHTML = `<i class="pad">${svg(ICON_ROT, 'ico')}</i>`; }
+        if (c === '*') { t.classList.add('mine'); t.innerHTML = '<i class="ball"></i>'; }
+        else if (c === 'R') { t.classList.add('whirl'); t.innerHTML = `<i class="pad">${svg(ICON_ROT, 'ico')}</i>`; }
         else if (c === 'S') { t.classList.add('cut'); t.innerHTML = `<i class="pad">${svg(ICON_CUT, 'ico')}</i>`; }
         else if (c === 'G') { t.classList.add('gate'); t.innerHTML = '<i class="pit"></i><i class="barrier"></i><i class="sig"></i>'; this.gates.push(t); }
         else if (c === 'K') {
@@ -134,7 +135,7 @@
         this.layers.fittings.appendChild(t);
       }));
       lv.blocks.forEach((b, i) => {
-        if (b.f) { this.berths.push(null); return; }
+        if (b.f || b.sh) { this.berths.push(null); return; }
         const be = el('div', 'berth', `<i class="frame">${Board.symbol(i)}</i>`);
         be.style.cssText = Board.boatStyle(i) + `;left:calc(var(--c) * ${b.tx});top:calc(var(--c) * ${b.ty})`;
         if (b.l === 2) { // two squares, back from the bow's berth
@@ -145,7 +146,7 @@
         this.layers.berths.appendChild(be); this.berths.push(be);
       });
       for (let i = 0; i < n; i++) {
-        const p = el('div', 'boat' + (lv.blocks[i].f ? ' ferry' : ''));
+        const p = el('div', 'boat' + (lv.blocks[i].sh ? ' ferry shark' : lv.blocks[i].f ? ' ferry' : ''));
         p.dataset.i = i;
         p.style.cssText = Board.boatStyle(i) + `;--bob:${(-i * 0.71).toFixed(2)}s`;
         p.innerHTML = `<i class="glow"></i><div class="float">
@@ -580,8 +581,8 @@
       const open = E.gateOpen(L, s);
       for (const g of this.gates) g.classList.toggle('open', open);
       for (const b of this.dbridges) b.classList.toggle('up', E.bridgeUp(L, s));
-      const occ = new Set(Array.from(s.subarray(0, n)));
-      for (let i = 0; i < n; i++) if (L.long[i]) occ.add(E.rear(L, s, i));
+      const occ = new Set();
+      for (let i = 0; i < n; i++) { if (!L.shark[i]) occ.add(s[i]); if (L.long[i]) occ.add(E.rear(L, s, i)); }
       for (const sw of this.switches) sw.classList.toggle('on', occ.has(+sw.dataset.p));
       for (let i = 0; i < n; i++) {
         const seated = s[i] === L.tgt[i];

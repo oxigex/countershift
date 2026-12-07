@@ -23,7 +23,7 @@
   const lang = (localStorage.getItem('cs.lang') || navigator.language || 'en').toLowerCase().startsWith('tr') ? 'tr' : 'en';
   document.documentElement.lang = lang;
 
-  // One neighbourhood of the canal town per 50-level chapter; each has its own light and colours.
+  // One neighbourhood of the canal town per 20-level district; each has its own light and colours.
   const CHAPTERS = [
     ['Değirmen Kanalı', 'Mill Canal'], ['Tuz İskelesi', 'Salt Quay'], ['Balıkçılar', 'Fishers’ Row'], ['Kayıkhane', 'The Boathouse'],
     ['Halatçılar', 'Ropewalk'], ['Fener Burnu', 'Lantern Point'], ['Kireç Rıhtımı', 'Lime Wharf'], ['Söğütlü Ark', 'Willow Cut'],
@@ -31,7 +31,7 @@
     ['Kuru Havuz', 'Dry Dock'], ['Yel Değirmeni', 'Windmill Reach'], ['İncir Bahçesi', 'Fig Garden'], ['Taş Mahzen', 'Stone Cellars'],
     ['Martı Adası', 'Gull Isle'], ['Gümrük', 'Customs House'], ['Dokumacılar', 'Weavers’ Quay'], ['Son Fener', 'Last Light'],
   ];
-  const chapterOf = id => Math.floor((id - 1) / 50);
+  const chapterOf = id => Math.floor((id - 1) / 20);
   const chapName = c => CHAPTERS[c % CHAPTERS.length][lang === 'tr' ? 0 : 1];
 
   const STR = {
@@ -66,6 +66,8 @@
         <li><b>Uzun tekne (mavna)</b> iki kare kaplar ve iki karelik yerine tam oturmalıdır. Her iki ucu da vinçli iskeleye basar. Girdap onu döndüremez. Öne giden ucu akıntıya girerse tamamı sürüklenir, halat kesiciye girerse halatından kurtulur.</li>
         <li><b>Akıntı</b> (akan oklar): kendi hamlesiyle üstüne gelen tekneyi okların yönünde bir kare daha sürükler.</li>
         <li><b>Asma köprü</b> her hamlede bir kalkar, bir iner. Kalkıkken (yeşil fener) altından geçilir, inikken (kırmızı) geçilmez. Bölüm başında kalkıktır.</li>
+        <li><b>Mayın:</b> mayına değen tekne parçalanır ve bölüm baştan başlar.</li>
+        <li><b>Köpek balığı</b> feribot gibi yüzer ama ısırır: ona tekne sürmek ya da yüzeceği karede (kırmızı halka) tekne bırakmak tekneyi parçalar ve bölüm baştan başlar.</li>
         <li><b>Feribot</b> senin değildir: her hamleden sonra burnu yönünde bir kare gider, önü kapanınca geri döner. Noktalar rotasını gösterir. Tekneler onu, o da tekneleri durdurur.</li>
         <li>Teknenin üstünde parmağını burnu yönünde kaydırırsan ileri, tersine kaydırırsan geri gider.</li>
         <li>Süre yok, ceza yok. Geri al ve Baştan sınırsız. Takılırsan İpucu’na bas.</li></ol>`,
@@ -76,6 +78,9 @@
       tip_gate: 'Kanal kapağı yalnızca bir tekne vinçli iskelenin üstündeyken açılır.',
       tip_rot: 'Girdaba giren teknenin burnu saat yönünde döner ve öyle kalır.',
       tip_split: 'İki kazık arasındaki kesiciye giren tekne halatından kurtulur.',
+      tip_mine: 'Dikkat! Mayına değen tekne parçalanır ve bölüm baştan başlar. Geri al kurtarmaz: hamleden önce düşün.',
+      tip_shark: 'Köpek balığı her hamleden sonra bir kare yüzer. Ona tekne sürersen ya da kırmızı halkada bırakırsan tekne parçalanır, bölüm baştan başlar.',
+      boomMine: 'Mayın! Tekne parçalandı — bölüm baştan.', boomShark: 'Köpek balığı tekneyi parçaladı — bölüm baştan.', sharkTap: 'Köpek balığını yönetemezsin; yolundan çekil.',
       tip_long: 'Mavna iki kare kaplar: iki karelik yerine tam oturt. Her iki ucu da vinçli iskeleye basar.',
       tip_current: 'Akıntıya giren tekne okların yönünde bir kare daha sürüklenir.',
       tip_bridge: 'Asma köprü her hamlede bir kalkar, bir iner. Kalkıkken geç.',
@@ -113,6 +118,8 @@
         <li><b>A barge</b> (long boat) covers two squares and must sit exactly in its two-square berth. Either end presses the crane quay. A whirlpool cannot turn it. When its leading end enters a current the whole barge drifts; when it enters a cutter it is freed.</li>
         <li>A <b>current</b> (flowing arrows) carries a boat that arrives on it by its own move one more square the way it flows.</li>
         <li>A <b>drawbridge</b> rises and lowers on every move. Up (green lamp): boats pass under. Down (red): they cannot. It starts up.</li>
+        <li><b>Mines:</b> a boat that touches one is wrecked and the level starts over.</li>
+        <li>A <b>shark</b> swims like a ferry but bites: drive into it, or leave a boat on the square it swims into (red ring), and the boat is wrecked and the level starts over.</li>
         <li>A <b>ferry</b> is not yours: after every move it steps one square along its bow, and turns around when the way is shut. The dots show its route. Boats stop it and it stops boats.</li>
         <li>Swipe on a boat along its bow to move Forward, against it to move Back.</li>
         <li>No timer, no penalty. Undo and Restart are unlimited. Stuck? Press Hint.</li></ol>`,
@@ -123,6 +130,9 @@
       tip_gate: 'The lock gate opens only while a boat sits on the winch pontoon.',
       tip_rot: 'A boat entering the whirlpool turns clockwise and stays turned.',
       tip_split: 'A boat entering the cutter between two stakes is freed from its rope.',
+      tip_mine: 'Careful! A boat that touches a mine is wrecked and the level starts over. Undo cannot save it: think first.',
+      tip_shark: 'The shark swims one square after every move. Drive into it, or leave a boat in its red ring, and the boat is wrecked: the level starts over.',
+      boomMine: 'Mine! The boat is wrecked — starting over.', boomShark: 'The shark wrecked the boat — starting over.', sharkTap: 'You cannot steer the shark; stay out of its way.',
       tip_long: 'A barge covers two squares: fit it into its two-square berth. Either end presses the crane quay.',
       tip_current: 'A boat that enters a current is carried one more square the way it flows.',
       tip_bridge: 'The drawbridge rises and lowers on every move. Pass while it is up.',
@@ -138,11 +148,12 @@
   try { save = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { save = null; }
   save = Object.assign({ unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, sound: true, music: true, haptics: true }, save || {});
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) { /* private mode */ } };
-  // v4 rebuilt levels 451-1000: results kept for those ids belong to other puzzles now, so they go
-  // (the levels stay open; only their stars, hints and statistics are cleared).
-  const LEVELS_V = 4;
+  // v6 is a new campaign of 300 levels; only the first 30 lessons are the same puzzles. Results beyond
+  // them go and play continues from level 31 at the latest.
+  const LEVELS_V = 6;
   if (!TEST && (save.lv || 3) < LEVELS_V) {
-    for (const bag of [save.best, save.hints, save.stats]) for (const id of Object.keys(bag)) if (+id > 450) delete bag[id];
+    for (const bag of [save.best, save.hints, save.stats]) for (const id of Object.keys(bag)) if (+id > 30) delete bag[id];
+    save.unlocked = Math.min(save.unlocked, 31); save.current = Math.min(save.current, save.unlocked); save.seen = 0;
     save.lv = LEVELS_V; persist();
   }
   const stat = id => save.stats[id] || (save.stats[id] = { plays: 0, restarts: 0, undos: 0, hints: 0, solves: 0, firstSolveMs: null });
@@ -226,7 +237,7 @@
   // ---------- the map: a walk winding up through the town, one stop per level ----------
   // Level 1 is at the bottom. The map shows the neighbourhoods reached so far and the next one
   // under fog; the fog lifts when its first level opens. Only bands near the view are drawn.
-  const STEP = 96, PAD_TOP = 250, PAD_BOT = 250, CH_LEN = 50, MA = window.CSMapArt;
+  const STEP = 96, PAD_TOP = 250, PAD_BOT = 250, CH_LEN = 20, MA = window.CSMapArt;
   const NCH = Math.ceil(LEVELS.length / CH_LEN);
   const starsFor = id => { const b = save.best[id], l = LEVELS[id - 1]; return !b ? 0 : b <= l.len ? 3 : b <= Math.ceil(l.len * 1.5) ? 2 : 1; };
   const chapRange = c => [c * CH_LEN + 1, Math.min(LEVELS.length, c * CH_LEN + CH_LEN)];
@@ -267,8 +278,8 @@
     for (let k = 0; k < H / 90; k++) { const x = r() * W, y = top + r() * H; svg += `<path d="M${x.toFixed(0)} ${y.toFixed(0)}q7 -5 14 0t14 0" class="wv"/>`; }
     if (glowy) for (let k = 0; k < H / 60; k++) svg += `<circle cx="${(r() * W).toFixed(0)}" cy="${(top + r() * H).toFixed(0)}" r="${(1 + r() * 1.4).toFixed(1)}" fill="#fff6d0"><animate attributeName="opacity" values=".2;1;.2" dur="${(2 + r() * 3).toFixed(1)}s" repeatCount="indefinite"/></circle>`;
     // the landmark stands where the walk swings furthest to one side, on the shore of the other side
-    let li = first + 20, lx = 0;
-    for (let i = first + 14; i <= Math.min(last - 8, first + 36); i++) { const dx = Math.abs(nodeXY(i, W)[0] - W / 2); if (dx > lx) { lx = dx; li = i; } }
+    let li = first + 10, lx = 0;
+    for (let i = first + 5; i <= last - 5; i++) { const dx = Math.abs(nodeXY(i, W)[0] - W / 2); if (dx > lx) { lx = dx; li = i; } }
     const [px, py] = nodeXY(li, W), ls = Math.min(1.2, Math.max(.9, W / 400)), lmSide = px < W / 2 ? 1 : 0;
     const lmX = lmSide ? W - 74 * ls : 74 * ls, lmY = py + 46;
     // the banks of the canal: their width wanders, and one side swells out to carry the landmark
@@ -418,13 +429,14 @@
   }
 
   // ---------- game ----------
-  let lv, L, s0, s, hist, moves, sel, hint, startedAt, won, busy = false;
+  let lv, L, s0, s, hist, moves, sel, hint, startedAt, won, busy = false, loadNo = 0;
   const onSwipe = (i, sign) => { if (won || busy) return; tapPiece(i); move(sign); };
   const board = new Board($('board'), B3 ? { onTap: tapPiece, onSwipe, canvas: $('game3d') } : { onTap: tapPiece, onSwipe, scene: $('gameScene'), water: $('gameWater') });
 
   function load(id) {
     id = Math.max(1, Math.min(LEVELS.length, id | 0));
     if (!canPlay(id)) id = Math.min(save.unlocked, LEVELS.length);
+    loadNo++;
     lv = LEVELS[id - 1]; L = E.parse(lv); s0 = E.initState(L);
     s = s0; hist = []; moves = 0; sel = -1; hint = null; won = false; busy = false; startedAt = Date.now();
     save.current = id; stat(id).plays++; persist();
@@ -460,7 +472,7 @@
     $('bFwd').classList.toggle('glow', hs > 0);
     $('bBack').classList.toggle('glow', hs < 0);
     $('bFwd').classList.toggle('nudge', lv.id === 1 && moves === 0 && !won);
-    $('gChap').textContent = lv.tier ? `Deneme · ${lv.tier}` : chapName(chapterOf(lv.id)) + (lv.id % 50 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
+    $('gChap').textContent = lv.tier ? `Deneme · ${lv.tier}` : chapName(chapterOf(lv.id)) + (lv.id % 20 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
     $('gLevel').textContent = t('level', lv.id);
     $('gMoves').textContent = moves;
     $('gMovesLbl').textContent = t('movesLbl');
@@ -468,7 +480,7 @@
   }
 
   function tapPiece(i) {
-    if (L && L.ferry[i]) { msg(t('ferryTap')); return; }
+    if (L && L.ferry[i]) { msg(t(L.shark[i] ? 'sharkTap' : 'ferryTap')); return; }
     if (won || busy) return;
     AU.unlock();
     const before = sel >= 0 ? group(sel) : -1;
@@ -485,6 +497,7 @@
     ensureSelection();
     if (sel < 0) { msg(t('pick')); AU.play('stuck'); AU.vibe([10, 40, 10]); return; }
     const rep = group(sel), r = E.step(L, s, rep, sign);
+    if (!r && L.boom) { wreck(L.boom, rep, sign); return; }
     if (!r) { board.bump(rep, sign); AU.play('stuck'); AU.vibe([10, 40, 10]); msg(t('stuck')); return; }
     const prev = s;
     hist.push({ s, moves }); s = r.s; moves++; hint = null; msg('');
@@ -495,7 +508,7 @@
     if (r.ev & E.EV.SPLIT) AU.play('split', 0, 0.2);
     if (r.ev & E.EV.CURRENT) AU.play('current', 0, 0.14);
     if (L.hasBridge) AU.play('bridge', E.bridgeUp(L, r.s) ? 1 : 0, 0.24);
-    if (L.hasFerry) { let turned = false; for (let i = 0; i < L.n; i++) if (L.ferry[i] && prev[L.n + i] !== r.s[L.n + i]) turned = true; AU.play(turned ? 'ferryTurn' : 'ferry', 0, 0.22); }
+    if (L.ferry.some((f, i) => f && !L.shark[i])) { let turned = false; for (let i = 0; i < L.n; i++) if (L.ferry[i] && prev[L.n + i] !== r.s[L.n + i]) turned = true; AU.play(turned ? 'ferryTurn' : 'ferry', 0, 0.22); }
     const g0 = E.gateOpen(L, prev), g1 = E.gateOpen(L, s);
     if (g0 !== g1) AU.play(g1 ? 'gateOpen' : 'gateClose', 0, 0.2);
     const before = seatedSet(prev), after = seatedSet(s);
@@ -504,6 +517,24 @@
     else if (lost) AU.play('unseat', 0, 0.1);
     if (gained) setTimeout(() => AU.vibe(16), 220); else AU.vibe(8); // the landing is felt when the boat lands
     if (E.isWin(L, s)) win(); else hud();
+  }
+
+  // A boat ran onto a mine or into a shark: it is wrecked and the whole level starts over. Nothing to undo.
+  function wreck(info, rep, sign) {
+    const here = ++loadNo;
+    busy = true; moves++; hint = null; hist = [];
+    msg(t(info.kind === 'mine' ? 'boomMine' : 'boomShark'));
+    if (board.boom) board.boom(info); else board.bump(rep, sign);
+    AU.play(info.kind === 'mine' ? 'boom' : 'chomp', 0, 0.18); AU.vibe([40, 60, 120]);
+    stat(lv.id).restarts++; stat(lv.id).wrecks = (stat(lv.id).wrecks || 0) + 1; persist();
+    hud();
+    setTimeout(() => {
+      if (here !== loadNo) return; // the player has left or loaded another level meanwhile
+      s = s0; moves = 0; sel = -1; won = false; busy = false;
+      board.clearCheer(); board.update(s, { kind: 'restart' });
+      if (board.dropIn) board.dropIn();
+      AU.play('restart'); hud();
+    }, 1900);
   }
 
   function undo() {
@@ -616,7 +647,7 @@
     const done = r => { if (ask === hintAsk && L && E.key(s) === k) cb(r); };
     try {
       if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; } // a search for an old position: drop it
-      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=4500');
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=6100');
       hintBusy = true;
       hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
       hintWorker.onerror = () => { hintWorker = null; done(E.solve(L, s, 200000)); };
