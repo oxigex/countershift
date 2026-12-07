@@ -454,10 +454,21 @@
     board.setLevel(lv, L, s);
     fitBoard(); board.dropIn();
     msg('');
-    const tip = $('tip');
-    tip.textContent = lv.tip ? t('tip_' + lv.tip) : '';
-    tip.classList.toggle('show', !!lv.tip);
+    // the card about a new piece: shown the first time, closed with a tap or the first move, and kept
+    // behind the "?" button afterwards
+    $('tipText').textContent = lv.tip ? t('tip_' + lv.tip) : '';
+    showTip(!!lv.tip && !(save.tips && save.tips[lv.tip]));
     hud();
+  }
+
+  function showTip(on) {
+    $('tip').classList.toggle('show', on);
+    $('tipOpen').hidden = on || !(lv && lv.tip);
+  }
+  function closeTip() {
+    if (!$('tip').classList.contains('show')) return;
+    if (lv.tip) { save.tips = save.tips || {}; save.tips[lv.tip] = 1; persist(); }
+    showTip(false);
   }
 
   function fitBoard() {
@@ -506,6 +517,7 @@
     AU.unlock();
     ensureSelection();
     if (sel < 0) { msg(t('pick')); AU.play('stuck'); AU.vibe([10, 40, 10]); return; }
+    closeTip();
     const rep = group(sel), r = E.step(L, s, rep, sign);
     if (!r && L.boom) { wreck(L.boom, rep, sign); return; }
     if (!r) { board.bump(rep, sign); AU.play('stuck'); AU.vibe([10, 40, 10]); msg(t('stuck')); return; }
@@ -691,10 +703,14 @@
     hud();
   }
 
+  // short notes above the buttons: they leave by themselves, or at a tap
+  let msgTimer = 0;
   function msg(text) {
     const m = $('msg');
+    clearTimeout(msgTimer);
     m.textContent = text;
     m.classList.toggle('show', !!text);
+    if (text) msgTimer = setTimeout(() => msg(''), 4200);
   }
 
   // ---------- events ----------
@@ -714,7 +730,7 @@
     else if (act === 'lang') { localStorage.setItem('cs.lang', lang === 'tr' ? 'en' : 'tr'); location.reload(); }
     else if (act === 'reset') showSettings(true);
     else if (act === 'resetGo') {
-      Object.assign(save, { unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, seen: 0 }); persist(); lastMarker = 0;
+      Object.assign(save, { unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, tips: {}, seen: 0 }); persist(); lastMarker = 0;
       closeSheet(); renderMenu(); startDemo();
     }
   });
@@ -727,6 +743,10 @@
   press('mRules', () => { AU.play('tap'); openSheet(`<h2>${t('rules')}</h2>${t('rulesBody')}<div class="sheet-actions"><button class="btn small" data-act="close">${t('close')}</button></div>`); });
   press('mSettings', () => { AU.play('tap'); showSettings(); });
   press('gHome', () => { AU.play('tap'); closeSheet(); showMap(); });
+  press('tipClose', () => { AU.play('tap'); closeTip(); });
+  $('tip').addEventListener('click', closeTip);
+  press('tipOpen', () => { AU.play('page'); showTip(true); });
+  $('msg').addEventListener('click', () => msg(''));
   press('bFwd', () => move(1));
   press('bBack', () => move(-1));
   press('bMag', () => { if (L.hasBuoy) move(0); });

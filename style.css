@@ -144,20 +144,25 @@ body.three .screen::before {
 .round.count span { font-size: 9px; letter-spacing: .04em; color: #f5d68c; }
 .round.count:active { transform: none; }
 .bar { position: relative; }
+.screen > header.bar { z-index: 6; } /* its info card hangs over the board and must take the taps */
 .note {
   position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); width: min(100%, 430px); z-index: 5; pointer-events: none;
   font-size: 15px; line-height: 1.35; text-align: center; color: #fff; margin: 0; padding: 7px 14px; border-radius: 12px;
   background: rgba(20, 45, 72, .8); box-shadow: 0 0 0 2px #d9b77a, 0 6px 14px rgba(0, 0, 0, .25); opacity: 0; transition: opacity .6s .2s;
 }
-.note.show { opacity: 1; }
-.note:empty { visibility: hidden; }
+.note { visibility: hidden; padding-right: 42px; transition: opacity .25s, visibility .25s; }
+.note.show { visibility: visible; opacity: 1; pointer-events: auto; cursor: pointer; }
+#tipClose { position: absolute; right: 7px; top: 7px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  font-size: 15px; line-height: 30px; font-weight: 700; color: var(--navy-lo); background: var(--cream); box-shadow: 0 2px 0 var(--cream-edge); }
+.tip-open { position: absolute; right: 8px; top: calc(100% + 10px); z-index: 5; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  font-size: 20px; font-weight: 700; color: #fff; background: radial-gradient(circle at 40% 30%, #3d79ad, var(--navy) 70%); box-shadow: 0 0 0 2px #d9b77a, 0 4px 8px rgba(0, 0, 0, .35); }
 #stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; }
 #msg {
   position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: max-content; max-width: 100%; pointer-events: none;
   text-align: center; font-size: 14.5px; color: #fff; margin: 0; padding: 5px 12px; border-radius: 10px;
   background: rgba(20, 45, 72, .8); box-shadow: 0 0 0 2px #d9b77a; opacity: 0; transition: opacity .25s;
 }
-#msg.show { opacity: 1; }
+#msg.show { opacity: 1; pointer-events: auto; cursor: pointer; }
 #msg:empty { display: none; }
 
 /* the control panel is a little pier: planks, nails, a rope rail between two iron bollards */

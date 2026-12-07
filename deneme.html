@@ -11,7 +11,7 @@
 <title>COUNTERSHIFT · deneme</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=7000">
+<link rel="stylesheet" href="style.css?v=7101">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="buoy"></div><b>COUNTERSHIFT</b></div>
@@ -59,7 +59,8 @@
       <button id="gHome" class="round" aria-label="menu"><svg viewBox="0 0 100 100"><path d="M60 24L34 50l26 26" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="sign"><i class="hang l"></i><i class="hang r"></i><b id="gLevel"></b><span id="gChap"></span></div>
       <div class="round count"><b id="gMoves">0</b><span id="gMovesLbl"></span></div>
-      <p id="tip" class="note"></p>
+      <div id="tip" class="note" role="note"><span id="tipText"></span><button id="tipClose" aria-label="kapat">✕</button></div>
+      <button id="tipOpen" class="tip-open" aria-label="bilgi" hidden>?</button>
     </header>
     <div id="stage"><div id="board"></div></div>
     <div class="dock">
@@ -86,6 +87,6 @@
 <script src="board.js?v=7000"></script>
 <script src="mapart.js?v=7000"></script>
 <script type="module" src="scene3d.js?v=7001"></script>
-<script defer src="game.js?v=7000"></script>
+<script defer src="game.js?v=7100"></script>
 </body>
 </html>
