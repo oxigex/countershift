@@ -26,7 +26,9 @@
     if (keeper.paused && !document.hidden) keeper.play().catch(() => { /* needs a tap */ });
   }
 
+  let away = false; // the page is in the background: nothing may sound, nothing may wake the audio
   function init() {
+    if (away || document.hidden) return null;
     if (!A.sound && !A.music) return null; // effects and music are switched on and off separately
     mediaSession();
     if (!ctx) {
@@ -471,8 +473,16 @@
       document.head.appendChild(lab); lab.click(); lab.remove();
     } catch (e) { /* no haptics here */ }
   };
-  // no music from a pocket: stop in the background, start again when the game is back
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { musicStop(); if (keeper) keeper.pause(); } else if (ctx && (A.sound || A.music)) { init(); musicStart(); } });
+  // Nothing sounds from a pocket. In the background the whole audio engine is suspended (stopping the
+  // music alone is not enough: the water keeps lapping, and on iPhone the 'playback' session lets it be
+  // heard behind other apps). Back in front it wakes again.
+  function rest() { away = true; musicStop(); if (keeper) keeper.pause(); if (ctx && ctx.state === 'running') ctx.suspend().catch(() => { /* already stopped */ }); }
+  function wake() { if (document.hidden) return; away = false; if (ctx && (A.sound || A.music)) { init(); musicStart(); } }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); else wake(); });
+  window.addEventListener('pagehide', rest);
+  window.addEventListener('pageshow', wake);
+  document.addEventListener('freeze', rest);
+  A.state = () => (ctx ? ctx.state : 'none');
 
   window.CSAudio = A;
 })();
