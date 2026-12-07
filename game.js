@@ -1,6 +1,7 @@
 /* COUNTERSHIFT — screens and game flow. Rules: engine.js · view: board.js · sound: audio.js */
-(function () {
+window.CSPlatform.ready.then(function () {
   'use strict';
+  const PF = window.CSPlatform, I18N = window.CSI18N;
   const E = window.CS, LEVELS = window.LEVELS || [], AU = window.CSAudio;
   // the 3D harbour when the browser can draw it (scene3d.js), the painted 2D one otherwise (board.js)
   const B3 = window.CSBoard3D && window.CSBoard3D.supported() ? window.CSBoard3D : null;
@@ -10,148 +11,38 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   const qs = new URLSearchParams(location.search);
-  if (qs.has('dev')) localStorage.setItem('cs.dev', qs.get('dev') === '1' ? '1' : '0');
-  if (qs.has('lang')) localStorage.setItem('cs.lang', qs.get('lang'));
-  const DEV = localStorage.getItem('cs.dev') === '1';
-  // Opening the game with ?hepsi unlocks every level for looking around (remembered on this device);
-  // ?hepsi=0 locks them again. Real progress is not moved by playing ahead.
-  const query = new URLSearchParams(location.search);
-  if (query.has('hepsi')) localStorage.setItem('cs.all', query.get('hepsi') === '0' ? '0' : '1');
+  if (!PF.portal) { // test switches, never in the portal build
+    if (qs.has('dev')) localStorage.setItem('cs.dev', qs.get('dev') === '1' ? '1' : '0');
+    // ?hepsi unlocks every level for looking around (remembered on this device); ?hepsi=0 locks them again
+    if (qs.has('hepsi')) localStorage.setItem('cs.all', qs.get('hepsi') === '0' ? '0' : '1');
+  }
+  const DEV = !PF.portal && localStorage.getItem('cs.dev') === '1';
   // deneme.html: a handful of sample levels, all open, with its own save, to judge difficulty by playing
   const TEST = !!window.CS_TEST;
-  const ALL = TEST || DEV || localStorage.getItem('cs.all') === '1';
-  const lang = (localStorage.getItem('cs.lang') || navigator.language || 'en').toLowerCase().startsWith('tr') ? 'tr' : 'en';
+  const ALL = TEST || DEV || (!PF.portal && localStorage.getItem('cs.all') === '1');
+
+  // ---------- language: English unless the player picked another, or CrazyGames reports theirs ----------
+  const codeOf = tag => { const c = String(tag || '').toLowerCase().split(/[-_]/)[0]; const k = c === 'tl' ? 'fil' : c === 'in' ? 'id' : c; return I18N.s[k] ? k : null; };
+  const lang = codeOf(qs.get('lang')) || codeOf(PF.get('cs.lang')) || codeOf(PF.locale) || 'en';
   document.documentElement.lang = lang;
+  document.documentElement.dir = I18N.rtl.includes(lang) ? 'rtl' : 'ltr';
+  const index = new Map(I18N.keys.map((k, i) => [k, i]));
+  const t = (k, ...a) => { const i = index.get(k); const v = i == null ? k : (I18N.s[lang][i] || I18N.s.en[i]); return v.replace(/\{(\d)\}/g, (_, n) => a[n]); };
+
+  // a sentence about n things: some languages word it differently for exactly one
+  const tn = (k, one, n) => (n === 1 ? t(one) : t(k, n));
 
   // One neighbourhood of the canal town per 20-level district; each has its own light and colours.
-  const CHAPTERS = [
-    ['Değirmen Kanalı', 'Mill Canal'], ['Tuz İskelesi', 'Salt Quay'], ['Balıkçılar', 'Fishers’ Row'], ['Kayıkhane', 'The Boathouse'],
-    ['Halatçılar', 'Ropewalk'], ['Fener Burnu', 'Lantern Point'], ['Kireç Rıhtımı', 'Lime Wharf'], ['Söğütlü Ark', 'Willow Cut'],
-    ['Bakır Köprü', 'Copper Bridge'], ['Mavi Havuz', 'Blue Basin'], ['Sis Limanı', 'Fog Harbour'], ['Çan Kulesi', 'Bell Tower'],
-    ['Kuru Havuz', 'Dry Dock'], ['Yel Değirmeni', 'Windmill Reach'], ['İncir Bahçesi', 'Fig Garden'], ['Taş Mahzen', 'Stone Cellars'],
-    ['Martı Adası', 'Gull Isle'], ['Gümrük', 'Customs House'], ['Dokumacılar', 'Weavers’ Quay'], ['Son Fener', 'Last Light'],
-  ];
   const chapterOf = id => Math.floor((id - 1) / 20);
-  const chapName = c => CHAPTERS[c % CHAPTERS.length][lang === 'tr' ? 0 : 1];
-
-  const STR = {
-    tr: {
-      tagline: 'kanal kasabasında bir bulmaca', play: 'Başla', cont: 'Devam et · {0}', levels: 'Harita', rules: 'Nasıl oynanır',
-      settings: 'Ayarlar', foot: '{0} / {1} bölüm çözüldü', level: 'Bölüm {0}', movesLbl: 'hamle',
-      fwd: 'İleri', back: 'Geri', undo: 'Geri al', restart: 'Baştan', hint: 'İpucu', skip: 'Atla',
-      next: 'Sonraki bölüm', retry: 'Yeniden oyna', menu: 'Menü', close: 'Kapat', solved: 'Işıklar yandı',
-      solvedIn: '{0} hamlede çözdün.', shortest: 'En kısa çözüm {0} hamle.', perfect: 'KUSURSUZ',
-      last: 'Şimdilik son bölüm bu. Yenileri yolda.', debug: 'Zorluk grafiği',
-      pick: 'Önce oynatmak istediğin tekneye dokun.', stuck: 'Bu yönde hiçbir tekne kıpırdamıyor.',
-      hintNone: 'Bu durumdan çözüm yok. Geri al ya da baştan başla.',
-      hintCap: 'Bu durumdan çözüm hesaplanamadı. Geri almayı dene.',
-      hint1: 'En az {0} hamle kaldı. Işıldayan tekne sıradaki hamlede.', thinking: 'Liman ustası düşünüyor…', rotate: 'Telefonu dik tut',
-      hint2: 'Sıradaki hamlenin yönü: {0}.', hint3: 'Sıradaki hamle: bu grup, {0}.',
-      dFwd: 'ileri', dBack: 'geri', dMag: 'mıknatıs', magnet: 'Mıknatıs', chapter: '{0}. Mahalle{1}',
-      praise1: ['Başardın!', 'Limana vardın!'], praise2: ['Harika!', 'Çok iyi seyir!', 'Güzel rota!'], praise3: ['Usta kaptan!', 'Muhteşem rota!', 'Tam isabet!'],
-      newRecord: 'Yeni rekor!', unlocked: '{0}. bölüm açıldı', newDistrict: 'Yeni mahalle açıldı: {0}',
-      newTag: 'YENİ', fogHint: '{0}. bölümü geç, sis dağılsın', fogNew: 'Yeni bir parça seni bekliyor',
-      fogMore: 'Sisin ardında {0} mahalle daha', newChap: 'Yeni mahalle: {0}', storm: 'Fırtına', boss: 'Mahalle finali',
-      sound: 'Ses efektleri', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', on: 'Açık', off: 'Kapalı',
-      reset: 'İlerlemeyi sıfırla', resetSure: 'Emin misin? Tekrar dokun', resetDone: 'İlerleme sıfırlandı.',
-      hapticNote: 'Titreşim Android’de ve iOS 18+ Safari’de çalışır.',
-      rulesBody: `<ol class="rules">
-        <li><b>Hedef:</b> her tekneyi kendi renkli şamandırasına bağla. Hepsi aynı anda yerinde olunca kasabanın ışıkları yanar.</li>
-        <li><b>İleri</b> seçili gruptaki her tekneyi burnunun gösterdiği yöne bir kare götürür. <b>Geri</b> tornistan çeker: kıç tarafına bir kare.</li>
-        <li>Halatla birbirine bağlı tekneler bir gruptur ve birlikte hareket eder. Oynatacağın grubu bir teknesine dokunarak seç.</li>
-        <li>Rıhtıma, kenara ya da kıpırdamayan bir tekneye takılan tekne durur; halat gevşer, grubun geri kalanı yine ilerler. Bulmacanın sırrı çoğu zaman buradadır.</li>
-        <li><b>Kanal kapağı</b> yalnızca bir tekne <b>vinçli iskelenin</b> üstündeyken açıktır. Fenerler kırmızıysa kapalı, yeşilse açık.</li>
-        <li><b>Girdaba</b> giren teknenin burnu saat yönünde döner ve öyle kalır.</li>
-        <li>İki kazık arasındaki <b>halat kesiciye</b> giren tekne grubundan ayrılır, artık tek başına gider.</li>
-        <li><b>Uzun tekne (mavna)</b> iki kare kaplar ve iki karelik yerine tam oturmalıdır. Her iki ucu da vinçli iskeleye basar. Girdap onu döndüremez. Öne giden ucu akıntıya girerse tamamı sürüklenir, halat kesiciye girerse halatından kurtulur.</li>
-        <li><b>Akıntı</b> (akan oklar): kendi hamlesiyle üstüne gelen tekneyi okların yönünde bir kare daha sürükler.</li>
-        <li><b>Asma köprü</b> her hamlede bir kalkar, bir iner. Kalkıkken (yeşil fener) altından geçilir, inikken (kırmızı) geçilmez. Bölüm başında kalkıktır.</li>
-        <li><b>Mıknatıs duba:</b> Mıknatıs düğmesiyle, seçili gruptaki her tekne aynı satır ya da sütunda gördüğü en yakın dubaya doğru bir kare kayar. Duvar ve kapalı kapak çekimi keser; eşit uzaklıkta iki duba birbirini götürür.</li>
-        <li><b>Mayın:</b> mayına değen tekne parçalanır ve bölüm baştan başlar.</li>
-        <li><b>Köpek balığı</b> feribot gibi yüzer ama ısırır: ona tekne sürmek ya da yüzeceği karede (kırmızı halka) tekne bırakmak tekneyi parçalar ve bölüm baştan başlar.</li>
-        <li><b>Feribot</b> senin değildir: her hamleden sonra burnu yönünde bir kare gider, önü kapanınca geri döner. Noktalar rotasını gösterir. Tekneler onu, o da tekneleri durdurur.</li>
-        <li>Teknenin üstünde parmağını burnu yönünde kaydırırsan ileri, tersine kaydırırsan geri gider.</li>
-        <li>Süre yok, ceza yok. Geri al ve Baştan sınırsız. Takılırsan İpucu’na bas.</li></ol>`,
-      tip_l1: 'İleri’ye bas: tekne burnunun gösterdiği yöne gider. Onu kendi renkli şamandırasına götür.',
-      tip_l2: 'Halatla bağlı tekneler birlikte, her biri kendi burnu yönünde gider. Geri, tornistan çeker.',
-      tip_slip: 'Takılan tekne durur; halat gevşer, ötekiler yine ilerler.',
-      tip_groups: 'Birden çok grup var. Oynatacağın grubu bir teknesine dokunarak seç.',
-      tip_gate: 'Kanal kapağı yalnızca bir tekne vinçli iskelenin üstündeyken açılır.',
-      tip_rot: 'Girdaba giren teknenin burnu saat yönünde döner ve öyle kalır.',
-      tip_split: 'İki kazık arasındaki kesiciye giren tekne halatından kurtulur.',
-      tip_buoy: 'Mıknatıs duba: Mıknatıs’a basınca, dubayla aynı satır ya da sütundaki seçili tekneler burnu nereye bakarsa baksın ona doğru bir kare kayar.',
-      tip_mine: 'Dikkat! Mayına değen tekne parçalanır ve bölüm baştan başlar. Geri al kurtarmaz: hamleden önce düşün.',
-      tip_shark: 'Köpek balığı her hamleden sonra bir kare yüzer. Ona tekne sürersen ya da kırmızı halkada bırakırsan tekne parçalanır, bölüm baştan başlar.',
-      boomMine: 'Mayın! Tekne parçalandı — bölüm baştan.', boomShark: 'Köpek balığı tekneyi parçaladı — bölüm baştan.', sharkTap: 'Köpek balığını yönetemezsin; yolundan çekil.',
-      tip_long: 'Mavna iki kare kaplar: iki karelik yerine tam oturt. Her iki ucu da vinçli iskeleye basar.',
-      tip_current: 'Akıntıya giren tekne okların yönünde bir kare daha sürüklenir.',
-      tip_bridge: 'Asma köprü her hamlede bir kalkar, bir iner. Kalkıkken geç.',
-      tip_ferry: 'Feribot her hamleden sonra bir kare gider; önü kapanınca geri döner. Onu sen yönetemezsin.',
-      ferryTap: 'Feribot kendi rotasında gider; onu yönetemezsin.',
-    },
-    en: {
-      tagline: 'a puzzle in a canal town', play: 'Play', cont: 'Continue · {0}', levels: 'Map', rules: 'How to play',
-      settings: 'Settings', foot: '{0} / {1} levels solved', level: 'Level {0}', movesLbl: 'moves',
-      fwd: 'Forward', back: 'Back', undo: 'Undo', restart: 'Restart', hint: 'Hint', skip: 'Skip',
-      next: 'Next level', retry: 'Play again', menu: 'Menu', close: 'Close', solved: 'Lights on',
-      solvedIn: 'Solved in {0} moves.', shortest: 'Shortest solution: {0} moves.', perfect: 'FLAWLESS',
-      last: 'That is the last level for now. More are coming.', debug: 'Difficulty graph',
-      pick: 'Tap the boat you want to move first.', stuck: 'No boat can move that way.',
-      hintNone: 'No solution from here. Undo or restart.',
-      hintCap: 'Could not compute a solution from here. Try undoing.',
-      hint1: 'At least {0} moves left. The glowing boat is in the next move.', thinking: 'The harbour master is thinking…', rotate: 'Turn your phone upright',
-      hint2: 'Direction of the next move: {0}.', hint3: 'Next move: this group, {0}.',
-      dFwd: 'forward', dBack: 'back', dMag: 'magnet', magnet: 'Magnet', chapter: 'District {0}{1}',
-      praise1: ['You did it!', 'Safe in harbour!'], praise2: ['Great!', 'Well sailed!', 'Nice course!'], praise3: ['Master captain!', 'Perfect course!', 'Bullseye!'],
-      newRecord: 'New record!', unlocked: 'Level {0} unlocked', newDistrict: 'New district open: {0}',
-      newTag: 'NEW', fogHint: 'Clear level {0} to lift the fog', fogNew: 'A new piece is waiting',
-      fogMore: '{0} more districts beyond the fog', newChap: 'New district: {0}', storm: 'Storm', boss: 'District finale',
-      sound: 'Sound effects', music: 'Music', haptics: 'Vibration', language: 'Language', on: 'On', off: 'Off',
-      reset: 'Reset progress', resetSure: 'Sure? Tap again', resetDone: 'Progress reset.',
-      hapticNote: 'Vibration works on Android and on iOS 18+ Safari.',
-      rulesBody: `<ol class="rules">
-        <li><b>Goal:</b> moor every boat at the buoy of its own colour. When all are moored at once, the town lights up.</li>
-        <li><b>Forward</b> takes each boat of the selected group one square the way its bow points. <b>Back</b> rows it astern, one square.</li>
-        <li>Boats tied with rope form a group and move together. Tap a boat to choose its group.</li>
-        <li>A boat stopped by the quay, the edge or a boat that stays put does not move; the rope slackens and the rest of the group still goes. That is usually the secret.</li>
-        <li>A <b>lock gate</b> is open only while a boat sits on the <b>winch pontoon</b>. Red lamps: shut. Green: open.</li>
-        <li>A boat entering a <b>whirlpool</b> turns clockwise and stays turned.</li>
-        <li>A boat entering the <b>rope cutter</b> between two stakes leaves its group and moves on its own.</li>
-        <li><b>A barge</b> (long boat) covers two squares and must sit exactly in its two-square berth. Either end presses the crane quay. A whirlpool cannot turn it. When its leading end enters a current the whole barge drifts; when it enters a cutter it is freed.</li>
-        <li>A <b>current</b> (flowing arrows) carries a boat that arrives on it by its own move one more square the way it flows.</li>
-        <li>A <b>drawbridge</b> rises and lowers on every move. Up (green lamp): boats pass under. Down (red): they cannot. It starts up.</li>
-        <li><b>Magnet buoy:</b> the Magnet button slides every boat of the chosen group one square towards the nearest buoy in its row or column. Walls and closed gates cut the pull; two buoys equally near cancel out.</li>
-        <li><b>Mines:</b> a boat that touches one is wrecked and the level starts over.</li>
-        <li>A <b>shark</b> swims like a ferry but bites: drive into it, or leave a boat on the square it swims into (red ring), and the boat is wrecked and the level starts over.</li>
-        <li>A <b>ferry</b> is not yours: after every move it steps one square along its bow, and turns around when the way is shut. The dots show its route. Boats stop it and it stops boats.</li>
-        <li>Swipe on a boat along its bow to move Forward, against it to move Back.</li>
-        <li>No timer, no penalty. Undo and Restart are unlimited. Stuck? Press Hint.</li></ol>`,
-      tip_l1: 'Press Forward: the boat goes the way its bow points. Take it to the buoy of its colour.',
-      tip_l2: 'Boats tied with rope move together, each the way its own bow points. Back rows astern.',
-      tip_slip: 'A stopped boat stays put; the rope slackens and the others still move.',
-      tip_groups: 'There is more than one group. Tap a boat to choose which group moves.',
-      tip_gate: 'The lock gate opens only while a boat sits on the winch pontoon.',
-      tip_rot: 'A boat entering the whirlpool turns clockwise and stays turned.',
-      tip_split: 'A boat entering the cutter between two stakes is freed from its rope.',
-      tip_buoy: 'Magnet buoy: press Magnet and every chosen boat in line with it slides one square towards it, whatever way its bow points.',
-      tip_mine: 'Careful! A boat that touches a mine is wrecked and the level starts over. Undo cannot save it: think first.',
-      tip_shark: 'The shark swims one square after every move. Drive into it, or leave a boat in its red ring, and the boat is wrecked: the level starts over.',
-      boomMine: 'Mine! The boat is wrecked — starting over.', boomShark: 'The shark wrecked the boat — starting over.', sharkTap: 'You cannot steer the shark; stay out of its way.',
-      tip_long: 'A barge covers two squares: fit it into its two-square berth. Either end presses the crane quay.',
-      tip_current: 'A boat that enters a current is carried one more square the way it flows.',
-      tip_bridge: 'The drawbridge rises and lowers on every move. Pass while it is up.',
-      tip_ferry: 'The ferry steps one square after every move and turns around when blocked. You cannot steer it.',
-      ferryTap: 'The ferry keeps to its route; you cannot steer it.',
-    },
-  };
-  const t = (k, ...a) => (STR[lang][k] || STR.en[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+  const districts = t('chapters').split('|');
+  const chapName = c => districts[c % districts.length];
 
   // ---------- save ----------
   const SAVE = TEST ? 'countershift.deneme.v1' : 'countershift.save.v1';
   let save = null;
-  try { save = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { save = null; }
+  try { save = JSON.parse(PF.get(SAVE)); } catch (e) { save = null; }
   save = Object.assign({ unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, sound: true, music: true, haptics: true }, save || {});
-  const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) { /* private mode */ } };
+  const persist = () => PF.set(SAVE, JSON.stringify(save));
   // v6 is a new campaign of 300 levels; only the first 30 lessons are the same puzzles. Results beyond
   // them go and play continues from level 31 at the latest.
   if (!TEST && save.lv === 6) { // v7 swapped districts 9, 10 and 15 for magnet water: their results go
@@ -168,12 +59,15 @@
   const canPlay = id => ALL || id <= save.unlocked;
   const resume = () => Math.min(save.current, ALL ? LEVELS.length : save.unlocked); // where "continue" goes
   AU.sound = save.sound; AU.music = save.music; AU.haptics = save.haptics;
+  PF.onMute = m => AU.hush('platform', m);
+  if (PF.muted) AU.hush('platform', true);
 
   // ---------- screens ----------
   function show(id) {
     for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
     window.scrollTo(0, 0);
     if (id === 'menu') startDemo(); else stopDemo();
+    if (id !== 'game') PF.gameplay(false);
     guard();
   }
   // The phone's back button (and the browser's) steps back inside the game: card → level → map → menu.
@@ -195,9 +89,13 @@
     $('sheet').hidden = false;
     requestAnimationFrame(() => $('sheet').classList.add('in'));
     AU.play('page');
+    if (!$('game').hidden) PF.gameplay(false);
     guard();
   }
-  function closeSheet() { $('sheet').hidden = true; $('sheet').classList.remove('in'); }
+  function closeSheet() {
+    $('sheet').hidden = true; $('sheet').classList.remove('in');
+    if (!$('game').hidden && lv && !won) PF.gameplay(true);
+  }
 
   // ---------- menu ----------
   let demo = null, demoTimer = 0, demoRun = 0;
@@ -335,12 +233,12 @@
       // the next neighbourhood: its name and what is waiting, the rest hidden in cloud
       const hasNew = LEVELS.slice(first - 1, last).some(l => MA.icon(l.tip || ''));
       html += `<div class="fogcover">${Array.from({ length: Math.ceil(H / 70) }, () => `<i class="puff" style="left:${(r() * 100 - 20).toFixed(0)}%;top:${(r() * (H - 60) + 40).toFixed(0)}px;width:${(160 + r() * 200).toFixed(0)}px;height:${(110 + r() * 110).toFixed(0)}px;--dx:${((r() - .5) * 300).toFixed(0)}px;animation-delay:${(-r() * 9).toFixed(1)}s"></i>`).join('')}</div>`;
-      html += `<div class="sign fog-sign" style="top:${(sy - top - 300).toFixed(0)}px"><i class="lock">${SVG_LOCK}</i><b>${t('chapter', c + 1, '')}</b><span>${chapName(c)}</span><em>${t('fogHint', first - 1)}</em>${hasNew ? `<em class="new">${t('fogNew')}</em>` : ''}</div>`;
-      if (c < NCH - 1) html += `<div class="fog-more" style="top:${(PAD_TOP * .5).toFixed(0)}px">${t('fogMore', NCH - c - 1)}</div>`;
+      html += `<div class="sign fog-sign" style="top:${(sy - top - 300).toFixed(0)}px"><i class="lock">${SVG_LOCK}</i><b>${t('chapter', c + 1)}</b><span>${chapName(c)}</span><em>${t('fogHint', first - 1)}</em>${hasNew ? `<em class="new">${t('fogNew')}</em>` : ''}</div>`;
+      if (c < NCH - 1) html += `<div class="fog-more" style="top:${(PAD_TOP * .5).toFixed(0)}px">${tn('fogMore', 'fogMoreOne', NCH - c - 1)}</div>`;
       return html + '</div>';
     }
     const done = chapStars(c), all = (last - first + 1) * 3;
-    html += `<div class="sign chap-sign${done === all ? ' full' : ''}" style="left:${signX}px;top:${sy - top + 8}px"><b>${t('chapter', c + 1, '')}</b><span>${chapName(c)}</span><em>★ ${done} / ${all}</em></div>`;
+    html += `<div class="sign chap-sign${done === all ? ' full' : ''}" style="left:${signX}px;top:${sy - top + 8}px"><b>${t('chapter', c + 1)}</b><span>${chapName(c)}</span><em>★ ${done} / ${all}</em></div>`;
     for (let i = first; i <= last; i++) {
       const [x, y] = nodeXY(i, W), ok = canPlay(i), st = starsFor(i), l = LEVELS[i - 1];
       const boss = i % CH_LEN === 0, ic = MA.icon(l.tip || '');
@@ -411,7 +309,7 @@
     }, 450);
     if (revealChap >= 0) {
       const rcName = chapName(revealChap);
-      setTimeout(() => { mapToast(t('newChap', rcName)); AU.play('win'); }, 700);
+      setTimeout(() => { mapToast(t('newDistrict', rcName)); AU.play('win'); }, 700);
       setTimeout(() => { revealChap = -1; }, 3400);
     }
     lastMarker = cur;
@@ -429,11 +327,14 @@
     const tog = (k, v) => `<button class="toggle ${v ? 'on' : ''}" data-act="${k}"><span>${t(k)}</span><em>${t(v ? 'on' : 'off')}</em></button>`;
     openSheet(`<h2>${t('settings')}</h2>
       ${tog('sound', save.sound)}${tog('music', save.music)}${tog('haptics', save.haptics)}
-      <button class="toggle" data-act="lang"><span>${t('language')}</span><em>${lang === 'tr' ? 'Türkçe' : 'English'}</em></button>
-      <p class="fine">${t('hapticNote')}</p>
+      <button class="toggle" data-act="langs"><span>${t('language')}</span><em>${I18N.names.find(n => n[0] === lang)[1]}</em></button>
       <div class="sheet-actions"><button class="btn small ghost" data-act="${resetArmed ? 'resetGo' : 'reset'}">${t(resetArmed ? 'resetSure' : 'reset')}</button>
       <button class="btn small" data-act="close">${t('close')}</button></div>
-      ${DEV ? `<p class="fine"><a href="debug.html">${t('debug')}</a></p>` : ''}`);
+      ${DEV ? '<p class="fine"><a href="debug.html">Debug</a></p>' : ''}`);
+  }
+  function showLanguages() {
+    openSheet(`<h2>${t('language')}</h2><div class="langs">${I18N.names.map(([c, name]) => `<button class="lang ${c === lang ? 'on' : ''}" data-act="pick" data-lang="${c}" lang="${c}">${name}</button>`).join('')}</div>
+      <div class="sheet-actions"><button class="btn small" data-act="close">${t('close')}</button></div>`, 'full');
   }
 
   // ---------- game ----------
@@ -450,9 +351,10 @@
     s = s0; hist = []; moves = 0; sel = -1; hint = null; won = false; busy = false; startedAt = Date.now();
     save.current = id; stat(id).plays++; persist();
     closeSheet(); show('game');
+    PF.gameplay(true);
     board.setPalette(chapterOf(id));
     board.setLevel(lv, L, s);
-    fitBoard(); board.dropIn();
+    fitLabels(); fitBoard(); board.dropIn();
     msg('');
     // the card about a new piece: shown the first time, closed with a tap or the first move, and kept
     // behind the "?" button afterwards
@@ -469,6 +371,15 @@
     if (!$('tip').classList.contains('show')) return;
     if (lv.tip) { save.tips = save.tips || {}; save.tips[lv.tip] = 1; persist(); }
     showTip(false);
+  }
+
+  // words are longer in some languages: shrink a button's text until it fits
+  function fitLabels() {
+    for (const id of ['bBack', 'bFwd', 'bMag']) {
+      const el = $(id); el.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.clientWidth && el.scrollWidth > el.clientWidth + 1 && size > 10) el.style.fontSize = --size + 'px';
+    }
   }
 
   function fitBoard() {
@@ -496,7 +407,7 @@
     $('gChap').textContent = lv.tier ? `Deneme · ${lv.tier}` : chapName(chapterOf(lv.id)) + (lv.id % 20 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
     $('gLevel').textContent = t('level', lv.id);
     $('gMoves').textContent = moves;
-    $('gMovesLbl').textContent = t('movesLbl');
+    $('gMovesLbl').textContent = t(moves === 1 ? 'movesLblOne' : 'movesLbl');
     $('bUndo').disabled = !hist.length || busy;
   }
 
@@ -583,7 +494,7 @@
   // comes up: praise, the stars landing one by one with chimes, a new record, the district filling up,
   // the next level unlocking, and confetti for the best results.
   async function win() {
-    won = true; busy = true;
+    won = true; busy = true; PF.gameplay(false);
     const id = lv.id, st = stat(id);
     if (!st.solves) st.firstSolveMs = Date.now() - startedAt;
     st.solves++;
@@ -596,6 +507,8 @@
     if (id < LEVELS.length) save.current = id + 1;
     persist();
     hud();
+    PF.completed(100 * Object.keys(save.best).length / LEVELS.length);
+    if (id % CH_LEN === 0) PF.happy();
     const finale = id % CH_LEN === 0, record = prevBest && moves < prevBest;
     const newOpen = save.unlocked > prevUnlocked;
     if (!(DEV && window.__fast)) { // automated play-throughs skip the show
@@ -607,14 +520,13 @@
     }
     busy = false; hud();
     const chapAfter = chapStars(c), all = (chapRange(c)[1] - chapRange(c)[0] + 1) * 3;
-    const praise = STR[lang]['praise' + stars] || STR.en['praise' + stars];
-    const word = praise[Math.floor(Math.random() * praise.length)];
+    const word = t('praise' + stars);
     const SVG_KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.5" fill="none" stroke="#a5720f" stroke-width="2.6"/><path d="M12.5 12H21M18 12v3.5M21 12v2.5" stroke="#a5720f" stroke-width="2.6" stroke-linecap="round"/></svg>';
     openSheet(`
       ${perfect ? `<div class="seal"><span>${t('perfect')}</span></div>` : ''}
       <h2 class="praise">${word}</h2>
       <div class="stars lg">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div>
-      <p class="result">${t('solvedIn', moves)}${perfect ? '' : '<br>' + t('shortest', lv.len)}</p>
+      <p class="result">${tn('solvedIn', 'solvedInOne', moves)}${perfect ? '' : '<br>' + tn('shortest', 'shortestOne', lv.len)}</p>
       ${record ? `<div class="record">${t('newRecord')}</div>` : ''}
       <div class="cprog"><span>${chapName(c)}</span><b class="bar"><i style="--a:${(100 * chapBefore / all).toFixed(1)}%;--b:${(100 * chapAfter / all).toFixed(1)}%"></i></b><em>★ ${chapAfter} / ${all}</em></div>
       ${newOpen ? `<div class="unlock${finale ? ' big' : ''}">${SVG_KEY}<span>${finale ? t('newDistrict', chapName(c + 1)) : t('unlocked', id + 1)}</span></div>` : ''}
@@ -669,7 +581,7 @@
     const done = r => { if (ask === hintAsk && L && E.key(s) === k) cb(r); };
     try {
       if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; } // a search for an old position: drop it
-      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=7000');
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=8000');
       hintBusy = true;
       hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
       hintWorker.onerror = () => { hintWorker = null; done(E.solve(L, s, 200000)); };
@@ -692,11 +604,11 @@
       hint = { key: k, r, tier: 0 };
     }
     if (hint.pending) return;
-    if (hint.r.status !== 'solved') { msg(t(hint.r.status === 'unsolvable' ? 'hintNone' : 'hintCap')); AU.play('stuck'); return; }
+    if (hint.r.status !== 'solved') { msg(t('hintNone')); AU.play('stuck'); return; }
     hint.tier = Math.min(3, hint.tier + 1);
     stat(lv.id).hints++; save.hints[lv.id] = (save.hints[lv.id] || 0) + 1; persist();
-    const [rep, sg] = hint.r.path[0], dir = t(sg > 0 ? 'dFwd' : sg < 0 ? 'dBack' : 'dMag');
-    if (hint.tier === 1) msg(t('hint1', hint.r.path.length));
+    const [rep, sg] = hint.r.path[0], dir = t(sg > 0 ? 'dFwd' : sg < 0 ? 'dBack' : 'magnet');
+    if (hint.tier === 1) msg(tn('hint1', 'hintLeftOne', hint.r.path.length));
     else if (hint.tier === 2) msg(t('hint2', dir));
     else { sel = rep; msg(t('hint3', dir)); }
     AU.play('hint'); AU.vibe(6);
@@ -720,14 +632,15 @@
     AU.unlock(); AU.play('tap');
     const act = b.dataset.act;
     if (b.dataset.level) load(+b.dataset.level);
-    else if (act === 'next') load(lv.id + 1);
+    else if (act === 'next') nextLevel();
     else if (act === 'retry') restart();
     else if (act === 'menu') { closeSheet(); show('menu'); }
     else if (act === 'close') closeSheet();
     else if (act === 'sound') { save.sound = AU.sound = !save.sound; AU.ambient(save.sound); persist(); showSettings(); }
     else if (act === 'music') { save.music = !save.music; AU.setMusic(save.music); persist(); showSettings(); }
     else if (act === 'haptics') { save.haptics = AU.haptics = !save.haptics; persist(); if (save.haptics) AU.vibe(20); showSettings(); }
-    else if (act === 'lang') { localStorage.setItem('cs.lang', lang === 'tr' ? 'en' : 'tr'); location.reload(); }
+    else if (act === 'langs') showLanguages();
+    else if (act === 'pick') { PF.set('cs.lang', b.dataset.lang); persist(); location.reload(); }
     else if (act === 'reset') showSettings(true);
     else if (act === 'resetGo') {
       Object.assign(save, { unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, tips: {}, seen: 0 }); persist(); lastMarker = 0;
@@ -735,12 +648,22 @@
     }
   });
 
+  // between two levels the platform may show an advert; the game waits, silent and untouchable
+  function nextLevel() {
+    const id = lv.id + 1;
+    if (id <= 10) { load(id); return; } // never in the first levels
+    const wall = $('adwall');
+    wall.hidden = false; busy = true;
+    PF.ad('midgame', { start: () => AU.hush('ad', true), end: () => AU.hush('ad', false) }, () => { wall.hidden = true; busy = false; load(id); });
+  }
+
   const press = (id, fn) => $(id).addEventListener('click', () => { AU.unlock(); fn(); });
   press('mPlay', () => { AU.play('tap'); load(save.current || 1); });
   press('mLevels', () => { AU.play('tap'); showMap(); });
   press('mapHome', () => { AU.play('tap'); show('menu'); });
   press('mapPlay', () => { AU.play('tap'); load(save.current || 1); });
-  press('mRules', () => { AU.play('tap'); openSheet(`<h2>${t('rules')}</h2>${t('rulesBody')}<div class="sheet-actions"><button class="btn small" data-act="close">${t('close')}</button></div>`); });
+  const RULES = ['r_goal', 'r_move', 'r_group', 'tip_slip', 'tip_gate', 'tip_rot', 'tip_long', 'tip_split', 'tip_current', 'tip_bridge', 'tip_ferry', 'tip_buoy', 'tip_mine', 'tip_shark', 'r_swipe', 'r_free'];
+  press('mRules', () => { AU.play('tap'); openSheet(`<h2>${t('rules')}</h2><ol class="rules">${RULES.map(k => `<li>${t(k)}</li>`).join('')}</ol><div class="sheet-actions"><button class="btn small" data-act="close">${t('close')}</button></div>`); });
   press('mSettings', () => { AU.play('tap'); showSettings(); });
   press('gHome', () => { AU.play('tap'); closeSheet(); showMap(); });
   press('tipClose', () => { AU.play('tap'); closeTip(); });
@@ -759,15 +682,15 @@
 
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || $('game').hidden) return;
-    const k = e.key;
-    if (k === 'ArrowRight' || k === 'ArrowUp' || k === 'w' || k === 'd') move(1);
-    else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === 's' || k === 'a') move(-1);
-    else if (k === 'z' || k === 'Backspace') undo();
-    else if (k === 'r') restart();
-    else if (k === 'h') doHint();
-    else if ((k === 'm' || k === ' ') && L.hasBuoy) move(0);
-    else if (k === 'Enter' && won && !busy && lv.id < LEVELS.length) load(lv.id + 1);
-    else if (k === 'Escape') { if (!$('sheet').hidden && !won) closeSheet(); else if ($('sheet').hidden) show('menu'); }
+    const k = e.key, c = e.code; // codes name the physical key, so WASD works on any keyboard layout
+    if (!$('adwall').hidden) { e.preventDefault(); return; }
+    if (c === 'ArrowRight' || c === 'ArrowUp' || c === 'KeyW' || c === 'KeyD') move(1);
+    else if (c === 'ArrowLeft' || c === 'ArrowDown' || c === 'KeyS' || c === 'KeyA') move(-1);
+    else if (c === 'KeyZ' || c === 'Backspace') undo();
+    else if (c === 'KeyR') restart();
+    else if (c === 'KeyH') doHint();
+    else if ((c === 'KeyM' || c === 'Space') && L.hasBuoy) move(0);
+    else if (k === 'Enter' && won && !busy && lv.id < LEVELS.length) nextLevel();
     else if (k === 'Tab') {
       const r = E.reps(L, s), cur = sel >= 0 ? r.indexOf(group(sel)) : -1;
       sel = r[(cur + (e.shiftKey ? r.length - 1 : 1)) % r.length]; hud();
@@ -778,28 +701,34 @@
 
   // Repaint whenever the play area changes size (rotation, browser bars, fonts), so the painted
   // squares and the boats never drift apart.
-  const refit = () => { if (!$('game').hidden) fitBoard(); if (!$('menu').hidden && startDemo.fit) startDemo.fit(); };
+  const refit = () => { if (!$('game').hidden) { fitLabels(); fitBoard(); } if (!$('menu').hidden && startDemo.fit) startDemo.fit(); };
   window.addEventListener('resize', refit);
   if (window.ResizeObserver) { let rq = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(refit); }); ro.observe($('stage')); ro.observe(document.querySelector('.demo-stage')); }
 
   $('mapTitle').textContent = t('levels');
-  $('rotateTxt').textContent = t('rotate');
   $('bFwd').querySelector('span').textContent = t('fwd');
   $('bBack').querySelector('span').textContent = t('back');
   $('bMag').querySelector('span').textContent = t('magnet');
   $('bUndo').querySelector('span').textContent = t('undo');
   $('bRestart').querySelector('span').textContent = t('restart');
   $('bHint').querySelector('span').textContent = t('hint');
-  $('bSkip').querySelector('span').textContent = t('skip');
+  $('bSkip').querySelector('span').textContent = 'Skip';
   $('bSkip').hidden = !DEV;
 
   if (!LEVELS.length) { document.body.textContent = 'levels.js missing'; return; }
   show('menu');
   document.body.classList.add('ready');
+  window.addEventListener('cs-intro-done', () => {
+    if (!$('game').hidden) { if (board.dropIn) board.dropIn(); }
+    else if (demo && !$('menu').hidden) demo.dropIn();
+  });
+  PF.loaded();
+  // on a portal a new player is put straight into the first level
+  if (PF.portal && !Object.keys(save.best).length && save.unlocked <= 1) load(1);
   // for automated play-throughs in developer mode: the same functions the buttons call
   if (DEV) window.__cs = { load, move, tap: tapPiece, undo, restart, hint: doHint, get: () => ({ id: lv && lv.id, moves, won, busy, sel, unlocked: save.unlocked, best: save.best[lv && lv.id], sheet: !$('sheet').hidden, msg: $('msg').textContent }) };
   // offline play and installing to the home screen
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  if (!PF.portal && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* no offline copy then */ }));
   }
-})();
+});

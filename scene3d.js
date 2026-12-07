@@ -299,12 +299,12 @@ class Board3D {
     this.pal = PALETTES[0];
     this.reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, window.CS_DPR_MAX || 2); // raised only to take store pictures
     r.setPixelRatio(this.dpr);
     // the phone may take the graphics away (long in the background, low memory): wait for them back and rebuild
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
     this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; if (this.lv) { this.setLevel(this.lv, this.L, this.s); } });
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 1, 200);
@@ -1002,6 +1002,9 @@ class Board3D {
         m.scale.set(.9, 1.9, 1); m.rotation.z = -d * Math.PI / 2;
         m.position.x -= E.DX[d] * .5; m.position.z -= E.DY[d] * .5;
       }
+      // a berth under a lock gate would hide behind its bar: draw it through
+      // (until its boat sits on it, so the marker never covers the boat)
+      if (lv.grid[b.ty][b.tx] === 'G') { m.userData.through = true; m.material.depthTest = false; m.renderOrder = 5; }
       this.level.add(m); this.berths.push(m);
     });
     // boats
@@ -1513,18 +1516,19 @@ class Board3D {
     if (!this.L || !this.canvas.offsetParent) return;
     const now = performance.now(), t = this.now(), dt = Math.min(.1, (now - (this.lastNow || now)) / 1000);
     this.lastNow = now;
+    this.f60 = dt * 60 || 1; // frames of a 60 Hz screen that this frame is worth
     this.wu.uTime.value = this.reduce ? 4 : t;
     // boats slide
     const k = this.dur ? Math.min(1, (now - this.ta) / this.dur) : 1, e = easeInOut(k), bmp = Math.sin(Math.PI * k) * .12;
     for (const v of this.vis) { v.x = v.fx + (v.tx - v.fx) * e + v.bx * bmp; v.y = v.fy + (v.ty - v.fy) * e + v.by * bmp; if (k >= 1) { v.bx = v.by = 0; v.x = v.tx; v.y = v.ty; } }
     this.place(now, t);
     // fittings
-    for (const g of this.gates) { g.k = lerp(g.k, g.open ? 1 : 0, .18); g.bar.position.y = -g.k * .5; g.lamp.color.set(g.open ? 0x56e08a : 0xff5a3c); g.lamp.emissive.copy(g.lamp.color); }
-    for (const s of this.switches) { s.k = lerp(s.k, s.on ? 1 : 0, .25); s.plate.position.y = .08 - s.k * .035; s.ic.position.y = .115 - s.k * .035; s.mat.emissiveIntensity = s.k * .55; }
+    for (const g of this.gates) { g.k = lerp(g.k, g.open ? 1 : 0, this.ease(.18)); g.bar.position.y = -g.k * .5; g.lamp.color.set(g.open ? 0x56e08a : 0xff5a3c); g.lamp.emissive.copy(g.lamp.color); }
+    for (const s of this.switches) { s.k = lerp(s.k, s.on ? 1 : 0, this.ease(.25)); s.plate.position.y = .08 - s.k * .035; s.ic.position.y = .115 - s.k * .035; s.mat.emissiveIntensity = s.k * .55; }
     for (const p of this.pads) if (p.spin && !this.reduce) p.ic.rotation.z = -t * 1.1;
-    for (const m of this.berths) if (m) m.material.opacity = m.userData.filled ? 1 : .72 + .28 * Math.sin(t * 2.6);
+    for (const m of this.berths) if (m) { m.material.opacity = m.userData.filled ? 1 : .72 + .28 * Math.sin(t * 2.6); if (m.userData.through) m.material.depthTest = !!m.userData.filled; }
     for (const c of this.currents) if (!this.reduce) c.tex.offset.y = -(t * .9) % 1;
-    for (const b of this.bridges) { b.k = lerp(b.k, b.up ? 1 : 0, .16); b.hinge.rotation.z = b.k * 1.35; b.lamp.color.set(b.up ? 0x56e08a : 0xff5a3c); b.lamp.emissive.copy(b.lamp.color); }
+    for (const b of this.bridges) { b.k = lerp(b.k, b.up ? 1 : 0, this.ease(.16)); b.hinge.rotation.z = b.k * 1.35; b.lamp.color.set(b.up ? 0x56e08a : 0xff5a3c); b.lamp.emissive.copy(b.lamp.color); }
     // the solved moment: windows, lamps, beam, gulls, sparkles
     const sol = this.solvedAt ? (now - this.solvedAt) / 1000 : -1;
     if (this.winMats) this.winMats.forEach((m, i) => { m.emissiveIntensity = sol < 0 ? .35 : lerp(.35, 1.6, Math.min(1, Math.max(0, (sol - i * .15) / .4))); });
@@ -1533,7 +1537,7 @@ class Board3D {
     if (this.gulls) this.gulls.forEach((g, i) => {
       const [w1, w2] = g.userData.wings;
       if (sol > i * .25) {
-        const f = sol - i * .25; g.position.y += .03 + f * .01; g.position.x += (i ? -1 : 1) * .02; g.position.z -= .03;
+        const f = sol - i * .25, k = this.f60; g.position.y += (.03 + f * .01) * k; g.position.x += (i ? -1 : 1) * .02 * k; g.position.z -= .03 * k;
         w1.rotation.z = Math.sin(now / 40) * .9; w2.rotation.z = -Math.sin(now / 40) * .9;
       } else { w1.rotation.z = .1; w2.rotation.z = -.1; g.rotation.x = Math.max(0, Math.sin(t * 1.3 + i * 2)) * .25; }
     });
@@ -1572,13 +1576,15 @@ class Board3D {
     }
   }
 
+  ease(k) { return 1 - Math.pow(1 - k, this.f60 || 1); }
+
   place(now = performance.now(), t = this.now()) {
     const bv = this.wu.uBoat.value;
     this.boats.forEach((b, i) => {
       const v = this.vis[i];
       b.root.position.set(v.x + .5, 0, v.y + .5);
       // turn smoothly towards the boat's heading
-      b.rot.rotation.y = lerp(b.rot.rotation.y, b.ang, .2);
+      b.rot.rotation.y = lerp(b.rot.rotation.y, b.ang, this.ease(.2));
       const ph = b.phase;
       let lift = 0, sc = 1;
       if (b.drop && now < b.drop + 800) { const a = Math.max(0, (now - b.drop) / 800); lift = -(1 - easeInOut(a)) * .5; sc = .7 + .3 * easeInOut(a); }

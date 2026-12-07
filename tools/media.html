@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>COUNTERSHIFT covers and preview videos</title>
+<style>
+  body { margin: 0; background: #123; overflow: hidden; }
+  #stage, #c3d { position: absolute; left: 0; top: 0; }
+  #out { position: absolute; left: 0; top: 0; max-width: 100vw; max-height: 100vh; z-index: 2; }
+</style>
+</head>
+<body>
+<!-- Draws the store pictures from the game's own 3D scene. Run through tools/media-server.py.
+     In the console: await media.cover('landscape') · await media.video('landscape') -->
+<div id="stage"><div id="root"></div></div>
+<canvas id="c3d"></canvas>
+<canvas id="out"></canvas>
+<script>
+// A clock of our own: every video frame is drawn at exactly its own moment, however slow drawing is.
+(function () {
+  let now = 1000, frames = [], timers = [], seq = 0;
+  performance.now = () => now;
+  window.requestAnimationFrame = fn => { frames.push(fn); return ++seq; };
+  window.setTimeout = (fn, ms) => { timers.push({ id: ++seq, at: now + (ms || 0), fn }); return seq; };
+  window.clearTimeout = id => { timers = timers.filter(t => t.id !== id); };
+  window.tick = ms => {
+    now += ms;
+    const due = timers.filter(t => t.at <= now).sort((a, b) => a.at - b.at);
+    timers = timers.filter(t => t.at > now);
+    due.forEach(t => t.fn());
+    const run = frames; frames = [];
+    run.forEach(fn => fn(now));
+  };
+})();
+</script>
+<script src="../engine.js"></script>
+<script src="../levels.js"></script>
+<script type="module">
+await import('../scene3d.js');
+const THREE = await import('../vendor/three/three.module.js');
+const E = window.CS, LEVELS = window.LEVELS, FPS = 30;
+const $ = id => document.getElementById(id);
+const c3d = $('c3d'), out = $('out'), g = out.getContext('2d');
+
+// picture sizes CrazyGames asks for, with the part of each the board is framed in (x, y, w, h as fractions)
+const SIZES = {
+  landscape: { w: 1920, h: 1080, board: [.12, .02, .76, .76], title: .855, text: 136 },
+  portrait: { w: 800, h: 1200, board: [.02, .04, .96, .76], title: .88, text: 84 },
+  square: { w: 800, h: 800, board: [.06, .02, .88, .76], title: .86, text: 84 },
+  icon: { w: 1024, h: 1024, board: [0, 0, 1, 1], title: .5, text: 84 },
+  // App Store product page header assets: no words on them
+  header: { w: 3840, h: 1646, board: [.25, 0, .5, 1], title: .5, text: 100 },
+  wide: { w: 5244, h: 2950, board: [.2, 0, .6, 1], title: .5, text: 100 },
+  videoPortrait: { w: 1080, h: 1620, board: [.02, .04, .96, .76], title: .88, text: 113 },
+};
+
+let board = null, size = null, L = null, lv = null, s = null;
+function setup(name) {
+  size = SIZES[name];
+  const { w, h } = size, [bx, by, bw, bh] = size.board;
+  for (const c of [c3d, out]) { c.width = w; c.height = h; }
+  c3d.style.width = w + 'px'; c3d.style.height = h + 'px';
+  Object.assign($('stage').style, { left: bx * w + 'px', top: by * h + 'px', width: bw * w + 'px', height: bh * h + 'px' });
+  if (!board) {
+    board = new window.CSBoard3D($('root'), { canvas: c3d });
+    board.reduce = false; board.dpr = 1; board.renderer.setPixelRatio(1);
+    board.sun.shadow.mapSize.set(2048, 2048);
+  }
+}
+function level(id, palette) {
+  lv = LEVELS[id - 1]; L = E.parse(lv); s = E.initState(L);
+  board.clearCheer();
+  board.camera.fov = 30;
+  board.setPalette(palette === undefined ? Math.floor((id - 1) / 20) : palette);
+  board.setLevel(lv, L, s);
+}
+const select = rep => board.setSelected(rep < 0 ? -1 : s[2 * L.n + rep]);
+function step(move) {
+  const [rep, sign] = E.parseMove(move), res = E.step(L, s, rep, sign);
+  select(rep);
+  s = res.s;
+  board.update(s, { kind: 'move', rep, sign });
+  select(rep);
+}
+
+// ---------- drawing ----------
+function scene() {
+  board.renderer.render(board.scene, board.camera);
+  g.drawImage(c3d, 0, 0, size.w, size.h);
+  const v = g.createRadialGradient(size.w / 2, size.h * .55, Math.min(size.w, size.h) * .35, size.w / 2, size.h * .55, Math.max(size.w, size.h) * .75);
+  v.addColorStop(0, 'rgba(40,18,4,0)'); v.addColorStop(1, 'rgba(40,18,4,.42)');
+  g.fillStyle = v; g.fillRect(0, 0, size.w, size.h);
+}
+// the game's own harbour board with its title, and nothing else written on the picture. It sits at the
+// bottom, because CrazyGames lays its labels over the top-left corner
+function title(alpha) {
+  const px = size.text, k = px / 100;
+  g.save();
+  g.globalAlpha = alpha;
+  g.font = `${px}px "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = g.measureText('COUNTERSHIFT').width + 90 * k, h = 160 * k, x = (size.w - w) / 2, y = size.h * size.title - h / 2;
+  const box = (grow, r) => { g.beginPath(); g.roundRect(x - grow, y - grow, w + grow * 2, h + grow * 2, r); };
+  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40 * k; g.shadowOffsetY = 18 * k;
+  box(16 * k, 44 * k); g.fillStyle = '#b98d4e'; g.fill();
+  g.shadowColor = 'transparent';
+  g.setLineDash([9 * k, 7 * k]); g.lineWidth = 7 * k; g.strokeStyle = '#f0d79e'; box(9 * k, 38 * k); g.stroke(); g.setLineDash([]);
+  const navy = g.createLinearGradient(0, y, 0, y + h);
+  navy.addColorStop(0, '#33689a'); navy.addColorStop(.5, '#24496c'); navy.addColorStop(1, '#18334f');
+  box(0, 30 * k); g.fillStyle = navy; g.fill();
+  for (const rx of [x + 22 * k, x + w - 22 * k]) for (const ry of [y + 22 * k, y + h - 22 * k]) {
+    g.beginPath(); g.arc(rx, ry, 8 * k, 0, 7); g.fillStyle = '#8a5f16'; g.fill();
+    g.beginPath(); g.arc(rx - k, ry - k, 5.5 * k, 0, 7); g.fillStyle = '#ffe7a0'; g.fill();
+  }
+  g.lineJoin = 'round'; g.lineWidth = 12 * k; g.strokeStyle = '#0f2438';
+  const tx = size.w / 2, ty = y + h / 2 + 3 * k;
+  g.strokeText('COUNTERSHIFT', tx, ty + 7 * k); g.fillStyle = '#0f2438'; g.fillText('COUNTERSHIFT', tx, ty + 7 * k);
+  g.strokeText('COUNTERSHIFT', tx, ty);
+  const ink = g.createLinearGradient(0, ty - px / 2, 0, ty + px / 2);
+  ink.addColorStop(.2, '#ffffff'); ink.addColorStop(1, '#ffe3a1');
+  g.fillStyle = ink; g.fillText('COUNTERSHIFT', tx, ty);
+  g.restore();
+}
+const blob = (type, q) => new Promise(r => out.toBlob(r, type, q));
+async function save(name, to, type, q) {
+  const res = await fetch(`/save?to=${to}&name=${name}`, { method: 'POST', body: await blob(type, q) });
+  if (!res.ok) throw new Error('save failed: ' + res.status);
+}
+
+// ---------- the covers ----------
+// A scene staged for the cover, not a level: a few big boats, a shark closing in, a mine.
+const HERO = {
+  id: 41, grid: ['.....', '.....', '....*', '.....', '.....'],
+  blocks: [
+    { x: 2, y: 2, d: 'R', g: 0, tx: 0, ty: 0 },          // red, heading for the mine
+    { x: 1, y: 3, d: 'U', g: 0, tx: 0, ty: 4, l: 2 },    // the barge tied to it
+    { x: 3, y: 1, d: 'D', g: 2, tx: 4, ty: 0 },
+    { x: 3, y: 4, d: 'L', g: 3, sh: 1 },   // its own group: no rope to a shark
+  ],
+};
+const VIEW = { // where the camera stands for each shape: what it looks at, how steep, from which side, how far
+  header: { at: [2.6, 0, 2.75], pitch: 40, yaw: -14, dist: 12.5, fov: 28 },
+  wide: { at: [2.6, 0, 2.6], pitch: 41, yaw: -13, dist: 12.5, fov: 29 },
+  landscape: { at: [2.6, 0, 3.25], pitch: 40, yaw: -14, dist: 10.4, fov: 30 },
+  portrait: { at: [2.6, 0, 3.3], pitch: 44, yaw: -10, dist: 13.5, fov: 32 },
+  square: { at: [2.6, 0, 3.25], pitch: 42, yaw: -12, dist: 10.8, fov: 32 },
+  videoPortrait: { at: [2.6, 0, 3.3], pitch: 44, yaw: -10, dist: 13.5, fov: 32 },
+};
+function pose(name, opts = {}) {
+  lv = opts.lv || HERO; L = E.parse(lv); s = E.initState(L);
+  board.clearCheer();
+  board.setPalette(opts.palette === undefined ? 0 : opts.palette);
+  board.setLevel(lv, L, s);
+  select(0);
+  for (let i = 0; i < 90; i++) tick(1000 / FPS);
+  const v = Object.assign({}, VIEW[name], opts), cam = board.camera, p = v.pitch * Math.PI / 180, y = v.yaw * Math.PI / 180;
+  cam.clearViewOffset(); cam.fov = v.fov; cam.aspect = size.w / size.h;
+  cam.position.set(v.at[0] + Math.sin(y) * Math.cos(p) * v.dist, v.at[1] + Math.sin(p) * v.dist, v.at[2] + Math.cos(y) * Math.cos(p) * v.dist);
+  cam.lookAt(v.at[0], v.at[1], v.at[2]); cam.updateProjectionMatrix();
+  board.scene.fog.near = v.dist * 1.2; board.scene.fog.far = v.dist * 3;
+}
+async function cover(name, opts = {}) {
+  setup(name);
+  pose(name, opts);
+  scene(); title(1);
+  await save(`cover-${name}-${size.w}x${size.h}.png`, 'store', 'image/png');
+  return name + ' saved';
+}
+
+// ---------- the preview videos: about 18 seconds, real speed, no sound ----------
+// opens on the cover, then three harbours being played
+async function video(orientation) {
+  const name = orientation === 'portrait' ? 'videoPortrait' : 'landscape';
+  setup(name);
+  const keep = document.createElement('canvas'); keep.width = size.w; keep.height = size.h;
+  let frame = 0, fade = 0, titled = 0;
+  const shoot = async () => {
+    tick(1000 / FPS);
+    scene();
+    if (titled > 0) title(titled);
+    if (fade > 0) { g.globalAlpha = fade; g.drawImage(keep, 0, 0); g.globalAlpha = 1; fade -= 1 / 10; }
+    await save(`${orientation}/f-${String(++frame).padStart(4, '0')}.jpg`, 'frames', 'image/jpeg', .93);
+  };
+  const hold = async seconds => { for (let i = 0; i < Math.round(seconds * FPS); i++) await shoot(); };
+  const cut = () => { keep.getContext('2d').drawImage(out, 0, 0); fade = 1; };
+  const play = async (moves, gap) => { for (const m of moves) { step(m); await hold(gap); } };
+
+  pose(name);
+  titled = 1; await hold(.9);
+
+  cut(); titled = 0;
+  level(20); board.dropIn();
+  select(E.parseMove(lv.solution[0])[0]);
+  await hold(.8);
+  await play(lv.solution, .52);
+  board.celebrate(null, () => board.fireworks(6));
+  await hold(3.4);
+
+  cut();
+  const magnet = LEVELS.slice(160, 180).find(x => x.solution.slice(0, 7).filter(m => m.endsWith('o')).length >= 2) || LEVELS[160];
+  level(magnet.id); select(E.parseMove(lv.solution[0])[0]);
+  await hold(.7);
+  await play(lv.solution.slice(0, 7), .55);
+
+  cut();
+  level(263); select(E.parseMove(lv.solution[0])[0]);
+  await hold(.7);
+  await play(lv.solution.slice(0, 6), .55);
+  await hold(.4);
+  return { frames: frame, seconds: +(frame / FPS).toFixed(2) };
+}
+
+// ---------- the app icon: the red boat in the jaws of a shark rising out of the water, no words ----------
+// The game's own shark has no mouth to open, so the icon has a bigger one of its own, in the same style.
+const BADGE = { id: 41, grid: ['.....', '.....', '.....', '.....', '.....'], blocks: [{ x: 2, y: 2, d: 'R', g: 0, tx: 0, ty: 0 }] };
+const JAW = { w: .56, len: 1.3 }; // half width and length of the mouth
+
+// half of a long egg that narrows towards the snout; up = 1 the upper half, -1 the lower
+function half(up, w, h, len) {
+  const g = new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, up > 0 ? 0 : Math.PI / 2, Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i), narrow = 1 - .42 * Math.max(0, z);
+    p.setXYZ(i, p.getX(i) * w * narrow, p.getY(i) * h * (1 - .3 * Math.max(0, z)), (z + 1) / 2 * len);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+// the outline of the mouth: points along the rim of a jaw, and the flat inside of it
+const rim = (t, w, len) => { const c = Math.cos(t), n = 1 - .42 * Math.max(0, c); return [Math.sin(t) * w * n, (c + 1) / 2 * len]; };
+function floor(w, len) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i <= 64; i++) { const [x, z] = rim(i / 64 * Math.PI * 2, w, len); if (i) shape.lineTo(x, z); else shape.moveTo(x, z); }
+  const g = new THREE.ShapeGeometry(shape); g.rotateX(Math.PI / 2);
+  return g;
+}
+const skin = (color, rough = .48) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .06, side: THREE.DoubleSide });
+function part(parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(...pos); m.rotation.set(...rot); m.scale.set(...scale);
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+function jaws() {
+  const shark = new THREE.Group();
+  const grey = skin('#5d7488'), dark = skin('#43596c'), belly = skin('#eef2f4', .55), mouth = skin('#8c1f2b', .7), gum = skin('#d4626a', .6),
+    tooth = skin('#fffaf0', .3), black = skin('#0d1216', .2), shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const cone = new THREE.ConeGeometry(.5, 1, 16), ball = new THREE.SphereGeometry(.5, 24, 18);
+  for (const up of [1, -1]) {
+    const jaw = new THREE.Group(); shark.add(jaw);
+    jaw.rotation.x = up > 0 ? -.46 : .3;
+    const w = up > 0 ? JAW.w : JAW.w * .9, len = up > 0 ? JAW.len : JAW.len * .86;
+    part(jaw, half(up, w, up > 0 ? .4 : .27, len), up > 0 ? grey : belly);
+    part(jaw, floor(w * .97, len * .985), mouth, [0, up * .004, 0]);
+    // gums and teeth round the edge, pointing into the mouth
+    for (let i = -11; i <= 11; i++) {
+      const t = i / 11 * 2.05, [x, z] = rim(t, w * .9, len * .95), big = i % 2 ? .8 : 1;
+      part(jaw, ball, gum, [x, up * .005, z], [0, 0, 0], [.1, .05, .1]);
+      part(jaw, cone, tooth, [x, -up * .075 * big, z], [up > 0 ? Math.PI : 0, 0, 0], [.085 * big, .16 * big, .06 * big]);
+    }
+    // two long fangs each side that close over the boat
+    for (const i of [-5, -3, 3, 5]) {
+      const [x, z] = rim(i / 11 * 2.05, w * .92, len * .96);
+      part(jaw, cone, tooth, [x, -up * .13, z], [up > 0 ? Math.PI : 0, 0, 0], [.11, .27, .08]);
+    }
+    if (up < 0) part(jaw, ball, gum, [0, .01, len * .38], [0, 0, 0], [w * .85, .08, len * .55]); // tongue
+    else {
+      for (const sx of [-1, 1]) {
+        part(jaw, ball, belly, [sx * .45, .25, .5], [0, 0, 0], [.19, .23, .23]);
+        part(jaw, ball, black, [sx * .53, .255, .54], [0, 0, 0], [.1, .14, .14]);
+        part(jaw, ball, shine, [sx * .58, .3, .58], [0, 0, 0], [.04, .04, .04]);
+        part(jaw, ball, dark, [sx * .46, .39, .52], [.28, 0, -sx * .5], [.3, .09, .32]); // a frowning brow
+        part(jaw, ball, black, [sx * .08, .17, 1.12], [0, 0, 0], [.035, .03, .05]);     // nostril
+      }
+    }
+  }
+  // throat, body going down into the water, fins, gills and tail
+  part(shark, ball, mouth, [0, 0, .08], [0, 0, 0], [.86, .5, .4]);
+  part(shark, ball, grey, [0, .03, -.5], [0, 0, 0], [1.14, .8, 1.5]);
+  part(shark, ball, belly, [0, -.13, -.4], [0, 0, 0], [.98, .55, 1.3]);
+  part(shark, ball, grey, [0, 0, -1.25], [0, 0, 0], [.7, .52, 1.4]);
+  part(shark, cone, dark, [0, .62, -.52], [-.6, 0, 0], [.12, .7, .52]);
+  for (const sx of [-1, 1]) {
+    part(shark, cone, dark, [sx * .66, -.16, -.32], [-.55, 0, -sx * 1.9], [.13, .62, .38]);
+    for (let k = 0; k < 3; k++) part(shark, ball, dark, [sx * (.545 - k * .006), .02, -.28 - k * .12], [.18, 0, 0], [.04, .3, .035]);
+  }
+  part(shark, cone, dark, [0, .3, -2], [-.8, 0, 0], [.09, .62, .34]);
+  return shark;
+}
+// white water thrown up where something breaks the surface
+function splash(parent, x, z, r, seed) {
+  let n = seed;
+  const rnd = () => (n = (n * 48271) % 2147483647) / 2147483647;
+  const foam = new THREE.MeshStandardMaterial({ color: 0xf4fdff, roughness: .35, transparent: true, opacity: .8 });
+  const ball = new THREE.SphereGeometry(.5, 10, 8);
+  for (let i = 0; i < 90; i++) {
+    const a = rnd() * Math.PI * 2, d = r * (.75 + rnd() * .5), high = Math.pow(rnd(), 3);
+    const size = .02 + (1 - high) * rnd() * .1;
+    part(parent, ball, foam, [x + Math.cos(a) * d * (1 + high * .5), high * .65, z + Math.sin(a) * d * (1 + high * .5)], [0, 0, 0], [size, size * (high > .1 ? 1.25 : .55), size]);
+  }
+}
+async function icon(opts = {}) {
+  const o = Object.assign({ at: [2.47, .74, 2.43], pitch: 35, yaw: -8, dist: 4.0, fov: 30, mouth: [2.25, .82, 2.6], heading: -.95, rise: .5, roll: .75, held: [-.02, -.02, .02] }, opts);
+  setup('icon');
+  pose('square', { lv: BADGE, at: o.at, pitch: o.pitch, yaw: o.yaw, dist: o.dist, fov: o.fov });
+  select(-1);
+  tick(1000 / FPS);
+  const pivot = new THREE.Group(); board.level.add(pivot);
+  pivot.position.set(...o.mouth); pivot.rotation.order = 'YXZ'; pivot.rotation.set(-o.rise, o.heading, 0);
+  const shark = jaws(); shark.position.set(0, 0, -.78); pivot.add(shark);
+  // the boat, held crosswise between the teeth
+  const boat = board.boats[0];
+  pivot.add(boat.root); boat.root.position.set(o.held[0], o.held[1], o.held[2]); boat.root.rotation.set(o.roll, 0, .14); boat.root.scale.setScalar(1.18);
+  boat.bob.position.set(0, 0, 0); boat.bob.rotation.set(0, 0, 0); boat.rot.rotation.set(0, Math.PI / 2, 0);
+  splash(board.level, o.mouth[0] + .95, o.mouth[2] - .68, .55, 7);
+  board.renderer.render(board.scene, board.camera);
+  g.filter = 'saturate(1.1) brightness(1.08)';
+  g.drawImage(c3d, 0, 0, 1024, 1024);
+  g.filter = 'none';
+  await save('app-icon-1024.png', 'store', 'image/png');
+  // the Mac wants the rounded square with its own margin and shadow drawn into the picture
+  const art = document.createElement('canvas'); art.width = art.height = 1024;
+  art.getContext('2d').drawImage(out, 0, 0);
+  g.clearRect(0, 0, 1024, 1024);
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 28; g.shadowOffsetY = 12;
+  g.beginPath(); g.roundRect(100, 100, 824, 824, 186); g.fillStyle = '#24496c'; g.fill();
+  g.restore();
+  g.save(); g.beginPath(); g.roundRect(100, 100, 824, 824, 186); g.clip(); g.drawImage(art, 100, 100, 824, 824); g.restore();
+  await save('app-icon-mac-1024.png', 'store', 'image/png');
+  return 'icon saved';
+}
+
+// the product page header: the cover's scene, wide, without the title, the pieces kept in the middle
+async function header(name, opts = {}) {
+  setup(name);
+  // the barge's two-square berth kept inside the walls
+  const lv = Object.assign({}, HERO, { blocks: HERO.blocks.map((b, i) => (i === 1 ? Object.assign({}, b, { ty: 3 }) : b)) });
+  pose(name, Object.assign({ lv }, opts));
+  scene();
+  await save(`appstore-${name}-${size.w}x${size.h}.jpg`, 'store', 'image/jpeg', .94);
+  return name + ' saved';
+}
+
+window.media = { cover, video, icon, header, pose, setup, SIZES };
+document.title = 'media ready';
+</script>
+</body>
+</html>

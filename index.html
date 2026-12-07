@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#24496c">
-<meta name="description" content="Kanal kasabasında 1000 bölümlük bir tekne bulmacası.">
+<meta name="description" content="A boat puzzle in a canal town: 300 levels.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,11 +12,30 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=7101">
+<link rel="stylesheet" href="style.css?v=8011">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="buoy"></div><b>COUNTERSHIFT</b></div>
-<div id="rotate" aria-live="polite"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="32" y="14" width="36" height="66" rx="8" fill="none" stroke="#fff" stroke-width="6"/><path d="M80 62a30 30 0 0 1-26 24" fill="none" stroke="#f5d68c" stroke-width="6" stroke-linecap="round"/><path d="M50 92l8-10-12-2z" fill="#f5d68c"/></svg><p id="rotateTxt">Telefonu dik tut</p></div>
+<div id="splash" aria-hidden="true">
+  <div class="in-sign"><i class="l"></i><i class="r"></i><b>COUNTERSHIFT</b></div>
+  <div class="in-sea">
+    <svg class="in-wave back" viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="M0 34 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 V 200 H 0 Z"/></svg>
+    <div class="in-boat"><svg viewBox="0 0 220 170">
+      <path d="M104 18 V118" stroke="#6b3f1e" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="104" cy="15" r="7" fill="#e7bb55"/>
+      <path class="in-flag" d="M108 24 C130 14 142 36 172 26 V66 C142 76 130 54 108 64 Z" fill="#c8281c"/>
+      <circle class="in-flag" cx="138" cy="45" r="8" fill="#f4ead8"/>
+      <rect x="58" y="92" width="34" height="28" rx="3" fill="#d9913a" stroke="#7a4a1c" stroke-width="4"/>
+      <path d="M62 96 L88 116 M88 96 L62 116" stroke="#7a4a1c" stroke-width="4"/>
+      <path d="M14 116 H178 Q204 116 214 102 Q206 148 164 158 H58 Q22 150 14 116 Z" fill="#d6301f"/>
+      <path d="M14 116 H178 Q204 116 214 102" fill="none" stroke="#f7ecd6" stroke-width="9" stroke-linecap="round"/>
+      <path d="M26 134 Q110 146 196 130" fill="none" stroke="#9e1d12" stroke-width="5"/>
+    </svg></div>
+    <svg class="in-wave front" viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="M0 40 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 V 200 H 0 Z"/></svg>
+  </div>
+  <div class="buoy"></div>
+</div>
+<script src="intro.js?v=2"></script>
+<div id="adwall" hidden></div>
 <div id="app">
 
   <section id="menu" class="screen">
@@ -65,6 +84,7 @@
     </header>
     <div id="stage"><div id="board"></div></div>
     <div class="dock">
+      <p class="keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> <kbd>Z</kbd> <kbd>R</kbd> <kbd>H</kbd></p>
       <p id="msg" aria-live="polite"></p>
       <button id="bMag" class="mag" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 18h18v34a10 10 0 0 0 20 0V18h18v34a28 28 0 0 1-56 0z"/><path class="tip" d="M22 18h18v13H22zM60 18h18v13H60z"/></svg><span></span></button>
       <button id="bBack" class="big"><svg viewBox="0 0 100 100"><path d="M62 20L30 50l32 30z"/></svg><span></span></button>
@@ -80,13 +100,17 @@
 
   <div id="sheet" hidden><div class="paper" id="sheetBody"></div></div>
 </div>
-<script src="engine.js?v=7000"></script>
-<script src="levels.js?v=7000"></script>
-<script src="audio.js?v=7000"></script>
+<script src="platform.js?v=8000"></script>
+<script src="i18n-1.js?v=8000"></script>
+<script src="i18n-2.js?v=8000"></script>
+<script src="i18n-3.js?v=8001"></script>
+<script src="engine.js?v=8000"></script>
+<script src="levels.js?v=8100"></script>
+<script src="audio.js?v=8000"></script>
 <script src="water.js?v=1003"></script>
-<script src="board.js?v=7000"></script>
-<script src="mapart.js?v=7000"></script>
-<script type="module" src="scene3d.js?v=7001"></script>
-<script defer src="game.js?v=7100"></script>
+<script src="board.js?v=8000"></script>
+<script src="mapart.js?v=8000"></script>
+<script type="module" src="scene3d.js?v=8002"></script>
+<script defer src="game.js?v=8010"></script>
 </body>
 </html>

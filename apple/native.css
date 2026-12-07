@@ -1,0 +1,13 @@
+/* COUNTERSHIFT — only in the iOS / Mac app. */
+/* an iPad held upright uses its whole width (the website keeps a phone-shaped column) */
+@media (orientation: portrait) and (min-width: 641px) { /* also the open iPhone Duo, 669 wide */
+  #app { max-width: none; }
+  #game .dock, .menu-buttons, #sheet > * { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
+}
+
+/* a phone held sideways: keep clear of the notch / Dynamic Island */
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) {
+  #game:not([hidden]), #menu:not([hidden]) {
+    padding-left: calc(env(safe-area-inset-left) + 8px); padding-right: calc(env(safe-area-inset-right) + 8px);
+  }
+}

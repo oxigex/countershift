@@ -27,8 +27,9 @@
   }
 
   let away = false; // the page is in the background: nothing may sound, nothing may wake the audio
+  const hushes = new Set(); // reasons the game must be silent (the platform's mute switch, a running ad)
   function init() {
-    if (away || document.hidden) return null;
+    if (away || document.hidden || hushes.size) return null;
     if (!A.sound && !A.music) return null; // effects and music are switched on and off separately
     mediaSession();
     if (!ctx) {
@@ -432,7 +433,7 @@
   }
   let mus = null, played = 0;
   function musicStart() {
-    if (mus || !ctx || !A.music || document.hidden) return;
+    if (mus || !ctx || !A.music || document.hidden || hushes.size) return;
     if (!mbus) { mbus = ctx.createGain(); mbus.connect(out); }
     mbus.gain.cancelScheduledValues(ctx.currentTime);
     mbus.gain.setValueAtTime(0.0001, ctx.currentTime); mbus.gain.exponentialRampToValueAtTime(0.55, ctx.currentTime + 2);
@@ -499,6 +500,15 @@
   window.addEventListener('pageshow', wake);
   document.addEventListener('freeze', rest);
   A.state = () => (ctx ? ctx.state : 'none');
+  // Silence that the in-game switches cannot override. Everything resumes when the last reason is gone.
+  A.hush = (why, on) => {
+    if (on) { hushes.add(why); musicStop(); if (keeper) keeper.pause(); if (ctx && ctx.state === 'running') ctx.suspend().catch(() => { /* stopped */ }); }
+    else if (hushes.delete(why) && !hushes.size) { if (ctx && (A.sound || A.music) && init()) { if (A.sound) ambient(true); musicStart(); } }
+  };
+  // iPhones may leave the audio 'interrupted' after another app: any touch brings it back
+  const touchWake = () => { if (ctx && ctx.state !== 'running' && !away && !document.hidden && !hushes.size && (A.sound || A.music)) ctx.resume().catch(() => { /* later */ }); };
+  document.addEventListener('touchend', touchWake, { passive: true });
+  document.addEventListener('click', touchWake);
 
   window.CSAudio = A;
 })();

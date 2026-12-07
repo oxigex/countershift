@@ -31,20 +31,54 @@ body {
 }
 html { overscroll-behavior: none; }
 img, svg { -webkit-user-drag: none; }
-/* loading: a turning lifebuoy until the game is ready */
-#splash { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  background: radial-gradient(120% 80% at 50% 40%, #2f8cc0, #1d5e86); transition: opacity .45s, visibility .45s; }
-#splash b { font-family: var(--round); font-size: 26px; letter-spacing: .06em; color: #fff; text-shadow: 0 3px 0 #0f2438; }
-#splash .buoy { width: 64px; height: 64px; border-radius: 50%; animation: spin 1.4s linear infinite;
+/* the opening (intro.js): a boat sails in, the harbour sign drops on two ropes, a lifebuoy turns while loading */
+#splash { position: fixed; inset: 0; z-index: 300; overflow: hidden; background: linear-gradient(180deg, #2c86b8, #26769f 45%, #1d5e86);
+  transition: opacity .55s ease .12s, visibility .55s ease .12s, transform .7s cubic-bezier(.4, 0, .7, 1); }
+#splash .in-sign { position: absolute; left: 50%; top: 26%; padding: .45em .9em .5em; border-radius: 16px; white-space: nowrap;
+  font-family: var(--round); font-size: min(8.6vw, 46px); letter-spacing: .02em; color: #fdf3dc;
+  background: linear-gradient(180deg, #33689a, #24496c 50%, #18334f); box-shadow: 0 0 0 5px #c79a58, 0 8px 0 4px #0f2438, 0 20px 30px rgba(0, 0, 0, .35);
+  transform: translate(-50%, -75vh); }
+#splash.play .in-sign { animation: in-drop 1s cubic-bezier(.3, 1.4, .5, 1) .55s forwards; }
+#splash .in-sign b { text-shadow: 0 .08em 0 #0f2438; }
+#splash .in-sign i { position: absolute; bottom: calc(100% + 4px); width: 7px; height: 60vh; background: var(--rope); border-radius: 3px; }
+#splash .in-sign i.l { left: 18%; } #splash .in-sign i.r { right: 18%; }
+#splash .in-sea { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; }
+#splash .in-wave { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; animation: in-roll 3.2s linear infinite; }
+#splash .in-wave.back { fill: #156a80; height: 108%; animation-duration: 4.4s; animation-direction: reverse; }
+#splash .in-wave.front { fill: #0f5266; height: 82%; }
+#splash .in-boat { position: absolute; left: 50%; bottom: 66%; width: min(58vw, 250px); transform: translateX(-160vw); }
+#splash.play .in-boat { animation: in-sail 1.5s cubic-bezier(.16, .8, .3, 1) .05s forwards; }
+#splash .in-boat svg { display: block; width: 100%; transform-origin: 50% 90%; animation: in-bob 1.7s ease-in-out infinite; }
+#splash .in-flag { animation: in-flag .9s ease-in-out infinite alternate; transform-origin: 108px 44px; }
+#splash .buoy { position: absolute; left: 50%; bottom: 7%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%;
+  animation: spin 1.4s linear infinite;
   background: radial-gradient(circle closest-side, transparent 0 52%, #c9b48a 53% 56%, transparent 57%),
     conic-gradient(#e04a3a 0 10.5%, #f2dba6 10.5% 14.5%, #fbf7ee 14.5% 35.5%, #f2dba6 35.5% 39.5%, #e04a3a 39.5% 60.5%, #f2dba6 60.5% 64.5%, #fbf7ee 64.5% 85.5%, #f2dba6 85.5% 89.5%, #e04a3a 89.5%);
   -webkit-mask: radial-gradient(circle closest-side, transparent 52%, #000 53%); mask: radial-gradient(circle closest-side, transparent 52%, #000 53%); }
+#splash.play .buoy { opacity: 0; transition: opacity .3s; }
+/* leaving: the sign is pulled up, the boat sails on, the harbour of the game comes through */
+#splash.leave { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.12); }
+#splash.leave .in-sign { animation: in-lift .55s cubic-bezier(.5, 0, .9, .6) forwards; }
+#splash.leave .in-boat { animation: in-away .65s cubic-bezier(.5, 0, .9, .6) forwards; }
+#splash.quick .in-sign { animation: none; transform: translate(-50%, 0); }
+#splash.quick .in-boat { animation: none; transform: translateX(-50%); }
+#splash.quick, #splash.quick.leave { transform: none; transition: opacity .3s, visibility .3s; }
+/* should intro.js ever be missing, the splash still goes */
+body.ready #splash:not(.live) { opacity: 0; visibility: hidden; }
+/* a phone held sideways */
+@media (max-height: 520px) {
+  #splash .in-sign { top: 17%; font-size: min(7vh, 34px); }
+  #splash .in-boat { width: min(26vw, 170px); bottom: 56%; }
+  #splash .in-sea { height: 44%; }
+}
 @keyframes spin { to { transform: rotate(360deg); } }
-body.ready #splash { opacity: 0; visibility: hidden; }
-/* a phone held sideways: the game is made for upright play */
-#rotate { display: none; position: fixed; inset: 0; z-index: 250; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(15, 36, 56, .94); color: #fff; font-size: 18px; text-align: center; }
-#rotate svg { width: 84px; height: 84px; }
-@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) { #rotate { display: flex; } }
+@keyframes in-drop { from { transform: translate(-50%, -75vh) rotate(-5deg); } 70% { transform: translate(-50%, 6px) rotate(1.5deg); } to { transform: translate(-50%, 0) rotate(0); } }
+@keyframes in-lift { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -75vh) rotate(4deg); } }
+@keyframes in-sail { from { transform: translateX(-160vw); } to { transform: translateX(-50%); } }
+@keyframes in-away { from { transform: translateX(-50%); } to { transform: translateX(110vw); } }
+@keyframes in-bob { 0%, 100% { transform: translateY(0) rotate(-3.5deg); } 50% { transform: translateY(7px) rotate(3.5deg); } }
+@keyframes in-roll { to { transform: translateX(-50%); } }
+@keyframes in-flag { from { transform: skewY(-4deg); } to { transform: skewY(5deg) scaleX(.94); } }
 button { font: inherit; -webkit-appearance: none; appearance: none; }
 [hidden] { display: none !important; }
 #app { height: 100dvh; max-width: 640px; margin: 0 auto; position: relative; overflow: hidden; background: #2a86b6; }
@@ -203,7 +237,7 @@ body.three .screen::before {
 .big.nudge { animation: glow 1.6s ease-in-out infinite, nudge 1.6s ease-in-out infinite; }
 @keyframes glow { 0%, 100% { outline-color: rgba(255, 214, 120, 0); } 50% { outline-color: rgba(255, 220, 120, 1); } }
 @keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
-.mid { display: flex; gap: 7px; flex: none; }
+.mid { display: flex; gap: 8px; flex: none; }
 .round.sm { width: 44px; height: 44px; position: relative; }
 @media (max-width: 370px) { .round.sm { width: 40px; height: 40px; } .dock { gap: 7px; padding-left: 9px; padding-right: 9px; } .mid { gap: 5px; } }
 .round.sm span { position: absolute; top: 100%; margin-top: 8px; font-size: 10.5px; color: #fff3d6; white-space: nowrap; text-shadow: 0 1px 0 var(--wood-edge); }
@@ -616,4 +650,73 @@ body.three .screen::before {
 @media (min-height: 820px) { .menu-head { margin-top: 6vh; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
+
+/* ---------- adverts, languages, key hints ---------- */
+#adwall { position: fixed; inset: 0; z-index: 200; background: rgba(10, 30, 45, .6); }
+.langs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lang { min-height: 44px; padding: 8px 6px; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-size: 16px; font-weight: 700; color: var(--navy-lo);
+  background: var(--sail); box-shadow: inset 0 0 0 2px rgba(51, 104, 154, .25); }
+.lang.on { color: #fff; background: var(--navy); box-shadow: none; }
+.keys { display: none; margin: 0; width: 100%; text-align: center; color: #fff3d6; font-size: 12px; direction: ltr; }
+.keys kbd { display: inline-block; min-width: 22px; margin: 0 2px; padding: 2px 6px; border-radius: 6px; font: inherit; font-weight: 700; color: var(--navy-lo); background: var(--cream); box-shadow: 0 2px 0 var(--cream-edge); }
+
+/* long words in some languages: let labels shrink and wrap instead of spilling over */
+.btn { overflow-wrap: anywhere; line-height: 1.2; }
+.round.sm span { width: 50px; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.05; font-size: 9.5px; }
+.dock:has(.round.sm span:not(:empty)) { padding-bottom: 32px; }
+.round.count span { max-width: 46px; overflow: hidden; white-space: nowrap; }
+@media (max-width: 370px) { .mid { gap: 7px; } .round.sm span { width: 45px; font-size: 8.5px; } }
+.sign b, .sign span { text-align: center; }
+
+/* right-to-left languages: text flows from the right, the controls stay where the arrows point */
+.dock, .bar, .map-bar, .map-scroll, .menu-buttons .pair { direction: ltr; }
+[dir="rtl"] .dock span, [dir="rtl"] .sign, [dir="rtl"] .note, [dir="rtl"] #msg, [dir="rtl"] .chap-sign, [dir="rtl"] .fog-sign, [dir="rtl"] .fog-more, [dir="rtl"] .map-toast { direction: rtl; }
+[dir="rtl"] .rules { padding-left: 0; padding-right: 22px; }
+[dir="rtl"] .seal { right: auto; left: 18px; }
+[dir="rtl"] .seal ~ h2.praise { padding-right: 0; padding-left: 96px; }
+
+/* ---------- wide screens (desktop frames, tablets and phones held sideways) ---------- */
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) {
+  #app { max-width: none; }
+
+  /* game: sign and counter on the left, the harbour in the middle, the controls on the right */
+  #game:not([hidden]) { display: grid; grid-template-columns: clamp(170px, 22vw, 300px) minmax(0, 1fr) clamp(210px, 25vw, 320px); grid-template-rows: minmax(0, 1fr); gap: 0 10px; padding: 10px 12px; }
+  #game > header.bar { grid-column: 1; grid-row: 1; flex-direction: column; justify-content: flex-start; gap: 14px; padding-top: 8px; min-height: 0; }
+  #game > header.bar .sign { order: -1; margin-top: 24px; min-width: 0; width: 92%; }
+  #game > header.bar .round { flex: none; }
+  #game .note { position: relative; left: auto; top: auto; transform: none; width: 100%; font-size: 14px; max-height: 40vh; overflow: auto; }
+  #game .tip-open { position: relative; right: auto; top: auto; flex: none; }
+  #game > #stage { grid-column: 2; grid-row: 1; min-height: 0; }
+  #game > .dock { grid-column: 3; grid-row: 1; align-self: end; flex-wrap: wrap; justify-content: center; row-gap: 14px; margin: 0 0 6px; padding: 16px 10px 14px; }
+  #game > .dock .mid { order: 1; width: 100%; justify-content: center; margin-bottom: 18px; }
+  #game > .dock .big { order: 2; flex: 1 1 40%; min-height: 56px; }
+  #game > .dock .mag { order: 0; }
+  #game > .dock .keys { order: 3; }
+  #game > .dock #msg { bottom: calc(100% + 22px); }
+
+  /* title screen: the little harbour on the left, title and buttons on the right */
+  #menu:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 36vw, 380px); grid-template-rows: auto auto auto; align-content: center; gap: 10px 18px; padding: 10px 18px; }
+  #menu .demo-stage { grid-column: 1; grid-row: 1 / 4; min-height: 0; align-self: stretch; }
+  #menu .menu-head { grid-column: 2; grid-row: 1; margin-top: 0; }
+  #menu .menu-buttons { grid-column: 2; grid-row: 2; gap: 10px; width: 100%; }
+  #menu .menu-foot { grid-column: 2; grid-row: 3; margin: 4px 0 0; }
+  #menu .sign.title { margin-top: 24px; padding: 10px 18px 12px; }
+  #menu .logo { font-size: clamp(28px, 4vw, 46px); }
+  #menu .btn { min-height: 46px; padding: 9px 14px; font-size: 17px; }
+
+  .map-bar { left: 50% !important; right: auto !important; transform: translateX(-50%); width: min(560px, 94%); }
+}
+/* pointer devices see the keys */
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) { .keys { display: block; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  #game > header.bar { gap: 8px; }
+  #game > header.bar .sign { margin-top: 18px; padding: 6px 14px 7px; }
+  #game > header.bar .round { width: 46px; height: 46px; }
+  #game .note { font-size: 12.5px; line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
+  #game > .dock { row-gap: 8px; padding-top: 12px; }
+  #game > .dock .big { min-height: 46px; }
+  #game > .dock .mag { height: 38px; }
+  #menu .tagline { display: none; }
+  .sign .hang { display: none; }
 }

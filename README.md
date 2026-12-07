@@ -8,7 +8,8 @@ Play online: https://oxigex.github.io/countershift/ — or serve the folder (the
     python3 -m http.server 8765    # → http://127.0.0.1:8765
 
 `?dev=1` turns developer mode on (all levels open, Skip button, link to `debug.html`); `?dev=0` turns it off.
-`?lang=tr` / `?lang=en` sets the language. Keys: ←/→ move, 1–6 or Tab pick a group, Z undo, R restart, H hint.
+The game opens in English; Settings → Language offers 25 languages (`i18n-1/2/3.js`), `?lang=xx` forces one.
+On CrazyGames the language the platform reports is used (their rule), English if there is none. Keys: ←/→ move, 1–6 or Tab pick a group, Z undo, R restart, H hint.
 
 ## Look and feel
 The game draws a 3D harbour with three.js (`scene3d.js`, library in `vendor/three/`, MIT): a tilted
@@ -73,8 +74,8 @@ the map the newly opened stop pops into place. Screens fade in.
   their `?v=` version). Installable: manifest with PNG icons (192, 512, maskable) and an apple-touch-icon.
 - Hints: on the level's own shortest solution the next move is instant; off it, `hintworker.js` searches
   in a worker (up to 3 million positions), so no level freezes the screen.
-- Sound effects and music are separate switches; vibration can be turned off; language TR/EN.
-- Held sideways a notice asks for upright play; a lifebuoy spins while the game loads.
+- Sound effects and music are separate switches; vibration can be turned off; 25 languages.
+- Wide screens get a three-column layout (title, board, controls); a lifebuoy spins while the game loads.
 - Lost graphics (long in the background) are rebuilt; slow phones draw at a lower resolution.
 - Saves: a save from the earlier 1000-level campaign keeps levels 1-30 and continues from 31 at most.
 
@@ -113,6 +114,19 @@ difficulty has to be confirmed by playing. `deneme.html` holds twelve earlier sa
 The validator replays every stored solution with the real engine, re-proves optimal length by full BFS,
 checks that every special tile, mine, ferry, shark and long boat matters, and detects duplicates including
 rotated/mirrored copies.
+
+## CrazyGames
+`node tools/build-portal.js` builds `dist/countershift-crazygames.zip`. `platform.js` wraps their SDK:
+saves, player language, platform mute, gameplay events and an advert between levels (from level 11 on).
+Rewarded adverts are not used: their button is not allowed during play. Uploading is done by hand.
+Covers and preview videos are drawn from the game's 3D scene: `python3 tools/media-server.py FRAMES_DIR`, open
+http://127.0.0.1:8767/tools/media.html, run `await media.cover('landscape')` (or portrait, square) and
+`await media.video('landscape')` (or portrait), then join the frames with ffmpeg at 30 fps. Output: `store/`.
+
+## iPhone, iPad and Mac
+`node tools/build-apple.js` writes an Xcode project (one target, a WKWebView around the game; sources in
+`apple/`), store texts and a quick Mac build to `~/Desktop/Countershift-AppStore`. `apple/dev/main.swift` runs
+the app's web view off screen for tests and screenshots.
 
 ## Status
 Delay mechanic not implemented. Store packaging (Capacitor for iOS/Android, Tauri or Electron for
