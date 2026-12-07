@@ -8,7 +8,7 @@ function explore(L, s0, cap) {
   const states = [s0], dist = [0], edges = [], idx = new Map([[E.key(s0), 0]]);
   for (let i = 0; i < states.length; i++) {
     const s = states[i], out = [];
-    for (const r of E.reps(L, s)) for (const sg of [1, -1]) {
+    for (const r of E.reps(L, s)) for (const sg of L.moves) {
       const res = E.step(L, s, r, sg);
       if (!res) continue;
       const k = E.key(res.s);
@@ -180,7 +180,7 @@ function switchesTo(L, G) {
 }
 
 const MECH = [['slip', E.EV.SLIP], ['blocker', E.EV.BLOCK], ['gate', E.EV.GATE], ['rotate', E.EV.ROT], ['split', E.EV.SPLIT],
-  ['current', E.EV.CURRENT], ['bridge', E.EV.BRIDGE], ['ferry', E.EV.FERRY], ['long', E.EV.LONG]];
+  ['current', E.EV.CURRENT], ['bridge', E.EV.BRIDGE], ['ferry', E.EV.FERRY], ['long', E.EV.LONG], ['magnet', E.EV.MAGNET]];
 const clamp = v => Math.max(0, Math.min(1, v));
 
 /* Difficulty features (all derived from the complete state graph):
@@ -219,7 +219,7 @@ function analyze(L, G) {
     evAll |= ev;
     if (H[nxt] > H[cur]) detourOnPath = true;
     for (let i = 0; i < n; i++) if (S[cur][i] !== S[nxt][i]) moved[i] = 1;
-    solution.push(rep + (sg > 0 ? '+' : '-'));
+    solution.push(rep + (sg > 0 ? '+' : sg < 0 ? '-' : 'o'));
     cur = nxt;
   }
   const len = dg[0];
@@ -331,11 +331,11 @@ function tileProblems(level, len, cap = 80000) {
     const r = solveLen({ ...level, blocks }, cap);
     if (r === len || r === -2) bad.push(`ferry ${i} decorative`);
   });
-  // every mine and every shark has to matter
+  // every mine, magnet buoy and shark has to matter
   level.grid.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c !== '*') return;
+    if (c !== '*' && c !== 'O') return;
     const r = solveLen(withGrid(level, (cc, xx, yy) => (xx === x && yy === y ? '.' : cc)), cap);
-    if (r === len || r === -2) bad.push(`mine@${x},${y} decorative`);
+    if (r === len || r === -2) bad.push(`${c === 'O' ? 'buoy' : 'mine'}@${x},${y} decorative`);
   }));
   level.blocks.forEach((b, i) => {
     if (!b.sh) return;

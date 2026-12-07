@@ -16,13 +16,13 @@ function structural(lv) {
   const errs = [];
   const h = lv.grid.length, w = lv.grid[0].length;
   if (lv.grid.some(r => r.length !== w)) errs.push('grid not rectangular');
-  if (lv.grid.some(r => /[^.#RSGK^>v<B*]/.test(r))) errs.push('unknown tile');
+  if (lv.grid.some(r => /[^.#RSGK^>v<B*O]/.test(r))) errs.push('unknown tile');
   const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? lv.grid[y][x] : null);
   const starts = new Set(), targets = new Set();
   lv.blocks.forEach((b, i) => {
     if (!'URDL'.includes(b.d) || b.d.length !== 1) errs.push(`block ${i}: bad direction`);
     const c = at(b.x, b.y);
-    if (c === null || c === '#' || c === '*') errs.push(`block ${i}: start not on floor`);
+    if (c === null || c === '#' || c === '*' || c === 'O') errs.push(`block ${i}: start not on floor`);
     if (starts.has(b.y * w + b.x)) errs.push(`block ${i}: overlapping start`);
     starts.add(b.y * w + b.x);
     const D = 'URDL'.indexOf(b.d), bx = [0, 1, 0, -1][D], by = [-1, 0, 1, 0][D];

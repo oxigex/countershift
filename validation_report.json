@@ -1,7 +1,7 @@
 {
- "generatedAt": "2026-12-07T10:43:42.402Z",
+ "generatedAt": "2026-12-07T11:08:11.428Z",
  "generationSeed": "evolution (tools/campaign.js)",
- "validationSeconds": 33.722,
+ "validationSeconds": 45.847,
  "totalLevels": 300,
  "campaignTarget": 1000,
  "verifiedSolvable": 300,
@@ -10,13 +10,11 @@
  "solverTimeouts": 0,
  "levelsWithErrors": 0,
  "errors": [],
- "warnings": [
-  "level 285: 33 moves, 42 were asked"
- ],
+ "warnings": [],
  "difficulty": {
   "note": "actual = solver-derived proxy (0-100, weights are assumptions). Not human-measured.",
-  "spearmanTargetVsActual": 0.835,
-  "meanAbsCalibratedDiff": 10.29,
+  "spearmanTargetVsActual": 0.826,
+  "meanAbsCalibratedDiff": 10.47,
   "cycleTargetShape": [
    -3,
    -1,
@@ -30,16 +28,16 @@
    10
   ],
   "cycleMeasuredResidual": [
-   -16.7,
-   -1.9,
-   -0.4,
-   0.4,
+   -18.9,
+   -1.7,
+   0.2,
+   1.5,
+   2.1,
+   -2.7,
+   3.2,
    2,
-   -2.4,
-   3.6,
-   2.2,
-   4.3,
-   9.1
+   4.8,
+   9.5
   ],
   "onboardingSpikesOver15": [
    {
@@ -48,7 +46,7 @@
    }
   ],
   "mindNote": "mind = how much thinking a level asks for (search effort of a thoughtful player, forced steps back, tempting wrong moves, length); see tools/analyze.js",
-  "spearmanTargetVsMind": 0.935,
+  "spearmanTargetVsMind": 0.938,
   "chapterDips": [
    "201-220"
   ]
@@ -145,22 +143,22 @@
   {
    "chapter": 9,
    "levels": "161-180",
-   "avgSwitches": 10.8,
-   "avgOptimalLength": 26.05,
-   "avgActualDifficulty": 86.8,
-   "avgMind": 73.6,
-   "medianEffort": 1078,
-   "greedySolvable": 0,
-   "avgRandomSolve40": 0
+   "avgSwitches": 11.1,
+   "avgOptimalLength": 25.95,
+   "avgActualDifficulty": 84.6,
+   "avgMind": 74.6,
+   "medianEffort": 2455,
+   "greedySolvable": 1,
+   "avgRandomSolve40": 0.009
   },
   {
    "chapter": 10,
    "levels": "181-200",
-   "avgSwitches": 12.9,
-   "avgOptimalLength": 27.6,
-   "avgActualDifficulty": 91.2,
-   "avgMind": 79.2,
-   "medianEffort": 2796,
+   "avgSwitches": 12.2,
+   "avgOptimalLength": 27.8,
+   "avgActualDifficulty": 90.4,
+   "avgMind": 77.9,
+   "medianEffort": 1704,
    "greedySolvable": 0,
    "avgRandomSolve40": 0
   },
@@ -211,32 +209,33 @@
   {
    "chapter": 15,
    "levels": "281-300",
-   "avgSwitches": 20.3,
-   "avgOptimalLength": 44.1,
-   "avgActualDifficulty": 95.2,
-   "avgMind": 87.4,
-   "medianEffort": 19958,
+   "avgSwitches": 21.2,
+   "avgOptimalLength": 44.65,
+   "avgActualDifficulty": 94.8,
+   "avgMind": 88.8,
+   "medianEffort": 15785,
    "greedySolvable": 0,
    "avgRandomSolve40": 0
   }
  ],
  "mechanicsDistribution": {
-  "link": 283,
-  "slip": 281,
-  "blocker": 264,
-  "gate": 51,
-  "rotate": 29,
-  "long": 126,
+  "link": 281,
+  "slip": 279,
+  "blocker": 262,
+  "gate": 47,
+  "rotate": 22,
+  "long": 132,
   "split": 19,
   "current": 55,
-  "bridge": 29,
-  "ferry": 19
+  "bridge": 23,
+  "ferry": 19,
+  "magnet": 35
  },
  "familyDistribution": {
-  "balancing": 4,
-  "sacrifice": 127,
-  "sequence": 26,
-  "system": 143
+  "balancing": 5,
+  "sacrifice": 132,
+  "sequence": 31,
+  "system": 132
  },
  "playtesting": "not performed",
  "completionRates": "design targets only, no player data",
@@ -333,8 +332,8 @@
     "switches": 0,
     "mind": 12.8
    },
-   "calibrated": 7.5,
-   "diff": 3
+   "calibrated": 9,
+   "diff": 4.5
   },
   {
    "id": 4,
@@ -366,8 +365,8 @@
     "switches": 0,
     "mind": 16.1
    },
-   "calibrated": 9,
-   "diff": 3
+   "calibrated": 10.5,
+   "diff": 4.5
   },
   {
    "id": 5,
@@ -1611,8 +1610,8 @@
     "switches": 2,
     "mind": 21.5
    },
-   "calibrated": 6,
-   "diff": -5
+   "calibrated": 7.5,
+   "diff": -3.5
   },
   {
    "id": 42,
@@ -2610,8 +2609,8 @@
     "switches": 9,
     "mind": 65.4
    },
-   "calibrated": 44,
-   "diff": 7
+   "calibrated": 45,
+   "diff": 8
   },
   {
    "id": 71,
@@ -2922,8 +2921,8 @@
     "switches": 8,
     "mind": 61.9
    },
-   "calibrated": 40.5,
-   "diff": 6.5
+   "calibrated": 41,
+   "diff": 7
   },
   {
    "id": 80,
@@ -3655,8 +3654,8 @@
     "switches": 11,
     "mind": 74.8
    },
-   "calibrated": 49,
-   "diff": 0
+   "calibrated": 48,
+   "diff": -1
   },
   {
    "id": 101,
@@ -3757,8 +3756,8 @@
     "switches": 8,
     "mind": 55
    },
-   "calibrated": 38,
-   "diff": 5
+   "calibrated": 39,
+   "diff": 6
   },
   {
    "id": 104,
@@ -4075,8 +4074,8 @@
     "switches": 8,
     "mind": 55
    },
-   "calibrated": 39,
-   "diff": 6
+   "calibrated": 40,
+   "diff": 7
   },
   {
    "id": 113,
@@ -4110,8 +4109,8 @@
     "switches": 8,
     "mind": 62.3
    },
-   "calibrated": 36,
-   "diff": 2
+   "calibrated": 37,
+   "diff": 3
   },
   {
    "id": 114,
@@ -4253,8 +4252,8 @@
     "switches": 10,
     "mind": 65.9
    },
-   "calibrated": 34.5,
-   "diff": -3.5
+   "calibrated": 35,
+   "diff": -3
   },
   {
    "id": 118,
@@ -4289,8 +4288,8 @@
     "switches": 10,
     "mind": 72.3
    },
-   "calibrated": 43.5,
-   "diff": 2.5
+   "calibrated": 43,
+   "diff": 2
   },
   {
    "id": 119,
@@ -4358,8 +4357,8 @@
     "switches": 13,
     "mind": 77.8
    },
-   "calibrated": 68,
-   "diff": 15
+   "calibrated": 69,
+   "diff": 16
   },
   {
    "id": 121,
@@ -4712,8 +4711,8 @@
     "switches": 12,
     "mind": 78.1
    },
-   "calibrated": 65,
-   "diff": 16
+   "calibrated": 68,
+   "diff": 19
   },
   {
    "id": 131,
@@ -4748,8 +4747,8 @@
     "switches": 7,
     "mind": 65.7
    },
-   "calibrated": 44,
-   "diff": 8
+   "calibrated": 43.5,
+   "diff": 7.5
   },
   {
    "id": 132,
@@ -4891,8 +4890,8 @@
     "switches": 12,
     "mind": 72.3
    },
-   "calibrated": 69,
-   "diff": 24
+   "calibrated": 71,
+   "diff": 26
   },
   {
    "id": 136,
@@ -5034,8 +5033,8 @@
     "switches": 11,
     "mind": 76.1
    },
-   "calibrated": 68,
-   "diff": 20
+   "calibrated": 71,
+   "diff": 23
   },
   {
    "id": 140,
@@ -5178,8 +5177,8 @@
     "switches": 10,
     "mind": 71.2
    },
-   "calibrated": 34,
-   "diff": -9
+   "calibrated": 34.5,
+   "diff": -8.5
   },
   {
    "id": 144,
@@ -5249,8 +5248,8 @@
     "switches": 11,
     "mind": 74.8
    },
-   "calibrated": 80,
-   "diff": 32
+   "calibrated": 78,
+   "diff": 30
   },
   {
    "id": 146,
@@ -5357,8 +5356,8 @@
     "switches": 12,
     "mind": 71.8
    },
-   "calibrated": 71,
-   "diff": 23
+   "calibrated": 72,
+   "diff": 24
   },
   {
    "id": 149,
@@ -5428,8 +5427,8 @@
     "switches": 14,
     "mind": 82.6
    },
-   "calibrated": 75,
-   "diff": 20
+   "calibrated": 72,
+   "diff": 17
   },
   {
    "id": 151,
@@ -5500,8 +5499,8 @@
     "switches": 10,
     "mind": 75.7
    },
-   "calibrated": 52,
-   "diff": 8
+   "calibrated": 49,
+   "diff": 5
   },
   {
    "id": 153,
@@ -5681,8 +5680,8 @@
     "switches": 11,
     "mind": 76.8
    },
-   "calibrated": 101,
-   "diff": 53
+   "calibrated": 99,
+   "diff": 51
   },
   {
    "id": 158,
@@ -5716,8 +5715,8 @@
     "switches": 13,
     "mind": 81.1
    },
-   "calibrated": 52,
-   "diff": 3
+   "calibrated": 53,
+   "diff": 4
   },
   {
    "id": 159,
@@ -5752,8 +5751,8 @@
     "switches": 12,
     "mind": 77.5
    },
-   "calibrated": 80,
-   "diff": 28
+   "calibrated": 79,
+   "diff": 27
   },
   {
    "id": 160,
@@ -5793,737 +5792,742 @@
   },
   {
    "id": 161,
-   "target": 44,
-   "len": 19,
+   "target": 11,
+   "len": 7,
    "optimal": true,
-   "actual": 80.1,
-   "mind": 62.5,
-   "family": "sacrifice",
+   "actual": 20.2,
+   "mind": 21,
+   "family": "balancing",
    "mechanics": [
-    "link",
-    "slip",
-    "blocker"
+    "magnet"
    ],
    "features": {
-    "len": 19,
-    "decisionBits": 33.33,
-    "deceptive": 14,
-    "forcedSteps": 11,
-    "mechanics": 2,
-    "detour": 1,
-    "states": 2835,
-    "families": 3,
+    "len": 7,
+    "decisionBits": 9.55,
+    "deceptive": 2,
+    "forcedSteps": 2,
+    "mechanics": 1,
+    "detour": 0,
+    "states": 232,
+    "families": 0,
     "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 976,
+    "greedySolves": true,
+    "randomSolve40": 0.181,
+    "effort": 8,
     "rise": 0,
-    "regress": 2,
-    "switches": 9,
-    "mind": 62.5
+    "regress": 0,
+    "switches": 2,
+    "mind": 21
    },
-   "calibrated": 40,
-   "diff": -4
+   "calibrated": 6,
+   "diff": -5
   },
   {
    "id": 162,
    "target": 45,
-   "len": 26,
+   "len": 23,
    "optimal": true,
-   "actual": 76.5,
-   "mind": 74,
-   "family": "system",
+   "actual": 79,
+   "mind": 70.5,
+   "family": "sacrifice",
    "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "rotate"
+    "magnet"
    ],
    "features": {
-    "len": 26,
-    "decisionBits": 42.93,
-    "deceptive": 10,
-    "forcedSteps": 2,
-    "mechanics": 3,
+    "len": 23,
+    "decisionBits": 37.85,
+    "deceptive": 34,
+    "forcedSteps": 10,
+    "mechanics": 1,
     "detour": 1,
-    "states": 63786,
-    "families": 4,
-    "groups": 4,
+    "states": 7760,
+    "families": 1,
+    "groups": 5,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 10229,
+    "effort": 495,
     "rise": 0,
-    "regress": 5,
-    "switches": 7,
-    "mind": 74
+    "regress": 3,
+    "switches": 8,
+    "mind": 70.5
    },
-   "calibrated": 35,
-   "diff": -10
+   "calibrated": 37.5,
+   "diff": -7.5
   },
   {
    "id": 163,
    "target": 48,
-   "len": 28,
+   "len": 22,
    "optimal": true,
-   "actual": 92.4,
-   "mind": 74.2,
-   "family": "system",
+   "actual": 90.2,
+   "mind": 78.4,
+   "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "gate",
-    "rotate",
-    "long"
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 28,
-    "decisionBits": 50.79,
-    "deceptive": 27,
-    "forcedSteps": 12,
-    "mechanics": 5,
+    "len": 22,
+    "decisionBits": 44.97,
+    "deceptive": 38,
+    "forcedSteps": 13,
+    "mechanics": 4,
     "detour": 1,
-    "states": 13690,
-    "families": 4,
+    "states": 26000,
+    "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 4227,
-    "rise": 3,
-    "regress": 6,
-    "switches": 7,
-    "mind": 74.2
+    "effort": 9288,
+    "rise": 2,
+    "regress": 4,
+    "switches": 11,
+    "mind": 78.4
    },
-   "calibrated": 62,
-   "diff": 14
+   "calibrated": 54,
+   "diff": 6
   },
   {
    "id": 164,
    "target": 49,
-   "len": 25,
+   "len": 28,
    "optimal": true,
-   "actual": 86.6,
-   "mind": 71.4,
+   "actual": 95.4,
+   "mind": 77.3,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
     "gate",
-    "long"
+    "magnet"
    ],
    "features": {
-    "len": 25,
-    "decisionBits": 45.61,
-    "deceptive": 32,
-    "forcedSteps": 9,
+    "len": 28,
+    "decisionBits": 54.38,
+    "deceptive": 56,
+    "forcedSteps": 21,
     "mechanics": 4,
     "detour": 1,
-    "states": 5970,
+    "states": 25931,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 1918,
+    "effort": 6746,
     "rise": 0,
-    "regress": 3,
+    "regress": 5,
     "switches": 9,
-    "mind": 71.4
+    "mind": 77.3
    },
-   "calibrated": 48,
-   "diff": -1
+   "calibrated": 76,
+   "diff": 27
   },
   {
    "id": 165,
    "target": 52,
-   "len": 25,
+   "len": 27,
    "optimal": true,
-   "actual": 91.6,
-   "mind": 76.4,
-   "family": "sacrifice",
+   "actual": 79.2,
+   "mind": 80.1,
+   "family": "sequence",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "gate",
-    "long"
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 25,
-    "decisionBits": 56.01,
-    "deceptive": 26,
-    "forcedSteps": 16,
+    "len": 27,
+    "decisionBits": 29.07,
+    "deceptive": 30,
+    "forcedSteps": 2,
     "mechanics": 4,
-    "detour": 1,
-    "states": 2605,
+    "detour": 0.8,
+    "states": 18978,
     "families": 3,
     "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 585,
+    "effort": 9583,
     "rise": 0,
-    "regress": 4,
+    "regress": 3,
     "switches": 11,
-    "mind": 76.4
+    "mind": 80.1
    },
-   "calibrated": 60,
-   "diff": 8
+   "calibrated": 38,
+   "diff": -14
   },
   {
    "id": 166,
    "target": 45,
    "len": 25,
    "optimal": true,
-   "actual": 91.8,
-   "mind": 67.8,
-   "family": "sacrifice",
+   "actual": 77.2,
+   "mind": 73.8,
+   "family": "sequence",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "gate",
-    "long"
+    "long",
+    "magnet"
    ],
    "features": {
     "len": 25,
-    "decisionBits": 47.38,
-    "deceptive": 32,
-    "forcedSteps": 16,
+    "decisionBits": 26.2,
+    "deceptive": 23,
+    "forcedSteps": 2,
     "mechanics": 4,
-    "detour": 1,
-    "states": 4365,
+    "detour": 0.8,
+    "states": 15421,
     "families": 3,
-    "groups": 3,
+    "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 1256,
+    "effort": 9977,
     "rise": 0,
-    "regress": 2,
-    "switches": 8,
-    "mind": 67.8
+    "regress": 1,
+    "switches": 9,
+    "mind": 73.8
    },
-   "calibrated": 61,
-   "diff": 16
+   "calibrated": 36,
+   "diff": -9
   },
   {
    "id": 167,
    "target": 49,
    "len": 25,
    "optimal": true,
-   "actual": 89.3,
-   "mind": 71.3,
+   "actual": 92.9,
+   "mind": 71.2,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
-    "blocker"
+    "blocker",
+    "long",
+    "magnet"
    ],
    "features": {
     "len": 25,
-    "decisionBits": 48.35,
-    "deceptive": 33,
+    "decisionBits": 42.99,
+    "deceptive": 26,
     "forcedSteps": 18,
-    "mechanics": 2,
+    "mechanics": 4,
     "detour": 1,
-    "states": 4460,
+    "states": 1577,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 979,
+    "effort": 590,
     "rise": 0,
-    "regress": 6,
-    "switches": 9,
-    "mind": 71.3
+    "regress": 2,
+    "switches": 11,
+    "mind": 71.2
    },
-   "calibrated": 53,
-   "diff": 4
+   "calibrated": 65,
+   "diff": 16
   },
   {
    "id": 168,
    "target": 53,
    "len": 25,
    "optimal": true,
-   "actual": 90.4,
-   "mind": 65.8,
+   "actual": 87.9,
+   "mind": 78.6,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
-    "blocker"
+    "blocker",
+    "magnet"
    ],
    "features": {
     "len": 25,
-    "decisionBits": 44.51,
-    "deceptive": 26,
-    "forcedSteps": 23,
-    "mechanics": 2,
+    "decisionBits": 47.79,
+    "deceptive": 32,
+    "forcedSteps": 13,
+    "mechanics": 3,
     "detour": 1,
-    "states": 1551,
+    "states": 12950,
     "families": 3,
-    "groups": 2,
+    "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 217,
+    "effort": 1889,
     "rise": 0,
     "regress": 2,
     "switches": 12,
-    "mind": 65.8
+    "mind": 78.6
    },
-   "calibrated": 55,
-   "diff": 2
+   "calibrated": 50,
+   "diff": -3
   },
   {
    "id": 169,
    "target": 54,
-   "len": 28,
+   "len": 27,
    "optimal": true,
-   "actual": 78,
-   "mind": 79.4,
-   "family": "sacrifice",
+   "actual": 93.1,
+   "mind": 84.7,
+   "family": "sequence",
    "mechanics": [
     "link",
     "slip",
-    "blocker"
+    "blocker",
+    "gate",
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 28,
-    "decisionBits": 38.64,
-    "deceptive": 25,
-    "forcedSteps": 3,
-    "mechanics": 2,
-    "detour": 1,
-    "states": 4446,
+    "len": 27,
+    "decisionBits": 46.64,
+    "deceptive": 31,
+    "forcedSteps": 17,
+    "mechanics": 5,
+    "detour": 0.8,
+    "states": 23567,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 1712,
-    "rise": 0,
-    "regress": 5,
-    "switches": 13,
-    "mind": 79.4
+    "effort": 12016,
+    "rise": 1,
+    "regress": 3,
+    "switches": 14,
+    "mind": 84.7
    },
-   "calibrated": 37,
-   "diff": -17
+   "calibrated": 65,
+   "diff": 11
   },
   {
    "id": 170,
    "target": 60,
    "len": 31,
    "optimal": true,
-   "actual": 90.7,
-   "mind": 83.2,
-   "family": "system",
+   "actual": 94.5,
+   "mind": 84.3,
+   "family": "sequence",
    "mechanics": [
     "link",
     "slip",
     "blocker",
     "gate",
-    "rotate",
-    "long"
+    "long",
+    "magnet"
    ],
    "features": {
     "len": 31,
-    "decisionBits": 48.6,
-    "deceptive": 33,
-    "forcedSteps": 10,
+    "decisionBits": 61.23,
+    "deceptive": 49,
+    "forcedSteps": 19,
     "mechanics": 5,
-    "detour": 1,
-    "states": 7194,
-    "families": 4,
+    "detour": 0.8,
+    "states": 15107,
+    "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 2477,
+    "effort": 2455,
     "rise": 0,
-    "regress": 4,
-    "switches": 15,
-    "mind": 83.2
+    "regress": 8,
+    "switches": 13,
+    "mind": 84.3
    },
-   "calibrated": 57,
-   "diff": -3
+   "calibrated": 72,
+   "diff": 12
   },
   {
    "id": 171,
    "target": 45,
-   "len": 21,
+   "len": 26,
    "optimal": true,
-   "actual": 82.5,
-   "mind": 61.2,
-   "family": "sacrifice",
+   "actual": 77.4,
+   "mind": 71.6,
+   "family": "sequence",
    "mechanics": [
     "link",
     "slip",
-    "blocker"
+    "blocker",
+    "magnet"
    ],
    "features": {
-    "len": 21,
-    "decisionBits": 29.68,
-    "deceptive": 13,
-    "forcedSteps": 14,
-    "mechanics": 2,
-    "detour": 1,
-    "states": 767,
+    "len": 26,
+    "decisionBits": 37.92,
+    "deceptive": 26,
+    "forcedSteps": 2,
+    "mechanics": 3,
+    "detour": 0.8,
+    "states": 5617,
     "families": 3,
-    "groups": 2,
+    "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 458,
+    "effort": 1652,
     "rise": 0,
-    "regress": 5,
-    "switches": 10,
-    "mind": 61.2
+    "regress": 1,
+    "switches": 9,
+    "mind": 71.6
    },
-   "calibrated": 41,
-   "diff": -4
+   "calibrated": 36,
+   "diff": -9
   },
   {
    "id": 172,
    "target": 48,
-   "len": 22,
+   "len": 28,
    "optimal": true,
-   "actual": 87.5,
-   "mind": 72.6,
-   "family": "sacrifice",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker"
-   ],
-   "features": {
-    "len": 22,
-    "decisionBits": 47.65,
-    "deceptive": 32,
-    "forcedSteps": 16,
-    "mechanics": 2,
-    "detour": 1,
-    "states": 1750,
-    "families": 3,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 926,
-    "rise": 0,
-    "regress": 7,
-    "switches": 10,
-    "mind": 72.6
-   },
-   "calibrated": 49,
-   "diff": 1
-  },
-  {
-   "id": 173,
-   "target": 49,
-   "len": 26,
-   "optimal": true,
-   "actual": 83.4,
-   "mind": 77.7,
+   "actual": 91.5,
+   "mind": 78.7,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "long"
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 26,
-    "decisionBits": 40.51,
-    "deceptive": 38,
-    "forcedSteps": 8,
-    "mechanics": 3,
+    "len": 28,
+    "decisionBits": 60.05,
+    "deceptive": 56,
+    "forcedSteps": 15,
+    "mechanics": 4,
     "detour": 1,
-    "states": 1495,
+    "states": 18187,
     "families": 3,
     "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 1078,
-    "rise": 3,
-    "regress": 8,
+    "effort": 8711,
+    "rise": 0,
+    "regress": 2,
     "switches": 9,
-    "mind": 77.7
+    "mind": 78.7
    },
-   "calibrated": 42,
-   "diff": -7
+   "calibrated": 60,
+   "diff": 12
+  },
+  {
+   "id": 173,
+   "target": 49,
+   "len": 25,
+   "optimal": true,
+   "actual": 92.9,
+   "mind": 71.2,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long",
+    "magnet"
+   ],
+   "features": {
+    "len": 25,
+    "decisionBits": 42.99,
+    "deceptive": 26,
+    "forcedSteps": 18,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 1577,
+    "families": 3,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 590,
+    "rise": 0,
+    "regress": 2,
+    "switches": 11,
+    "mind": 71.2
+   },
+   "calibrated": 65,
+   "diff": 16
   },
   {
    "id": 174,
    "target": 52,
    "len": 25,
    "optimal": true,
-   "actual": 87.8,
-   "mind": 75,
-   "family": "system",
+   "actual": 87.9,
+   "mind": 78.6,
+   "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "rotate"
+    "magnet"
    ],
    "features": {
     "len": 25,
-    "decisionBits": 51.18,
-    "deceptive": 11,
-    "forcedSteps": 16,
+    "decisionBits": 47.79,
+    "deceptive": 32,
+    "forcedSteps": 13,
     "mechanics": 3,
     "detour": 1,
-    "states": 38280,
-    "families": 4,
-    "groups": 3,
+    "states": 12950,
+    "families": 3,
+    "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 5612,
+    "effort": 1889,
     "rise": 0,
     "regress": 2,
     "switches": 12,
-    "mind": 75
+    "mind": 78.6
    },
-   "calibrated": 50,
-   "diff": -2
+   "calibrated": 52,
+   "diff": 0
   },
   {
    "id": 175,
    "target": 53,
-   "len": 29,
+   "len": 30,
    "optimal": true,
-   "actual": 85.8,
-   "mind": 73.8,
+   "actual": 95.9,
+   "mind": 80.7,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "long"
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 29,
-    "decisionBits": 44.74,
-    "deceptive": 40,
-    "forcedSteps": 11,
-    "mechanics": 3,
+    "len": 30,
+    "decisionBits": 74.97,
+    "deceptive": 50,
+    "forcedSteps": 24,
+    "mechanics": 4,
     "detour": 1,
-    "states": 2221,
+    "states": 105912,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 980,
+    "effort": 23922,
     "rise": 0,
-    "regress": 5,
-    "switches": 10,
-    "mind": 73.8
+    "regress": 2,
+    "switches": 12,
+    "mind": 80.7
    },
-   "calibrated": 45,
-   "diff": -8
+   "calibrated": 79,
+   "diff": 26
   },
   {
    "id": 176,
    "target": 49,
-   "len": 27,
+   "len": 23,
    "optimal": true,
-   "actual": 79,
-   "mind": 68.9,
+   "actual": 87.6,
+   "mind": 71.8,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "long"
+    "magnet"
    ],
    "features": {
-    "len": 27,
-    "decisionBits": 32.13,
-    "deceptive": 22,
-    "forcedSteps": 2,
+    "len": 23,
+    "decisionBits": 36.58,
+    "deceptive": 33,
+    "forcedSteps": 13,
     "mechanics": 3,
     "detour": 1,
-    "states": 1764,
+    "states": 4605,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 591,
+    "effort": 858,
     "rise": 0,
-    "regress": 3,
-    "switches": 10,
-    "mind": 68.9
+    "regress": 2,
+    "switches": 12,
+    "mind": 71.8
    },
-   "calibrated": 37,
-   "diff": -12
+   "calibrated": 49,
+   "diff": 0
   },
   {
    "id": 177,
    "target": 53,
-   "len": 24,
+   "len": 28,
    "optimal": true,
-   "actual": 95.3,
-   "mind": 78.9,
-   "family": "system",
+   "actual": 74.2,
+   "mind": 73.4,
+   "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "gate",
-    "rotate"
+    "magnet"
    ],
    "features": {
-    "len": 24,
-    "decisionBits": 46.58,
-    "deceptive": 22,
-    "forcedSteps": 19,
-    "mechanics": 4,
+    "len": 28,
+    "decisionBits": 29.69,
+    "deceptive": 8,
+    "forcedSteps": 5,
+    "mechanics": 3,
     "detour": 1,
-    "states": 4172,
-    "families": 4,
+    "states": 3380,
+    "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 1392,
+    "effort": 1537,
     "rise": 0,
-    "regress": 5,
+    "regress": 4,
     "switches": 13,
-    "mind": 78.9
+    "mind": 73.4
    },
-   "calibrated": 78,
-   "diff": 25
+   "calibrated": 34,
+   "diff": -19
   },
   {
    "id": 178,
    "target": 54,
-   "len": 28,
+   "len": 29,
    "optimal": true,
-   "actual": 92.7,
-   "mind": 78.2,
+   "actual": 95.5,
+   "mind": 81.1,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "long"
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 28,
-    "decisionBits": 56.92,
-    "deceptive": 44,
-    "forcedSteps": 20,
-    "mechanics": 3,
+    "len": 29,
+    "decisionBits": 63.84,
+    "deceptive": 46,
+    "forcedSteps": 25,
+    "mechanics": 4,
     "detour": 1,
-    "states": 3265,
+    "states": 35655,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 731,
+    "effort": 2716,
     "rise": 0,
-    "regress": 5,
+    "regress": 4,
     "switches": 13,
-    "mind": 78.2
+    "mind": 81.1
    },
-   "calibrated": 64,
-   "diff": 10
+   "calibrated": 76,
+   "diff": 22
   },
   {
    "id": 179,
    "target": 57,
-   "len": 26,
+   "len": 29,
    "optimal": true,
-   "actual": 79,
-   "mind": 72,
+   "actual": 86.6,
+   "mind": 80.6,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "long"
+    "magnet"
    ],
    "features": {
-    "len": 26,
-    "decisionBits": 30.77,
-    "deceptive": 15,
-    "forcedSteps": 2,
+    "len": 29,
+    "decisionBits": 50.68,
+    "deceptive": 55,
+    "forcedSteps": 11,
     "mechanics": 3,
     "detour": 1,
-    "states": 2077,
+    "states": 23195,
     "families": 3,
-    "groups": 3,
+    "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 297,
+    "effort": 675,
     "rise": 0,
-    "regress": 3,
+    "regress": 2,
     "switches": 14,
-    "mind": 72
+    "mind": 80.6
    },
-   "calibrated": 37.5,
-   "diff": -19.5
+   "calibrated": 48,
+   "diff": -9
   },
   {
    "id": 180,
    "target": 68,
    "len": 36,
    "optimal": true,
-   "actual": 96.5,
-   "mind": 87.7,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "gate",
-    "rotate"
-   ],
-   "features": {
-    "len": 36,
-    "decisionBits": 69.66,
-    "deceptive": 53,
-    "forcedSteps": 20,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 14030,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 10228,
-    "rise": 0,
-    "regress": 6,
-    "switches": 16,
-    "mind": 87.7
-   },
-   "calibrated": 86,
-   "diff": 18
-  },
-  {
-   "id": 181,
-   "target": 48,
-   "len": 22,
-   "optimal": true,
-   "actual": 82.4,
-   "mind": 64.1,
+   "actual": 93.4,
+   "mind": 83.6,
    "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
-    "blocker"
+    "blocker",
+    "magnet"
    ],
    "features": {
-    "len": 22,
-    "decisionBits": 41.12,
-    "deceptive": 31,
-    "forcedSteps": 9,
-    "mechanics": 2,
+    "len": 36,
+    "decisionBits": 75.64,
+    "deceptive": 42,
+    "forcedSteps": 30,
+    "mechanics": 3,
     "detour": 1,
-    "states": 3135,
+    "states": 25578,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 234,
+    "effort": 13809,
     "rise": 0,
-    "regress": 3,
-    "switches": 9,
-    "mind": 64.1
+    "regress": 2,
+    "switches": 17,
+    "mind": 83.6
+   },
+   "calibrated": 68,
+   "diff": 0
+  },
+  {
+   "id": 181,
+   "target": 48,
+   "len": 25,
+   "optimal": true,
+   "actual": 81.8,
+   "mind": 73.2,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "magnet"
+   ],
+   "features": {
+    "len": 25,
+    "decisionBits": 33.96,
+    "deceptive": 30,
+    "forcedSteps": 5,
+    "mechanics": 3,
+    "detour": 1,
+    "states": 9599,
+    "families": 3,
+    "groups": 4,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 5770,
+    "rise": 1,
+    "regress": 6,
+    "switches": 6,
+    "mind": 73.2
    },
    "calibrated": 41,
    "diff": -7
@@ -6531,44 +6535,45 @@
   {
    "id": 182,
    "target": 49,
-   "len": 21,
+   "len": 20,
    "optimal": true,
-   "actual": 87.9,
-   "mind": 70.2,
-   "family": "sacrifice",
+   "actual": 87.3,
+   "mind": 68.7,
+   "family": "system",
    "mechanics": [
     "link",
     "slip",
     "blocker",
+    "current",
     "long"
    ],
    "features": {
-    "len": 21,
-    "decisionBits": 47.23,
-    "deceptive": 30,
-    "forcedSteps": 15,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 2328,
-    "families": 3,
+    "len": 20,
+    "decisionBits": 36.07,
+    "deceptive": 28,
+    "forcedSteps": 14,
+    "mechanics": 4,
+    "detour": 0.8,
+    "states": 1514,
+    "families": 4,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 912,
-    "rise": 0,
-    "regress": 4,
+    "effort": 1111,
+    "rise": 2,
+    "regress": 3,
     "switches": 10,
-    "mind": 70.2
+    "mind": 68.7
    },
-   "calibrated": 52,
-   "diff": 3
+   "calibrated": 49,
+   "diff": 0
   },
   {
    "id": 183,
    "target": 52,
-   "len": 28,
+   "len": 26,
    "optimal": true,
-   "actual": 87.1,
+   "actual": 96.3,
    "mind": 72.3,
    "family": "system",
    "mechanics": [
@@ -6579,33 +6584,138 @@
     "long"
    ],
    "features": {
-    "len": 28,
-    "decisionBits": 41.52,
-    "deceptive": 23,
-    "forcedSteps": 8,
+    "len": 26,
+    "decisionBits": 59.26,
+    "deceptive": 31,
+    "forcedSteps": 21,
     "mechanics": 4,
     "detour": 1,
-    "states": 5376,
+    "states": 8568,
     "families": 4,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 598,
+    "effort": 795,
     "rise": 0,
     "regress": 4,
     "switches": 10,
     "mind": 72.3
    },
-   "calibrated": 49,
-   "diff": -3
+   "calibrated": 84,
+   "diff": 32
   },
   {
    "id": 184,
    "target": 53,
-   "len": 26,
+   "len": 24,
    "optimal": true,
-   "actual": 83.4,
-   "mind": 74.1,
+   "actual": 92.5,
+   "mind": 73.4,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long"
+   ],
+   "features": {
+    "len": 24,
+    "decisionBits": 46.63,
+    "deceptive": 21,
+    "forcedSteps": 23,
+    "mechanics": 3,
+    "detour": 1,
+    "states": 1914,
+    "families": 3,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 772,
+    "rise": 0,
+    "regress": 3,
+    "switches": 12,
+    "mind": 73.4
+   },
+   "calibrated": 64,
+   "diff": 11
+  },
+  {
+   "id": 185,
+   "target": 57,
+   "len": 28,
+   "optimal": true,
+   "actual": 84.1,
+   "mind": 81.1,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "magnet"
+   ],
+   "features": {
+    "len": 28,
+    "decisionBits": 45.16,
+    "deceptive": 40,
+    "forcedSteps": 8,
+    "mechanics": 3,
+    "detour": 1,
+    "states": 9746,
+    "families": 3,
+    "groups": 4,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 1704,
+    "rise": 0,
+    "regress": 4,
+    "switches": 12,
+    "mind": 81.1
+   },
+   "calibrated": 44,
+   "diff": -13
+  },
+  {
+   "id": 186,
+   "target": 50,
+   "len": 21,
+   "optimal": true,
+   "actual": 85.7,
+   "mind": 73.8,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "current"
+   ],
+   "features": {
+    "len": 21,
+    "decisionBits": 39.48,
+    "deceptive": 31,
+    "forcedSteps": 10,
+    "mechanics": 3,
+    "detour": 1,
+    "states": 5565,
+    "families": 4,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 1028,
+    "rise": 0,
+    "regress": 4,
+    "switches": 12,
+    "mind": 73.8
+   },
+   "calibrated": 45,
+   "diff": -5
+  },
+  {
+   "id": 187,
+   "target": 54,
+   "len": 27,
+   "optimal": true,
+   "actual": 88.2,
+   "mind": 72.7,
    "family": "sacrifice",
    "mechanics": [
     "link",
@@ -6613,68 +6723,33 @@
     "blocker"
    ],
    "features": {
-    "len": 26,
-    "decisionBits": 33.67,
-    "deceptive": 20,
-    "forcedSteps": 11,
+    "len": 27,
+    "decisionBits": 54.03,
+    "deceptive": 37,
+    "forcedSteps": 17,
     "mechanics": 2,
     "detour": 1,
-    "states": 748,
+    "states": 1657,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 551,
+    "effort": 458,
     "rise": 0,
-    "regress": 4,
-    "switches": 13,
-    "mind": 74.1
+    "regress": 3,
+    "switches": 12,
+    "mind": 72.7
    },
-   "calibrated": 43,
-   "diff": -10
+   "calibrated": 52,
+   "diff": -2
   },
   {
-   "id": 185,
+   "id": 188,
    "target": 57,
-   "len": 23,
+   "len": 27,
    "optimal": true,
-   "actual": 85.8,
-   "mind": 77.4,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "bridge"
-   ],
-   "features": {
-    "len": 23,
-    "decisionBits": 41.86,
-    "deceptive": 17,
-    "forcedSteps": 9,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 4134,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 546,
-    "rise": 0,
-    "regress": 6,
-    "switches": 15,
-    "mind": 77.4
-   },
-   "calibrated": 45,
-   "diff": -12
-  },
-  {
-   "id": 186,
-   "target": 50,
-   "len": 26,
-   "optimal": true,
-   "actual": 86.9,
-   "mind": 69.2,
+   "actual": 83,
+   "mind": 80.4,
    "family": "sacrifice",
    "mechanics": [
     "link",
@@ -6683,212 +6758,143 @@
     "long"
    ],
    "features": {
-    "len": 26,
-    "decisionBits": 43.75,
-    "deceptive": 32,
-    "forcedSteps": 13,
+    "len": 27,
+    "decisionBits": 40.64,
+    "deceptive": 23,
+    "forcedSteps": 7,
     "mechanics": 3,
     "detour": 1,
-    "states": 819,
+    "states": 3555,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 291,
+    "effort": 1474,
     "rise": 0,
-    "regress": 2,
-    "switches": 11,
-    "mind": 69.2
-   },
-   "calibrated": 49,
-   "diff": -1
-  },
-  {
-   "id": 187,
-   "target": 54,
-   "len": 30,
-   "optimal": true,
-   "actual": 98.2,
-   "mind": 77.4,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current",
-    "bridge",
-    "long"
-   ],
-   "features": {
-    "len": 30,
-    "decisionBits": 58.34,
-    "deceptive": 38,
-    "forcedSteps": 22,
-    "mechanics": 5,
-    "detour": 1,
-    "states": 6571,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 2796,
-    "rise": 0,
-    "regress": 3,
-    "switches": 11,
-    "mind": 77.4
-   },
-   "calibrated": 104,
-   "diff": 50
-  },
-  {
-   "id": 188,
-   "target": 57,
-   "len": 26,
-   "optimal": true,
-   "actual": 94,
-   "mind": 86.3,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "current",
-    "bridge"
-   ],
-   "features": {
-    "len": 26,
-    "decisionBits": 55.95,
-    "deceptive": 53,
-    "forcedSteps": 19,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 32744,
-    "families": 4,
-    "groups": 4,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 12245,
-    "rise": 0,
-    "regress": 2,
+    "regress": 4,
     "switches": 14,
-    "mind": 86.3
+    "mind": 80.4
    },
-   "calibrated": 68,
-   "diff": 11
+   "calibrated": 42,
+   "diff": -15
   },
   {
    "id": 189,
    "target": 58,
-   "len": 30,
+   "len": 32,
    "optimal": true,
-   "actual": 93.1,
-   "mind": 83.7,
-   "family": "system",
+   "actual": 88.5,
+   "mind": 82.2,
+   "family": "sacrifice",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "split",
-    "current",
-    "bridge"
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 30,
-    "decisionBits": 50.36,
-    "deceptive": 24,
-    "forcedSteps": 13,
-    "mechanics": 5,
+    "len": 32,
+    "decisionBits": 54.41,
+    "deceptive": 47,
+    "forcedSteps": 11,
+    "mechanics": 4,
     "detour": 1,
-    "states": 11175,
-    "families": 4,
-    "groups": 3,
+    "states": 17687,
+    "families": 3,
+    "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 3152,
+    "effort": 4319,
     "rise": 0,
-    "regress": 4,
-    "switches": 14,
-    "mind": 83.7
+    "regress": 2,
+    "switches": 12,
+    "mind": 82.2
    },
-   "calibrated": 65,
-   "diff": 7
+   "calibrated": 52,
+   "diff": -6
   },
   {
    "id": 190,
    "target": 64,
-   "len": 32,
+   "len": 35,
    "optimal": true,
-   "actual": 94.4,
-   "mind": 85.8,
+   "actual": 93.5,
+   "mind": 90,
    "family": "system",
    "mechanics": [
     "link",
     "slip",
-    "blocker",
-    "current"
+    "split",
+    "current",
+    "bridge",
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 32,
-    "decisionBits": 58.58,
-    "deceptive": 30,
-    "forcedSteps": 22,
-    "mechanics": 3,
+    "len": 35,
+    "decisionBits": 52.82,
+    "deceptive": 31,
+    "forcedSteps": 15,
+    "mechanics": 6,
     "detour": 1,
-    "states": 11264,
-    "families": 4,
+    "states": 16796,
+    "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 5969,
+    "effort": 6905,
     "rise": 0,
-    "regress": 6,
-    "switches": 16,
-    "mind": 85.8
+    "regress": 9,
+    "switches": 14,
+    "mind": 90
    },
-   "calibrated": 71,
-   "diff": 7
+   "calibrated": 68,
+   "diff": 4
   },
   {
    "id": 191,
    "target": 49,
-   "len": 26,
+   "len": 23,
    "optimal": true,
-   "actual": 86.1,
-   "mind": 75.5,
+   "actual": 85.5,
+   "mind": 75.1,
    "family": "system",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "current"
+    "current",
+    "long"
    ],
    "features": {
-    "len": 26,
-    "decisionBits": 48.14,
-    "deceptive": 26,
-    "forcedSteps": 9,
-    "mechanics": 3,
+    "len": 23,
+    "decisionBits": 41.2,
+    "deceptive": 33,
+    "forcedSteps": 6,
+    "mechanics": 4,
     "detour": 1,
-    "states": 11046,
+    "states": 3952,
     "families": 4,
     "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 5579,
+    "effort": 945,
     "rise": 0,
-    "regress": 3,
-    "switches": 8,
-    "mind": 75.5
+    "regress": 4,
+    "switches": 10,
+    "mind": 75.1
    },
-   "calibrated": 48,
-   "diff": -1
+   "calibrated": 45,
+   "diff": -4
   },
   {
    "id": 192,
    "target": 52,
-   "len": 28,
+   "len": 24,
    "optimal": true,
-   "actual": 94.1,
-   "mind": 79.3,
+   "actual": 91.5,
+   "mind": 73.2,
    "family": "system",
    "mechanics": [
     "link",
@@ -6897,69 +6903,106 @@
     "current"
    ],
    "features": {
-    "len": 28,
-    "decisionBits": 62,
-    "deceptive": 19,
-    "forcedSteps": 24,
+    "len": 24,
+    "decisionBits": 45.75,
+    "deceptive": 21,
+    "forcedSteps": 17,
     "mechanics": 3,
     "detour": 1,
-    "states": 5120,
+    "states": 2015,
     "families": 4,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 1848,
+    "effort": 697,
     "rise": 0,
-    "regress": 6,
+    "regress": 3,
     "switches": 12,
-    "mind": 79.3
+    "mind": 73.2
    },
-   "calibrated": 69,
-   "diff": 17
+   "calibrated": 61,
+   "diff": 9
   },
   {
    "id": 193,
    "target": 53,
-   "len": 26,
+   "len": 28,
    "optimal": true,
-   "actual": 95.9,
-   "mind": 75.9,
+   "actual": 93.3,
+   "mind": 76.3,
    "family": "system",
    "mechanics": [
     "link",
     "slip",
     "blocker",
-    "bridge",
-    "long"
+    "current",
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 26,
-    "decisionBits": 52.68,
-    "deceptive": 25,
-    "forcedSteps": 22,
-    "mechanics": 4,
+    "len": 28,
+    "decisionBits": 53.37,
+    "deceptive": 27,
+    "forcedSteps": 13,
+    "mechanics": 5,
     "detour": 1,
-    "states": 2890,
+    "states": 18640,
     "families": 4,
-    "groups": 3,
+    "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 884,
+    "effort": 577,
     "rise": 0,
     "regress": 2,
-    "switches": 13,
-    "mind": 75.9
+    "switches": 11,
+    "mind": 76.3
    },
-   "calibrated": 80,
-   "diff": 27
+   "calibrated": 67,
+   "diff": 14
   },
   {
    "id": 194,
    "target": 56,
+   "len": 30,
+   "optimal": true,
+   "actual": 87,
+   "mind": 81.4,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "current",
+    "long"
+   ],
+   "features": {
+    "len": 30,
+    "decisionBits": 47.13,
+    "deceptive": 40,
+    "forcedSteps": 8,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 4279,
+    "families": 4,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 3026,
+    "rise": 4,
+    "regress": 8,
+    "switches": 11,
+    "mind": 81.4
+   },
+   "calibrated": 49,
+   "diff": -7
+  },
+  {
+   "id": 195,
+   "target": 58,
    "len": 29,
    "optimal": true,
-   "actual": 86,
-   "mind": 84.3,
+   "actual": 90.5,
+   "mind": 83.5,
    "family": "system",
    "mechanics": [
     "link",
@@ -6969,140 +7012,32 @@
    ],
    "features": {
     "len": 29,
-    "decisionBits": 44.58,
-    "deceptive": 33,
-    "forcedSteps": 9,
+    "decisionBits": 47.48,
+    "deceptive": 32,
+    "forcedSteps": 15,
     "mechanics": 3,
     "detour": 1,
-    "states": 7824,
+    "states": 9026,
     "families": 4,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 6312,
-    "rise": 5,
-    "regress": 8,
-    "switches": 12,
-    "mind": 84.3
-   },
-   "calibrated": 48,
-   "diff": -8
-  },
-  {
-   "id": 195,
-   "target": 58,
-   "len": 28,
-   "optimal": true,
-   "actual": 96.7,
-   "mind": 85.1,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current",
-    "bridge"
-   ],
-   "features": {
-    "len": 28,
-    "decisionBits": 61.24,
-    "deceptive": 51,
-    "forcedSteps": 23,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 26078,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 3373,
+    "effort": 4642,
     "rise": 0,
-    "regress": 6,
+    "regress": 4,
     "switches": 15,
-    "mind": 85.1
+    "mind": 83.5
    },
-   "calibrated": 87,
-   "diff": 29
+   "calibrated": 56,
+   "diff": -2
   },
   {
    "id": 196,
    "target": 53,
-   "len": 24,
+   "len": 27,
    "optimal": true,
-   "actual": 93.6,
-   "mind": 80.8,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "bridge",
-    "long"
-   ],
-   "features": {
-    "len": 24,
-    "decisionBits": 46.2,
-    "deceptive": 35,
-    "forcedSteps": 17,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 2676,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 1468,
-    "rise": 1,
-    "regress": 5,
-    "switches": 14,
-    "mind": 80.8
-   },
-   "calibrated": 68,
-   "diff": 15
-  },
-  {
-   "id": 197,
-   "target": 57,
-   "len": 28,
-   "optimal": true,
-   "actual": 88.8,
-   "mind": 84.9,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current",
-    "long"
-   ],
-   "features": {
-    "len": 28,
-    "decisionBits": 47.92,
-    "deceptive": 38,
-    "forcedSteps": 10,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 9467,
-    "families": 4,
-    "groups": 4,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 3135,
-    "rise": 0,
-    "regress": 2,
-    "switches": 14,
-    "mind": 84.9
-   },
-   "calibrated": 53,
-   "diff": -4
-  },
-  {
-   "id": 198,
-   "target": 58,
-   "len": 33,
-   "optimal": true,
-   "actual": 94.4,
-   "mind": 84.1,
+   "actual": 91.4,
+   "mind": 76,
    "family": "system",
    "mechanics": [
     "link",
@@ -7111,70 +7046,141 @@
     "current"
    ],
    "features": {
-    "len": 33,
-    "decisionBits": 69.1,
-    "deceptive": 41,
-    "forcedSteps": 22,
+    "len": 27,
+    "decisionBits": 46.85,
+    "deceptive": 21,
+    "forcedSteps": 19,
     "mechanics": 3,
-    "detour": 1,
-    "states": 12376,
+    "detour": 0.8,
+    "states": 6474,
     "families": 4,
-    "groups": 4,
+    "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 1972,
-    "rise": 0,
-    "regress": 5,
-    "switches": 13,
-    "mind": 84.1
+    "effort": 1810,
+    "rise": 1,
+    "regress": 3,
+    "switches": 12,
+    "mind": 76
    },
-   "calibrated": 72,
-   "diff": 14
+   "calibrated": 59,
+   "diff": 6
   },
   {
-   "id": 199,
-   "target": 61,
-   "len": 31,
+   "id": 197,
+   "target": 57,
+   "len": 30,
    "optimal": true,
-   "actual": 96.7,
-   "mind": 86.8,
+   "actual": 96.1,
+   "mind": 78.8,
    "family": "system",
    "mechanics": [
     "link",
     "slip",
     "blocker",
     "current",
+    "magnet"
+   ],
+   "features": {
+    "len": 30,
+    "decisionBits": 66.97,
+    "deceptive": 27,
+    "forcedSteps": 21,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 5987,
+    "families": 4,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 2209,
+    "rise": 0,
+    "regress": 2,
+    "switches": 13,
+    "mind": 78.8
+   },
+   "calibrated": 80,
+   "diff": 23
+  },
+  {
+   "id": 198,
+   "target": 58,
+   "len": 31,
+   "optimal": true,
+   "actual": 96.1,
+   "mind": 79.5,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
     "bridge",
     "long"
    ],
    "features": {
     "len": 31,
-    "decisionBits": 66.77,
-    "deceptive": 47,
-    "forcedSteps": 22,
-    "mechanics": 5,
-    "detour": 0.8,
-    "states": 24356,
+    "decisionBits": 69.34,
+    "deceptive": 32,
+    "forcedSteps": 25,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 5642,
     "families": 4,
-    "groups": 4,
+    "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 7106,
+    "effort": 998,
     "rise": 0,
-    "regress": 2,
-    "switches": 16,
-    "mind": 86.8
+    "regress": 3,
+    "switches": 15,
+    "mind": 79.5
    },
-   "calibrated": 90,
-   "diff": 29
+   "calibrated": 81,
+   "diff": 23
+  },
+  {
+   "id": 199,
+   "target": 61,
+   "len": 33,
+   "optimal": true,
+   "actual": 96.4,
+   "mind": 81.1,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "current",
+    "long"
+   ],
+   "features": {
+    "len": 33,
+    "decisionBits": 68.32,
+    "deceptive": 51,
+    "forcedSteps": 24,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 13126,
+    "families": 4,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 1972,
+    "rise": 0,
+    "regress": 3,
+    "switches": 14,
+    "mind": 81.1
+   },
+   "calibrated": 86,
+   "diff": 25
   },
   {
    "id": 200,
    "target": 72,
-   "len": 35,
+   "len": 36,
    "optimal": true,
    "actual": 98.7,
-   "mind": 87.3,
+   "mind": 85.5,
    "family": "system",
    "mechanics": [
     "link",
@@ -7182,28 +7188,29 @@
     "blocker",
     "current",
     "bridge",
-    "long"
+    "long",
+    "magnet"
    ],
    "features": {
-    "len": 35,
-    "decisionBits": 67.16,
-    "deceptive": 49,
-    "forcedSteps": 27,
-    "mechanics": 5,
+    "len": 36,
+    "decisionBits": 61.7,
+    "deceptive": 55,
+    "forcedSteps": 21,
+    "mechanics": 6,
     "detour": 1,
-    "states": 31550,
+    "states": 25148,
     "families": 4,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 6760,
+    "effort": 6560,
     "rise": 0,
-    "regress": 6,
-    "switches": 18,
-    "mind": 87.3
+    "regress": 4,
+    "switches": 16,
+    "mind": 85.5
    },
-   "calibrated": 108,
-   "diff": 36
+   "calibrated": 104,
+   "diff": 32
   },
   {
    "id": 201,
@@ -7748,8 +7755,8 @@
     "switches": 15,
     "mind": 81.8
    },
-   "calibrated": 45,
-   "diff": -12
+   "calibrated": 48,
+   "diff": -9
   },
   {
    "id": 217,
@@ -7782,8 +7789,8 @@
     "switches": 15,
     "mind": 76.6
    },
-   "calibrated": 56,
-   "diff": -5
+   "calibrated": 57,
+   "diff": -4
   },
   {
    "id": 218,
@@ -8026,8 +8033,8 @@
     "switches": 15,
     "mind": 77.9
    },
-   "calibrated": 60,
-   "diff": -2
+   "calibrated": 61,
+   "diff": -1
   },
   {
    "id": 225,
@@ -8164,8 +8171,8 @@
     "switches": 16,
     "mind": 76.7
    },
-   "calibrated": 36,
-   "diff": -29
+   "calibrated": 37,
+   "diff": -28
   },
   {
    "id": 229,
@@ -8443,8 +8450,8 @@
     "switches": 14,
     "mind": 83.6
    },
-   "calibrated": 62,
-   "diff": 1
+   "calibrated": 64,
+   "diff": 3
   },
   {
    "id": 237,
@@ -8514,8 +8521,8 @@
     "switches": 17,
     "mind": 77.5
    },
-   "calibrated": 61,
-   "diff": -7
+   "calibrated": 62,
+   "diff": -6
   },
   {
    "id": 239,
@@ -8549,8 +8556,8 @@
     "switches": 16,
     "mind": 84.2
    },
-   "calibrated": 64,
-   "diff": -5
+   "calibrated": 65,
+   "diff": -4
   },
   {
    "id": 240,
@@ -8615,8 +8622,8 @@
     "switches": 3,
     "mind": 25.7
    },
-   "calibrated": 10.5,
-   "diff": -0.5
+   "calibrated": 11,
+   "diff": 0
   },
   {
    "id": 242,
@@ -8651,8 +8658,8 @@
     "switches": 13,
     "mind": 79.3
    },
-   "calibrated": 77,
-   "diff": 13
+   "calibrated": 75,
+   "diff": 11
   },
   {
    "id": 243,
@@ -8931,8 +8938,8 @@
     "switches": 18,
     "mind": 87
    },
-   "calibrated": 65,
-   "diff": -12
+   "calibrated": 68,
+   "diff": -9
   },
   {
    "id": 251,
@@ -9001,8 +9008,8 @@
     "switches": 17,
     "mind": 88.8
    },
-   "calibrated": 67,
-   "diff": 2
+   "calibrated": 68,
+   "diff": 3
   },
   {
    "id": 253,
@@ -9071,8 +9078,8 @@
     "switches": 17,
     "mind": 81.8
    },
-   "calibrated": 61,
-   "diff": -10
+   "calibrated": 62,
+   "diff": -9
   },
   {
    "id": 255,
@@ -9105,8 +9112,8 @@
     "switches": 18,
     "mind": 84.6
    },
-   "calibrated": 54,
-   "diff": -18
+   "calibrated": 55,
+   "diff": -17
   },
   {
    "id": 256,
@@ -9173,8 +9180,8 @@
     "switches": 17,
     "mind": 85.3
    },
-   "calibrated": 59,
-   "diff": -13
+   "calibrated": 60,
+   "diff": -12
   },
   {
    "id": 258,
@@ -9243,8 +9250,8 @@
     "switches": 19,
     "mind": 84
    },
-   "calibrated": 77,
-   "diff": 1
+   "calibrated": 75,
+   "diff": -1
   },
   {
    "id": 260,
@@ -9450,8 +9457,8 @@
     "switches": 17,
     "mind": 87.1
    },
-   "calibrated": 76,
-   "diff": 0
+   "calibrated": 73,
+   "diff": -3
   },
   {
    "id": 266,
@@ -9485,8 +9492,8 @@
     "switches": 15,
     "mind": 87.9
    },
-   "calibrated": 76,
-   "diff": 5
+   "calibrated": 73,
+   "diff": 2
   },
   {
    "id": 267,
@@ -9555,8 +9562,8 @@
     "switches": 19,
     "mind": 82.2
    },
-   "calibrated": 84,
-   "diff": 7
+   "calibrated": 86,
+   "diff": 9
   },
   {
    "id": 269,
@@ -9626,8 +9633,8 @@
     "switches": 21,
     "mind": 85.6
    },
-   "calibrated": 98,
-   "diff": 14
+   "calibrated": 97,
+   "diff": 13
   },
   {
    "id": 271,
@@ -9697,8 +9704,8 @@
     "switches": 16,
     "mind": 86.3
    },
-   "calibrated": 86,
-   "diff": 14
+   "calibrated": 87,
+   "diff": 15
   },
   {
    "id": 273,
@@ -9733,8 +9740,8 @@
     "switches": 18,
     "mind": 80.7
    },
-   "calibrated": 81,
-   "diff": 5
+   "calibrated": 80,
+   "diff": 4
   },
   {
    "id": 274,
@@ -9874,8 +9881,8 @@
     "switches": 18,
     "mind": 86.8
    },
-   "calibrated": 75,
-   "diff": -4
+   "calibrated": 73,
+   "diff": -6
   },
   {
    "id": 278,
@@ -9945,8 +9952,8 @@
     "switches": 22,
     "mind": 86.2
    },
-   "calibrated": 65,
-   "diff": -19
+   "calibrated": 68,
+   "diff": -16
   },
   {
    "id": 280,
@@ -9981,16 +9988,237 @@
     "switches": 24,
     "mind": 86.8
    },
-   "calibrated": 99,
-   "diff": 4
+   "calibrated": 98,
+   "diff": 3
   },
   {
    "id": 281,
    "target": 75,
-   "len": 30,
+   "len": 39,
    "optimal": true,
-   "actual": 94.5,
-   "mind": 81.3,
+   "actual": 95.6,
+   "mind": 85,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "gate",
+    "magnet"
+   ],
+   "features": {
+    "len": 39,
+    "decisionBits": 79.39,
+    "deceptive": 81,
+    "forcedSteps": 24,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 39297,
+    "families": 3,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 10447,
+    "rise": 0,
+    "regress": 3,
+    "switches": 14,
+    "mind": 85
+   },
+   "calibrated": 77,
+   "diff": 2
+  },
+  {
+   "id": 282,
+   "target": 78,
+   "len": 37,
+   "optimal": true,
+   "actual": 91.9,
+   "mind": 90.2,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "gate",
+    "rotate",
+    "current",
+    "magnet"
+   ],
+   "features": {
+    "len": 37,
+    "decisionBits": 60.24,
+    "deceptive": 61,
+    "forcedSteps": 11,
+    "mechanics": 6,
+    "detour": 1,
+    "states": 24136,
+    "families": 4,
+    "groups": 5,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 3552,
+    "rise": 0,
+    "regress": 3,
+    "switches": 18,
+    "mind": 90.2
+   },
+   "calibrated": 61,
+   "diff": -17
+  },
+  {
+   "id": 283,
+   "target": 80,
+   "len": 40,
+   "optimal": true,
+   "actual": 95.9,
+   "mind": 87.6,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long",
+    "magnet"
+   ],
+   "features": {
+    "len": 40,
+    "decisionBits": 87.62,
+    "deceptive": 58,
+    "forcedSteps": 25,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 89587,
+    "families": 3,
+    "groups": 4,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 22400,
+    "rise": 0,
+    "regress": 2,
+    "switches": 17,
+    "mind": 87.6
+   },
+   "calibrated": 80,
+   "diff": 0
+  },
+  {
+   "id": 284,
+   "target": 83,
+   "len": 41,
+   "optimal": true,
+   "actual": 98.9,
+   "mind": 86.5,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "current",
+    "long",
+    "magnet"
+   ],
+   "features": {
+    "len": 41,
+    "decisionBits": 64.47,
+    "deceptive": 73,
+    "forcedSteps": 21,
+    "mechanics": 5,
+    "detour": 1,
+    "states": 51837,
+    "families": 4,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 29180,
+    "rise": 1,
+    "regress": 4,
+    "switches": 18,
+    "mind": 86.5
+   },
+   "calibrated": 123,
+   "diff": 40
+  },
+  {
+   "id": 285,
+   "target": 86,
+   "len": 37,
+   "optimal": true,
+   "actual": 98.6,
+   "mind": 86.1,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "gate",
+    "rotate",
+    "current",
+    "long"
+   ],
+   "features": {
+    "len": 37,
+    "decisionBits": 65.94,
+    "deceptive": 43,
+    "forcedSteps": 22,
+    "mechanics": 6,
+    "detour": 1,
+    "states": 20346,
+    "families": 4,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 5913,
+    "rise": 0,
+    "regress": 5,
+    "switches": 20,
+    "mind": 86.1
+   },
+   "calibrated": 101,
+   "diff": 15
+  },
+  {
+   "id": 286,
+   "target": 80,
+   "len": 40,
+   "optimal": true,
+   "actual": 96.9,
+   "mind": 89.6,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "rotate",
+    "current"
+   ],
+   "features": {
+    "len": 40,
+    "decisionBits": 86.62,
+    "deceptive": 77,
+    "forcedSteps": 25,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 45776,
+    "families": 4,
+    "groups": 4,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 5313,
+    "rise": 0,
+    "regress": 6,
+    "switches": 18,
+    "mind": 89.6
+   },
+   "calibrated": 94,
+   "diff": 14
+  },
+  {
+   "id": 287,
+   "target": 86,
+   "len": 43,
+   "optimal": true,
+   "actual": 96.7,
+   "mind": 95.5,
    "family": "system",
    "mechanics": [
     "link",
@@ -10000,32 +10228,139 @@
     "long"
    ],
    "features": {
-    "len": 30,
-    "decisionBits": 54.22,
-    "deceptive": 38,
-    "forcedSteps": 17,
+    "len": 43,
+    "decisionBits": 77.87,
+    "deceptive": 56,
+    "forcedSteps": 29,
     "mechanics": 4,
     "detour": 1,
-    "states": 29712,
+    "states": 26748,
     "families": 4,
     "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 2075,
-    "rise": 0,
-    "regress": 3,
-    "switches": 12,
-    "mind": 81.3
+    "effort": 19015,
+    "rise": 1,
+    "regress": 11,
+    "switches": 17,
+    "mind": 95.5
    },
-   "calibrated": 72,
-   "diff": -3
+   "calibrated": 90,
+   "diff": 4
   },
   {
-   "id": 282,
-   "target": 78,
+   "id": 288,
+   "target": 90,
+   "len": 42,
+   "optimal": true,
+   "actual": 93.8,
+   "mind": 87.1,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long"
+   ],
+   "features": {
+    "len": 42,
+    "decisionBits": 50.76,
+    "deceptive": 25,
+    "forcedSteps": 22,
+    "mechanics": 3,
+    "detour": 1,
+    "states": 80638,
+    "families": 3,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 30006,
+    "rise": 0,
+    "regress": 6,
+    "switches": 18,
+    "mind": 87.1
+   },
+   "calibrated": 69,
+   "diff": -21
+  },
+  {
+   "id": 289,
+   "target": 94,
+   "len": 44,
+   "optimal": true,
+   "actual": 81.5,
+   "mind": 85.9,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long",
+    "magnet"
+   ],
+   "features": {
+    "len": 44,
+    "decisionBits": 47.91,
+    "deceptive": 54,
+    "forcedSteps": 1,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 57076,
+    "families": 3,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 30177,
+    "rise": 0,
+    "regress": 4,
+    "switches": 20,
+    "mind": 85.9
+   },
+   "calibrated": 40.5,
+   "diff": -53.5
+  },
+  {
+   "id": 290,
+   "target": 99,
+   "len": 45,
+   "optimal": true,
+   "actual": 95.3,
+   "mind": 88,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long",
+    "magnet"
+   ],
+   "features": {
+    "len": 45,
+    "decisionBits": 43.28,
+    "deceptive": 36,
+    "forcedSteps": 23,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 16404,
+    "families": 3,
+    "groups": 4,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 5506,
+    "rise": 0,
+    "regress": 4,
+    "switches": 24,
+    "mind": 88
+   },
+   "calibrated": 76,
+   "diff": -23
+  },
+  {
+   "id": 291,
+   "target": 86,
    "len": 37,
    "optimal": true,
-   "actual": 93.6,
+   "actual": 93.5,
    "mind": 87.1,
    "family": "sacrifice",
    "mechanics": [
@@ -10036,32 +10371,67 @@
    ],
    "features": {
     "len": 37,
-    "decisionBits": 53.05,
-    "deceptive": 32,
-    "forcedSteps": 22,
+    "decisionBits": 58.37,
+    "deceptive": 35,
+    "forcedSteps": 26,
     "mechanics": 3,
     "detour": 1,
-    "states": 38725,
+    "states": 32624,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 19958,
+    "effort": 23277,
     "rise": 0,
     "regress": 6,
-    "switches": 16,
+    "switches": 20,
     "mind": 87.1
    },
    "calibrated": 68,
-   "diff": -10
+   "diff": -18
   },
   {
-   "id": 283,
-   "target": 80,
-   "len": 38,
+   "id": 292,
+   "target": 90,
+   "len": 45,
    "optimal": true,
-   "actual": 95.4,
-   "mind": 90.3,
+   "actual": 93.5,
+   "mind": 86.2,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long"
+   ],
+   "features": {
+    "len": 45,
+    "decisionBits": 64.27,
+    "deceptive": 34,
+    "forcedSteps": 28,
+    "mechanics": 3,
+    "detour": 1,
+    "states": 33721,
+    "families": 3,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 24097,
+    "rise": 0,
+    "regress": 5,
+    "switches": 18,
+    "mind": 86.2
+   },
+   "calibrated": 68,
+   "diff": -22
+  },
+  {
+   "id": 293,
+   "target": 94,
+   "len": 45,
+   "optimal": true,
+   "actual": 95.2,
+   "mind": 93.8,
    "family": "system",
    "mechanics": [
     "link",
@@ -10071,100 +10441,30 @@
     "long"
    ],
    "features": {
-    "len": 38,
-    "decisionBits": 67.55,
-    "deceptive": 66,
+    "len": 45,
+    "decisionBits": 60.16,
+    "deceptive": 76,
     "forcedSteps": 18,
     "mechanics": 4,
     "detour": 1,
-    "states": 45147,
+    "states": 31398,
     "families": 4,
-    "groups": 4,
+    "groups": 5,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 24441,
-    "rise": 0,
+    "effort": 12735,
+    "rise": 2,
     "regress": 5,
-    "switches": 17,
-    "mind": 90.3
+    "switches": 21,
+    "mind": 93.8
    },
-   "calibrated": 79,
-   "diff": -1
+   "calibrated": 75,
+   "diff": -19
   },
   {
-   "id": 284,
-   "target": 83,
-   "len": 43,
-   "optimal": true,
-   "actual": 93.6,
-   "mind": 89.7,
-   "family": "sacrifice",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "long"
-   ],
-   "features": {
-    "len": 43,
-    "decisionBits": 69.07,
-    "deceptive": 48,
-    "forcedSteps": 24,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 41275,
-    "families": 3,
-    "groups": 4,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 13260,
-    "rise": 0,
-    "regress": 5,
-    "switches": 15,
-    "mind": 89.7
-   },
-   "calibrated": 68,
-   "diff": -15
-  },
-  {
-   "id": 285,
-   "target": 86,
-   "len": 33,
-   "optimal": true,
-   "actual": 93.6,
-   "mind": 84.9,
-   "family": "sacrifice",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "long"
-   ],
-   "features": {
-    "len": 33,
-    "decisionBits": 60.34,
-    "deceptive": 34,
-    "forcedSteps": 26,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 38058,
-    "families": 3,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 8389,
-    "rise": 0,
-    "regress": 4,
-    "switches": 20,
-    "mind": 84.9
-   },
-   "calibrated": 68,
-   "diff": -18
-  },
-  {
-   "id": 286,
-   "target": 80,
-   "len": 40,
+   "id": 294,
+   "target": 98,
+   "len": 45,
    "optimal": true,
    "actual": 95.6,
    "mind": 86.8,
@@ -10177,30 +10477,138 @@
     "long"
    ],
    "features": {
-    "len": 40,
-    "decisionBits": 70.34,
-    "deceptive": 50,
-    "forcedSteps": 23,
+    "len": 45,
+    "decisionBits": 71.53,
+    "deceptive": 45,
+    "forcedSteps": 29,
     "mechanics": 4,
     "detour": 1,
-    "states": 43880,
+    "states": 37620,
     "families": 3,
     "groups": 3,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 10023,
+    "effort": 20848,
     "rise": 0,
     "regress": 5,
-    "switches": 16,
+    "switches": 23,
     "mind": 86.8
    },
-   "calibrated": 79,
-   "diff": -1
+   "calibrated": 77,
+   "diff": -21
   },
   {
-   "id": 287,
-   "target": 86,
-   "len": 40,
+   "id": 295,
+   "target": 101,
+   "len": 45,
+   "optimal": true,
+   "actual": 95.5,
+   "mind": 87.5,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long",
+    "magnet"
+   ],
+   "features": {
+    "len": 45,
+    "decisionBits": 58.82,
+    "deceptive": 50,
+    "forcedSteps": 28,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 33905,
+    "families": 3,
+    "groups": 4,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 6392,
+    "rise": 0,
+    "regress": 3,
+    "switches": 26,
+    "mind": 87.5
+   },
+   "calibrated": 76,
+   "diff": -25
+  },
+  {
+   "id": 296,
+   "target": 97,
+   "len": 47,
+   "optimal": true,
+   "actual": 88.5,
+   "mind": 87.9,
+   "family": "sacrifice",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "long"
+   ],
+   "features": {
+    "len": 47,
+    "decisionBits": 57.36,
+    "deceptive": 25,
+    "forcedSteps": 13,
+    "mechanics": 3,
+    "detour": 1,
+    "states": 55270,
+    "families": 3,
+    "groups": 4,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 12084,
+    "rise": 0,
+    "regress": 3,
+    "switches": 22,
+    "mind": 87.9
+   },
+   "calibrated": 53,
+   "diff": -44
+  },
+  {
+   "id": 297,
+   "target": 104,
+   "len": 53,
+   "optimal": true,
+   "actual": 98.8,
+   "mind": 88.3,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "current",
+    "long",
+    "magnet"
+   ],
+   "features": {
+    "len": 53,
+    "decisionBits": 103.32,
+    "deceptive": 107,
+    "forcedSteps": 35,
+    "mechanics": 5,
+    "detour": 1,
+    "states": 37357,
+    "families": 4,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 18149,
+    "rise": 0,
+    "regress": 6,
+    "switches": 24,
+    "mind": 88.3
+   },
+   "calibrated": 108,
+   "diff": 4
+  },
+  {
+   "id": 298,
+   "target": 108,
+   "len": 56,
    "optimal": true,
    "actual": 93.7,
    "mind": 87.9,
@@ -10212,489 +10620,98 @@
     "long"
    ],
    "features": {
-    "len": 40,
-    "decisionBits": 79.76,
-    "deceptive": 30,
-    "forcedSteps": 32,
+    "len": 56,
+    "decisionBits": 82.47,
+    "deceptive": 65,
+    "forcedSteps": 23,
     "mechanics": 3,
     "detour": 1,
-    "states": 58596,
-    "families": 3,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 21567,
-    "rise": 0,
-    "regress": 7,
-    "switches": 20,
-    "mind": 87.9
-   },
-   "calibrated": 68,
-   "diff": -18
-  },
-  {
-   "id": 288,
-   "target": 90,
-   "len": 42,
-   "optimal": true,
-   "actual": 94.8,
-   "mind": 84.9,
-   "family": "sacrifice",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "gate",
-    "long"
-   ],
-   "features": {
-    "len": 42,
-    "decisionBits": 87.31,
-    "deceptive": 42,
-    "forcedSteps": 32,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 4129,
-    "families": 3,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 3156,
-    "rise": 0,
-    "regress": 6,
-    "switches": 20,
-    "mind": 84.9
-   },
-   "calibrated": 75,
-   "diff": -15
-  },
-  {
-   "id": 289,
-   "target": 94,
-   "len": 41,
-   "optimal": true,
-   "actual": 94.8,
-   "mind": 91.4,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current"
-   ],
-   "features": {
-    "len": 41,
-    "decisionBits": 69.74,
-    "deceptive": 42,
-    "forcedSteps": 22,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 33198,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 14614,
-    "rise": 0,
-    "regress": 11,
-    "switches": 21,
-    "mind": 91.4
-   },
-   "calibrated": 76,
-   "diff": -18
-  },
-  {
-   "id": 290,
-   "target": 99,
-   "len": 51,
-   "optimal": true,
-   "actual": 96.8,
-   "mind": 84.1,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current",
-    "long"
-   ],
-   "features": {
-    "len": 51,
-    "decisionBits": 68.04,
-    "deceptive": 60,
-    "forcedSteps": 41,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 39872,
-    "families": 4,
-    "groups": 2,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 18329,
-    "rise": 0,
-    "regress": 6,
-    "switches": 20,
-    "mind": 84.1
-   },
-   "calibrated": 95,
-   "diff": -4
-  },
-  {
-   "id": 291,
-   "target": 86,
-   "len": 41,
-   "optimal": true,
-   "actual": 94.5,
-   "mind": 85.5,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current"
-   ],
-   "features": {
-    "len": 41,
-    "decisionBits": 74.77,
-    "deceptive": 42,
-    "forcedSteps": 28,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 16316,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 7499,
-    "rise": 0,
-    "regress": 5,
-    "switches": 20,
-    "mind": 85.5
-   },
-   "calibrated": 72,
-   "diff": -14
-  },
-  {
-   "id": 292,
-   "target": 90,
-   "len": 41,
-   "optimal": true,
-   "actual": 96.7,
-   "mind": 85.9,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current",
-    "long"
-   ],
-   "features": {
-    "len": 41,
-    "decisionBits": 70.31,
-    "deceptive": 48,
-    "forcedSteps": 21,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 26449,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 6961,
-    "rise": 0,
-    "regress": 5,
-    "switches": 21,
-    "mind": 85.9
-   },
-   "calibrated": 94,
-   "diff": 4
-  },
-  {
-   "id": 293,
-   "target": 94,
-   "len": 44,
-   "optimal": true,
-   "actual": 98.8,
-   "mind": 87.4,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "gate",
-    "rotate",
-    "long"
-   ],
-   "features": {
-    "len": 44,
-    "decisionBits": 75.66,
-    "deceptive": 53,
-    "forcedSteps": 30,
-    "mechanics": 5,
-    "detour": 1,
-    "states": 38486,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 28939,
-    "rise": 0,
-    "regress": 5,
-    "switches": 20,
-    "mind": 87.4
-   },
-   "calibrated": 111,
-   "diff": 17
-  },
-  {
-   "id": 294,
-   "target": 98,
-   "len": 50,
-   "optimal": true,
-   "actual": 96.9,
-   "mind": 92,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "rotate",
-    "current"
-   ],
-   "features": {
-    "len": 50,
-    "decisionBits": 86.54,
-    "deceptive": 86,
-    "forcedSteps": 31,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 52333,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 31473,
-    "rise": 0,
-    "regress": 11,
-    "switches": 19,
-    "mind": 92
-   },
-   "calibrated": 97,
-   "diff": -1
-  },
-  {
-   "id": 295,
-   "target": 101,
-   "len": 44,
-   "optimal": true,
-   "actual": 94.9,
-   "mind": 87.9,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current"
-   ],
-   "features": {
-    "len": 44,
-    "decisionBits": 94.69,
-    "deceptive": 53,
-    "forcedSteps": 36,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 52331,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 21159,
-    "rise": 0,
-    "regress": 7,
-    "switches": 24,
-    "mind": 87.9
-   },
-   "calibrated": 76,
-   "diff": -25
-  },
-  {
-   "id": 296,
-   "target": 97,
-   "len": 43,
-   "optimal": true,
-   "actual": 94.7,
-   "mind": 84.7,
-   "family": "sacrifice",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "gate",
-    "long"
-   ],
-   "features": {
-    "len": 43,
-    "decisionBits": 89.51,
-    "deceptive": 60,
-    "forcedSteps": 38,
-    "mechanics": 4,
-    "detour": 1,
-    "states": 3778,
-    "families": 3,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 2874,
-    "rise": 0,
-    "regress": 6,
-    "switches": 21,
-    "mind": 84.7
-   },
-   "calibrated": 73,
-   "diff": -24
-  },
-  {
-   "id": 297,
-   "target": 104,
-   "len": 51,
-   "optimal": true,
-   "actual": 98.9,
-   "mind": 90,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "gate",
-    "rotate",
-    "long"
-   ],
-   "features": {
-    "len": 51,
-    "decisionBits": 101.87,
-    "deceptive": 71,
-    "forcedSteps": 43,
-    "mechanics": 5,
-    "detour": 1,
-    "states": 53364,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 46821,
-    "rise": 1,
-    "regress": 8,
-    "switches": 22,
-    "mind": 90
-   },
-   "calibrated": 123,
-   "diff": 19
-  },
-  {
-   "id": 298,
-   "target": 108,
-   "len": 55,
-   "optimal": true,
-   "actual": 94.7,
-   "mind": 88.1,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "rotate"
-   ],
-   "features": {
-    "len": 55,
-    "decisionBits": 67.71,
-    "deceptive": 37,
-    "forcedSteps": 25,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 24516,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 20901,
-    "rise": 5,
-    "regress": 6,
-    "switches": 23,
-    "mind": 88.1
-   },
-   "calibrated": 73,
-   "diff": -35
-  },
-  {
-   "id": 299,
-   "target": 111,
-   "len": 57,
-   "optimal": true,
-   "actual": 94.7,
-   "mind": 88.8,
-   "family": "system",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "current"
-   ],
-   "features": {
-    "len": 57,
-    "decisionBits": 95.23,
-    "deceptive": 80,
-    "forcedSteps": 33,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 25273,
-    "families": 4,
-    "groups": 3,
-    "greedySolves": false,
-    "randomSolve40": 0,
-    "effort": 23587,
-    "rise": 0,
-    "regress": 8,
-    "switches": 28,
-    "mind": 88.8
-   },
-   "calibrated": 73,
-   "diff": -38
-  },
-  {
-   "id": 300,
-   "target": 123,
-   "len": 61,
-   "optimal": true,
-   "actual": 93.5,
-   "mind": 88.8,
-   "family": "sacrifice",
-   "mechanics": [
-    "link",
-    "slip",
-    "blocker",
-    "long"
-   ],
-   "features": {
-    "len": 61,
-    "decisionBits": 79.97,
-    "deceptive": 114,
-    "forcedSteps": 26,
-    "mechanics": 3,
-    "detour": 1,
-    "states": 32045,
+    "states": 53715,
     "families": 3,
     "groups": 4,
     "greedySolves": false,
     "randomSolve40": 0,
-    "effort": 20480,
+    "effort": 10153,
     "rise": 0,
-    "regress": 4,
-    "switches": 31,
-    "mind": 88.8
+    "regress": 3,
+    "switches": 26,
+    "mind": 87.9
    },
    "calibrated": 68,
-   "diff": -55
+   "diff": -40
+  },
+  {
+   "id": 299,
+   "target": 111,
+   "len": 55,
+   "optimal": true,
+   "actual": 96.9,
+   "mind": 96.4,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "current",
+    "long"
+   ],
+   "features": {
+    "len": 55,
+    "decisionBits": 71.19,
+    "deceptive": 88,
+    "forcedSteps": 21,
+    "mechanics": 4,
+    "detour": 1,
+    "states": 50640,
+    "families": 4,
+    "groups": 5,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 15785,
+    "rise": 1,
+    "regress": 8,
+    "switches": 27,
+    "mind": 96.4
+   },
+   "calibrated": 95,
+   "diff": -16
+  },
+  {
+   "id": 300,
+   "target": 123,
+   "len": 57,
+   "optimal": true,
+   "actual": 98.8,
+   "mind": 92.6,
+   "family": "system",
+   "mechanics": [
+    "link",
+    "slip",
+    "blocker",
+    "gate",
+    "current",
+    "long"
+   ],
+   "features": {
+    "len": 57,
+    "decisionBits": 92.05,
+    "deceptive": 61,
+    "forcedSteps": 39,
+    "mechanics": 5,
+    "detour": 1,
+    "states": 32604,
+    "families": 4,
+    "groups": 3,
+    "greedySolves": false,
+    "randomSolve40": 0,
+    "effort": 14015,
+    "rise": 2,
+    "regress": 11,
+    "switches": 33,
+    "mind": 92.6
+   },
+   "calibrated": 111,
+   "diff": -12
   }
  ]
 }

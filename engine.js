@@ -4,7 +4,7 @@
  * RULES
  * - Grid cells: '.' floor, '#' wall, 'R' rotate (clockwise), 'S' split, 'G' gate, 'K' switch.
  * - Every block has a position, a direction (U/R/D/L), a group and its own target cell.
- * - A move = (group, +1 forward | -1 backward). Every block of the group tries to step one cell
+ * - A move = (group, +1 forward | -1 backward | 0 magnet, only on levels with a buoy). Every block of the group tries to step one cell
  *   along +dir (forward) or -dir (backward). Other groups stay still.
  * - A block cannot step outside the grid, into a wall, or into a gate while the gate is closed.
  * - Gates are open while any block stands on any switch (evaluated before the move).
@@ -38,6 +38,11 @@
  * - Sharks (blocks with sh: 1): swim like ferries, one cell after every move, turning at obstacles, but
  *   they do not press switches. A boat driven into a shark, or a shark swimming into a boat, is a bite,
  *   treated like a mine (L.boom).
+ * - Magnet buoys 'O' (solid, nothing enters their cell) give a third move, "magnet" (sign 0): every boat
+ *   of the group that has a buoy in its row or column steps one cell towards the nearest one, whatever way
+ *   its bow points (it does not turn). The pull passes over boats but not through walls, closed gates or
+ *   lowered bridges; two buoys equally near cancel out. A long boat feels it with either half and moves
+ *   whole. Mines and sharks in the way wreck it as usual.
  * - Order of a move: the group moves, tile effects, currents carry, bridges flip, ferries and sharks step.
  * - Win: every block (ferries excepted) is on its own target.
  *
@@ -52,9 +57,9 @@
   'use strict';
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const DIRS = 'URDL';
-  const FLOOR = 0, WALL = 1, ROT = 2, SPLIT = 3, GATE = 4, SWITCH = 5, CUR = 6, BRIDGE = 10, MINE = 11; // CUR..CUR+3 = currents U R D L
-  const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE, '*': MINE };
-  const EV = { SLIP: 1, BLOCK: 2, GATE: 4, ROT: 8, SPLIT: 16, CURRENT: 32, BRIDGE: 64, FERRY: 128, LONG: 256 };
+  const FLOOR = 0, WALL = 1, ROT = 2, SPLIT = 3, GATE = 4, SWITCH = 5, CUR = 6, BRIDGE = 10, MINE = 11, BUOY = 12; // CUR..CUR+3 = currents U R D L
+  const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE, '*': MINE, 'O': BUOY };
+  const EV = { SLIP: 1, BLOCK: 2, GATE: 4, ROT: 8, SPLIT: 16, CURRENT: 32, BRIDGE: 64, FERRY: 128, LONG: 256, MAGNET: 512 };
   const isCur = t => t >= CUR && t < CUR + 4;
 
   function parse(level) {
@@ -72,7 +77,8 @@
     // a shark is a ferry as far as the player is concerned (not steered, no berth), with teeth
     level.blocks.forEach((b, i) => { if (b.f || b.sh) { ferry[i] = 1; tgt[i] = -1; } else tgt[i] = b.ty * w + b.tx; if (b.sh) shark[i] = 1; if (b.l === 2) long[i] = 1; });
     const hasBridge = cells.includes(BRIDGE), hasFerry = ferry.includes(1), hasCur = cells.some(t => t >= CUR && t < CUR + 4);
-    return { w, h, n, cells, tgt, ferry, shark, boom: null, hasShark: shark.includes(1), long, hasLong: long.includes(1), hasBridge, hasFerry, hasCur, len: 3 * n + (hasBridge ? 1 : 0), occ: new Int16Array(w * h).fill(-1), level };
+    const hasBuoy = cells.includes(BUOY);
+    return { w, h, n, cells, tgt, ferry, shark, hasBuoy, moves: hasBuoy ? [1, -1, 0] : [1, -1], boom: null, hasShark: shark.includes(1), long, hasLong: long.includes(1), hasBridge, hasFerry, hasCur, len: 3 * n + (hasBridge ? 1 : 0), occ: new Int16Array(w * h).fill(-1), level };
   }
 
   function canon(n, s) {
@@ -114,6 +120,27 @@
     for (let i = 0; i < L.n; i++) if (!L.shark[i] && (L.cells[s[i]] === SWITCH || (L.long[i] && L.cells[rear(L, s, i)] === SWITCH))) return true;
     return false;
   }
+
+  // The way the magnet pulls block i (0..3), or -1: the nearest buoy straight up, right, down or left.
+  function pullDir(L, s, i, open, up) {
+    const w = L.w, h = L.h, c = L.cells, back = rear(L, s, i);
+    let best = -1, dist = 1e9, tie = false;
+    for (const p of back < 0 ? [s[i]] : [s[i], back]) {
+      for (let d = 0; d < 4; d++) {
+        let x = p % w + DX[d], y = ((p / w) | 0) + DY[d];
+        for (let k = 1; x >= 0 && y >= 0 && x < w && y < h; k++, x += DX[d], y += DY[d]) {
+          const t = c[y * w + x];
+          if (t === BUOY) {
+            if (k < dist) { dist = k; best = d; tie = false; } else if (k === dist && d !== best) tie = true;
+            break;
+          }
+          if (t === WALL || (t === GATE && !open) || (t === BRIDGE && !up)) break;
+        }
+      }
+    }
+    return tie ? -1 : best;
+  }
+  const pull = (L, s, i) => (L.hasBuoy && !L.ferry[i] ? pullDir(L, s, i, gateOpen(L, s), bridgeUp(L, s)) : -1);
 
   // Which movers really move: a mover is held back if a cell it wants to enter (a1, a2) is taken by a
   // boat that stays or does not leave that cell, is wanted by another mover, or if two boats would swap.
@@ -162,23 +189,32 @@
       const x = p % w + dx, y = ((p / w) | 0) + dy;
       if (x < 0 || y < 0 || x >= w || y >= h) return -1;
       const q = y * w + x, t = c[q];
-      return t === WALL || (t === GATE && !isOpen) || (t === BRIDGE && !isUp) ? -1 : q;
+      return t === WALL || t === BUOY || (t === GATE && !isOpen) || (t === BRIDGE && !isUp) ? -1 : q;
     };
     const mv = new Uint8Array(n), dst = new Int16Array(n).fill(-1);
     const a1 = new Int16Array(n).fill(-1), a2 = new Int16Array(n).fill(-1), v1 = new Int16Array(n).fill(-1), v2 = new Int16Array(n).fill(-1);
     let ev = 0, stuck = 0;
     for (let i = 0; i < n; i++) {
       if (s[o + i] !== grp) continue;
-      const d = s[n + i], dx = DX[d] * sign, dy = DY[d] * sign;
+      // which way this boat is moving: along its bow (or against it), or towards the buoy
+      const bow = s[n + i], d = sign ? (sign > 0 ? bow : (bow + 2) & 3) : pullDir(L, s, i, open, up);
+      if (d < 0) { stuck++; continue; }
+      const dx = DX[d], dy = DY[d], back = long[i] ? rear(L, s, i) : -1;
+      if (long[i] && (d & 1) !== (bow & 1)) { // a barge drawn sideways: both halves need the way
+        const e = into(s[i], dx, dy, open, up), e2 = into(back, dx, dy, open, up);
+        if (e < 0 || e2 < 0) { stuck++; continue; }
+        for (const q of [e, e2]) { if (c[q] === MINE) return blow('mine', q, s, i); if (occ[q] >= 0 && shark[occ[q]]) return blow('shark', q, s, i); }
+        mv[i] = 1; a1[i] = e; a2[i] = e2; v1[i] = s[i]; v2[i] = back; dst[i] = e;
+        continue;
+      }
       // the leading end enters, the other end leaves
-      const back = long[i] ? rear(L, s, i) : -1;
-      const lead = long[i] && sign < 0 ? back : s[i];
+      const lead = long[i] && d !== bow ? back : s[i];
       const e = into(lead, dx, dy, open, up);
       if (e < 0) { stuck++; continue; }
       if (c[e] === MINE) return blow('mine', e, s, i);
       if (occ[e] >= 0 && shark[occ[e]]) return blow('shark', e, s, i);
       mv[i] = 1; a1[i] = e;
-      v1[i] = long[i] ? (sign > 0 ? back : s[i]) : s[i];
+      v1[i] = long[i] ? (d === bow ? back : s[i]) : s[i];
       dst[i] = long[i] ? s[i] + dx + dy * w : e; // the new bow
     }
     settle(n, mv, a1, a2, v1, v2, occ, (i, q) => { if (s[o + q] !== grp) ev |= L.ferry[q] ? EV.BLOCK | EV.FERRY : EV.BLOCK; });
@@ -188,6 +224,7 @@
     stuck = wanted - moved;
     if (!moved) return null;
     if (stuck && size > 1) ev |= EV.SLIP;
+    if (sign === 0) ev |= EV.MAGNET;
     const ns = s.slice();
     let split = false;
     // block i's bow is now at p; e (and e2) are the cells it has just entered
@@ -206,11 +243,12 @@
         else if (t === BRIDGE) ev |= EV.BRIDGE;
       }
     };
-    for (let i = 0; i < n; i++) if (mv[i]) arrive(i, dst[i], a1[i], -1);
+    for (let i = 0; i < n; i++) if (mv[i]) arrive(i, dst[i], a1[i], a2[i]);
     // currents carry the blocks whose leading end just arrived on them, one more cell, all together
     if (L.hasCur) {
       let any = false;
       const cm = new Uint8Array(n), cd = new Int16Array(n).fill(-1), led = a1.slice();
+      for (let i = 0; i < n; i++) if (a2[i] >= 0 && !isCur(c[a1[i]])) led[i] = a2[i];
       a1.fill(-1); a2.fill(-1); v1.fill(-1); v2.fill(-1);
       const openNow = gateOpen(L, ns);
       for (let i = 0; i < n; i++) {
@@ -227,7 +265,7 @@
         const bx = back % w + dx, by = ((back / w) | 0) + dy, fx = front % w + dx, fy = ((front / w) | 0) + dy;
         if (bx < 0 || by < 0 || bx >= w || by >= h || fx < 0 || fy < 0 || fx >= w || fy >= h) continue;
         const nbp = back + dx + dy * w;
-        const shut = q => { const t = c[q]; return t === WALL || (t === GATE && !openNow) || (t === BRIDGE && !up); };
+        const shut = q => { const t = c[q]; return t === WALL || t === BUOY || (t === GATE && !openNow) || (t === BRIDGE && !up); };
         let blockedByTile = false;
         const enter = [];
         for (const q of [nfp, nbp]) if (q !== front && q !== back) { if (shut(q)) blockedByTile = true; enter.push(q); }
@@ -293,7 +331,7 @@
     const states = [s0], par = [-1], act = [null], seen = new Map([[key(s0), 0]]);
     for (let i = 0; i < states.length; i++) {
       const s = states[i];
-      for (const r of reps(L, s)) for (const sg of [1, -1]) {
+      for (const r of reps(L, s)) for (const sg of L.moves) {
         const res = step(L, s, r, sg);
         if (!res) continue;
         const k = key(res.s);
@@ -311,9 +349,9 @@
     return { status: 'unsolvable', path: null };
   }
 
-  // Solution moves are stored as "<rep><+|->", e.g. "0+" = group of block 0, forward.
-  function parseMove(m) { return [parseInt(m, 10), m[m.length - 1] === '-' ? -1 : 1]; }
+  // Solution moves are stored as "<rep><+|-|o>", e.g. "0+" = group of block 0, forward; "o" = magnet.
+  function parseMove(m) { const c = m[m.length - 1]; return [parseInt(m, 10), c === '-' ? -1 : c === 'o' ? 0 : 1]; }
 
-  return { DX, DY, DIRS, FLOOR, WALL, ROT, SPLIT, GATE, SWITCH, CUR, BRIDGE, MINE, EV, isCur,
+  return { DX, DY, DIRS, FLOOR, WALL, ROT, SPLIT, GATE, SWITCH, CUR, BRIDGE, MINE, BUOY, EV, isCur, pull,
     parse, initState, canon, reps, rear, gateOpen, bridgeUp, step, isWin, key, solve, parseMove };
 }));

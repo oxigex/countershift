@@ -179,6 +179,11 @@
       burst(t, 220, 0.6, 0.45, 0.35, 'lowpass', 0.6); tone(70, t, 0.35, 0.4, 'sine', 140, 0.4);
       for (let i = 0; i < 9; i++) burst(t + 0.12 + Math.random() * 0.7, 3500 + Math.random() * 3000, 4, 0.05 + Math.random() * 0.04, 0.03, 'bandpass', 0.6);
     },
+    // the magnet: a humming surge that rises and ends in a soft clunk, over a little water
+    magnet(t) {
+      tone(330, t, 0.16, 0.3, 'sawtooth', 130, 0.3); tone(660, t + 0.02, 0.07, 0.26, 'triangle', 260, 0.4);
+      swish(t + 0.04, 500, 1500, 700, 0.22, 0.28, 2); knock(t + 0.24, 1.4, 0.5);
+    },
     // a mine: a deep blast, a burst of spray and falling drops
     boom(t) {
       burst(t, 160, 0.5, 0.8, 0.6, 'lowpass', 0.5); tone(52, t, 0.6, 0.7, 'sine', 130, 0.3);

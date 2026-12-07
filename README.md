@@ -89,6 +89,8 @@ every block on its target. Pieces and where the campaign introduces them:
 - cutter `S` (81)
 - currents `^ > v <` (101): carry a boat that arrives on them one more square
 - drawbridges `B` (121): up at the start, flipping on every move
+- magnet buoys `O` (161): a third move, "magnet" (sign 0, `"0o"` in solutions): each boat of the group
+  steps one cell towards the nearest buoy in its row or column; walls and shut gates cut the pull
 - ferries (141): `"f": 1`, not the player's; step after every move, turn around when the way is shut
 - mines `*` (201): a boat that touches one is wrecked and the level starts over (the solver never makes
   such a move)

@@ -227,4 +227,35 @@ test('shark: driving into it, or it swimming into a boat, is a bite and the move
   assert.strictEqual(E.step(L2, s2, 0, 1), null);              // the boat goes up to (0,0), where the shark is heading
   assert.deepStrictEqual(L2.boom, { kind: 'shark', cell: 0, who: 0 });
 });
+test('magnet: pulls a boat one cell towards the buoy in its row, whatever its bow says; nothing enters the buoy', () => {
+  const [L, s] = setup(['...O', '....'], [{ x: 0, y: 0, d: 'U', g: 0 }]);
+  assert.deepStrictEqual(L.moves, [1, -1, 0]);
+  assert.strictEqual(E.pull(L, s, 0), 1);
+  const a = E.step(L, s, 0, 0);
+  assert.deepStrictEqual(pos(L, a.s, 0), [1, 0]);
+  assert.strictEqual(a.s[L.n], 0);                              // still facing up
+  assert.ok(a.ev & E.EV.MAGNET);
+  const b = E.step(L, a.s, 0, 0);
+  assert.strictEqual(E.step(L, b.s, 0, 0), null);               // beside the buoy: it stays
+});
+test('magnet: walls cut the pull, boats do not; two buoys equally near cancel; the rest of a group still goes', () => {
+  const [L, s] = setup(['.#.O'], [{ x: 0, y: 0, d: 'U', g: 0 }]);
+  assert.strictEqual(E.pull(L, s, 0), -1);
+  const [L2, s2] = setup(['...O'], [{ x: 0, y: 0, d: 'U', g: 0 }, { x: 1, y: 0, d: 'U', g: 0 }]);
+  const r = E.step(L2, s2, 0, 0);                               // a train towards the buoy
+  assert.deepStrictEqual([pos(L2, r.s, 0), pos(L2, r.s, 1)], [[1, 0], [2, 0]]);
+  const [L3, s3] = setup(['O...O'], [{ x: 2, y: 0, d: 'U', g: 0 }]);
+  assert.strictEqual(E.pull(L3, s3, 0), -1);
+  const [L4, s4] = setup(['..O', '...'], [{ x: 0, y: 0, d: 'U', g: 0 }, { x: 0, y: 1, d: 'R', g: 0 }]);
+  const r4 = E.step(L4, s4, 0, 0);                              // the second boat sees no buoy
+  assert.deepStrictEqual([pos(L4, r4.s, 0), pos(L4, r4.s, 1)], [[1, 0], [0, 1]]);
+});
+test('magnet: draws a barge sideways whole, and a mine in the way wrecks it', () => {
+  const [L, s] = setup(['....', '....', '.O..'], [long(1, 0, 'R')]);
+  const r = E.step(L, s, 0, 0);
+  assert.deepStrictEqual(cellsOf(L, r.s, 0), [[1, 1], [0, 1]]);
+  const [L2, s2] = setup(['.*.O'], [{ x: 0, y: 0, d: 'U', g: 0 }]);
+  assert.strictEqual(E.step(L2, s2, 0, 0), null);
+  assert.deepStrictEqual(L2.boom, { kind: 'mine', cell: 1, who: 0 }); // the pull passes over the mine and drags the boat onto it
+});
 console.log(`${passed} tests passed`);

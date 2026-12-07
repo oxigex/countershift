@@ -124,7 +124,8 @@
         if (c === '.' || c === '#') return;
         const t = el('div', 'tile');
         t.style.left = `calc(var(--c) * ${x})`; t.style.top = `calc(var(--c) * ${y})`;
-        if (c === '*') { t.classList.add('mine'); t.innerHTML = '<i class="ball"></i>'; }
+        if (c === 'O') { t.classList.add('buoy'); t.innerHTML = '<i class="magnet"></i>'; }
+        else if (c === '*') { t.classList.add('mine'); t.innerHTML = '<i class="ball"></i>'; }
         else if (c === 'R') { t.classList.add('whirl'); t.innerHTML = `<i class="pad">${svg(ICON_ROT, 'ico')}</i>`; }
         else if (c === 'S') { t.classList.add('cut'); t.innerHTML = `<i class="pad">${svg(ICON_CUT, 'ico')}</i>`; }
         else if (c === 'G') { t.classList.add('gate'); t.innerHTML = '<i class="pit"></i><i class="barrier"></i><i class="sig"></i>'; this.gates.push(t); }

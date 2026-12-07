@@ -13,7 +13,8 @@ const ROOT = path.join(__dirname, '..'), POOLS = path.join(__dirname, 'pools');
 const ARGS = process.argv.slice(2);
 const flag = (name, def) => { const i = ARGS.indexOf(name); return i >= 0 ? +ARGS[i + 1] : def; };
 const TOTAL = 300, CH_LEN = 20, KEEP = 30; // levels 1..KEEP are the playtested lessons and stay as they are
-const TIPS = { 1: 'l1', 2: 'l2', 3: 'slip', 11: 'groups', 21: 'gate', 41: 'rot', 61: 'long', 81: 'split', 101: 'current', 121: 'bridge', 141: 'ferry', 201: 'mine', 241: 'shark' };
+const ONLY = (() => { const i = ARGS.indexOf('--districts'); return i >= 0 ? ARGS[i + 1].split(',').map(Number) : null; })();
+const TIPS = { 1: 'l1', 2: 'l2', 3: 'slip', 11: 'groups', 21: 'gate', 41: 'rot', 61: 'long', 81: 'split', 101: 'current', 121: 'bridge', 141: 'ferry', 161: 'buoy', 201: 'mine', 241: 'shark' };
 const CUR = ['^', '>', 'v', '<'];
 
 // Districts (1-based; district 1 is the kept lessons). tiles: what may be placed; need: what every level
@@ -27,13 +28,13 @@ const DISTRICTS = {
   6: D('currents', { tiles: CUR, need: ['cur'], long: 1 }),
   7: D('drawbridges', { tiles: ['B', 'G', 'K'], need: ['B'], long: 1 }),
   8: D('ferries', { tiles: ['G', 'K'], ferry: 1, need: ['ferry'], long: 1 }),
-  9: D('locks and barges', { tiles: ['G', 'K', 'R'], long: 2 }),
-  10: D('deep water', { tiles: ['S', 'B', ...CUR], long: 2 }),
+  9: D('magnets', { tiles: ['O', 'G', 'K'], need: ['O'], long: 1 }),
+  10: D('deep water', { tiles: ['S', 'B', 'O', ...CUR], long: 2 }),
   11: D('mines', { tiles: ['*'], need: ['mine'], long: 1 }),
   12: D('minefields', { tiles: ['*', 'G', 'K'], need: ['mine'], long: 2 }),
   13: D('sharks', { tiles: ['G', 'K'], shark: 1, need: ['shark'], long: 1 }),
   14: D('shark waters', { tiles: ['*', ...CUR], shark: 1, need: ['shark'], long: 1 }),
-  15: D('the last light', { tiles: ['G', 'K', '*', 'R', 'S', ...CUR], shark: 1, long: 2, boats: [3, 6], w: [6, 7], walls: 8 }),
+  15: D('the last light', { tiles: ['G', 'K', '*', 'R', 'S', 'O', ...CUR], shark: 1, long: 2, boats: [3, 6], w: [6, 7], walls: 8 }),
 };
 
 // What level n asks for: solution length and the fewest group changes any shortest solution needs.
@@ -212,7 +213,7 @@ function clean(c, S) {
   const setCh = (g, x, y, ch) => g.map((row, j) => (j === y ? row.slice(0, x) + ch + row.slice(x + 1) : row));
   const grid0 = lv.grid;
   grid0.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (!'RS^>v<*B'.includes(ch)) return;
+    if (!'RS^>v<*BO'.includes(ch)) return;
     const t = { ...lv, grid: setCh(lv.grid, x, y, '.') };
     if (same(t)) lv = t;
   }));
@@ -283,10 +284,16 @@ function find(ch, S, used, T, seconds) {
 
 function build() {
   const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'lessons.json'), 'utf8'));
+  // --districts 9,10: only those are chosen anew, the others stay exactly as they are in levels.json
+  const now = ONLY ? JSON.parse(fs.readFileSync(path.join(ROOT, 'levels.json'), 'utf8')) : null;
   const out = old.slice(0, KEEP), used = new Set(out.map(l => A.signature(l)));
   const notes = [];
   for (let ch = 2; ch <= TOTAL / CH_LEN; ch++) {
     const S = DISTRICTS[ch];
+    if (ONLY && !ONLY.includes(ch)) {
+      for (let n = Math.max(KEEP + 1, (ch - 1) * CH_LEN + 1); n <= ch * CH_LEN; n++) { out.push(now[n - 1]); used.add(A.signature(now[n - 1])); }
+      continue;
+    }
     let pool = [];
     for (const f of fs.readdirSync(POOLS)) if (new RegExp(`^c${ch}-\\d+\\.json$`).test(f)) pool = pool.concat(JSON.parse(fs.readFileSync(path.join(POOLS, f), 'utf8')).out);
     const from = Math.max(KEEP + 1, (ch - 1) * CH_LEN + 1), to = ch * CH_LEN;
@@ -355,7 +362,7 @@ function writeGameLevels(levels) {
 function harvestAll(jobs, minutes) {
   const { spawn } = require('child_process');
   const queue = [];
-  for (const seed of [1, 2]) for (const ch of Object.keys(DISTRICTS).map(Number)) queue.push([ch, seed]);
+  for (const seed of ONLY ? [1, 2, 3] : [1, 2]) for (const ch of ONLY || Object.keys(DISTRICTS).map(Number)) queue.push([ch, seed]);
   let active = 0, done = 0;
   const total = queue.length;
   return new Promise((resolve, reject) => {
@@ -376,7 +383,11 @@ function harvestAll(jobs, minutes) {
 async function main() {
   const hi = ARGS.indexOf('--harvest');
   if (hi >= 0) return harvest(+ARGS[hi + 1], +ARGS[hi + 2], +ARGS[hi + 3]);
-  if (!ARGS.includes('--build')) { fs.rmSync(POOLS, { recursive: true, force: true }); await harvestAll(flag('--jobs', 9), flag('--minutes', 9)); }
+  if (!ARGS.includes('--build')) {
+    // a fresh harvest replaces the old files of the districts it covers
+    for (const f of fs.existsSync(POOLS) ? fs.readdirSync(POOLS) : []) if (!ONLY || ONLY.includes(+(f.match(/^c(\d+)-/) || [])[1])) fs.rmSync(path.join(POOLS, f), { force: true });
+    await harvestAll(flag('--jobs', 9), flag('--minutes', 9));
+  }
   build();
 }
 module.exports = { DISTRICTS, target, writeGameLevels };

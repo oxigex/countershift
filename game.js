@@ -47,7 +47,7 @@
       hintCap: 'Bu durumdan çözüm hesaplanamadı. Geri almayı dene.',
       hint1: 'En az {0} hamle kaldı. Işıldayan tekne sıradaki hamlede.', thinking: 'Liman ustası düşünüyor…', rotate: 'Telefonu dik tut',
       hint2: 'Sıradaki hamlenin yönü: {0}.', hint3: 'Sıradaki hamle: bu grup, {0}.',
-      dFwd: 'ileri', dBack: 'geri', chapter: '{0}. Mahalle{1}',
+      dFwd: 'ileri', dBack: 'geri', dMag: 'mıknatıs', magnet: 'Mıknatıs', chapter: '{0}. Mahalle{1}',
       praise1: ['Başardın!', 'Limana vardın!'], praise2: ['Harika!', 'Çok iyi seyir!', 'Güzel rota!'], praise3: ['Usta kaptan!', 'Muhteşem rota!', 'Tam isabet!'],
       newRecord: 'Yeni rekor!', unlocked: '{0}. bölüm açıldı', newDistrict: 'Yeni mahalle açıldı: {0}',
       newTag: 'YENİ', fogHint: '{0}. bölümü geç, sis dağılsın', fogNew: 'Yeni bir parça seni bekliyor',
@@ -66,6 +66,7 @@
         <li><b>Uzun tekne (mavna)</b> iki kare kaplar ve iki karelik yerine tam oturmalıdır. Her iki ucu da vinçli iskeleye basar. Girdap onu döndüremez. Öne giden ucu akıntıya girerse tamamı sürüklenir, halat kesiciye girerse halatından kurtulur.</li>
         <li><b>Akıntı</b> (akan oklar): kendi hamlesiyle üstüne gelen tekneyi okların yönünde bir kare daha sürükler.</li>
         <li><b>Asma köprü</b> her hamlede bir kalkar, bir iner. Kalkıkken (yeşil fener) altından geçilir, inikken (kırmızı) geçilmez. Bölüm başında kalkıktır.</li>
+        <li><b>Mıknatıs duba:</b> Mıknatıs düğmesiyle, seçili gruptaki her tekne aynı satır ya da sütunda gördüğü en yakın dubaya doğru bir kare kayar. Duvar ve kapalı kapak çekimi keser; eşit uzaklıkta iki duba birbirini götürür.</li>
         <li><b>Mayın:</b> mayına değen tekne parçalanır ve bölüm baştan başlar.</li>
         <li><b>Köpek balığı</b> feribot gibi yüzer ama ısırır: ona tekne sürmek ya da yüzeceği karede (kırmızı halka) tekne bırakmak tekneyi parçalar ve bölüm baştan başlar.</li>
         <li><b>Feribot</b> senin değildir: her hamleden sonra burnu yönünde bir kare gider, önü kapanınca geri döner. Noktalar rotasını gösterir. Tekneler onu, o da tekneleri durdurur.</li>
@@ -78,6 +79,7 @@
       tip_gate: 'Kanal kapağı yalnızca bir tekne vinçli iskelenin üstündeyken açılır.',
       tip_rot: 'Girdaba giren teknenin burnu saat yönünde döner ve öyle kalır.',
       tip_split: 'İki kazık arasındaki kesiciye giren tekne halatından kurtulur.',
+      tip_buoy: 'Mıknatıs duba: Mıknatıs’a basınca, dubayla aynı satır ya da sütundaki seçili tekneler burnu nereye bakarsa baksın ona doğru bir kare kayar.',
       tip_mine: 'Dikkat! Mayına değen tekne parçalanır ve bölüm baştan başlar. Geri al kurtarmaz: hamleden önce düşün.',
       tip_shark: 'Köpek balığı her hamleden sonra bir kare yüzer. Ona tekne sürersen ya da kırmızı halkada bırakırsan tekne parçalanır, bölüm baştan başlar.',
       boomMine: 'Mayın! Tekne parçalandı — bölüm baştan.', boomShark: 'Köpek balığı tekneyi parçaladı — bölüm baştan.', sharkTap: 'Köpek balığını yönetemezsin; yolundan çekil.',
@@ -99,7 +101,7 @@
       hintCap: 'Could not compute a solution from here. Try undoing.',
       hint1: 'At least {0} moves left. The glowing boat is in the next move.', thinking: 'The harbour master is thinking…', rotate: 'Turn your phone upright',
       hint2: 'Direction of the next move: {0}.', hint3: 'Next move: this group, {0}.',
-      dFwd: 'forward', dBack: 'back', chapter: 'District {0}{1}',
+      dFwd: 'forward', dBack: 'back', dMag: 'magnet', magnet: 'Magnet', chapter: 'District {0}{1}',
       praise1: ['You did it!', 'Safe in harbour!'], praise2: ['Great!', 'Well sailed!', 'Nice course!'], praise3: ['Master captain!', 'Perfect course!', 'Bullseye!'],
       newRecord: 'New record!', unlocked: 'Level {0} unlocked', newDistrict: 'New district open: {0}',
       newTag: 'NEW', fogHint: 'Clear level {0} to lift the fog', fogNew: 'A new piece is waiting',
@@ -118,6 +120,7 @@
         <li><b>A barge</b> (long boat) covers two squares and must sit exactly in its two-square berth. Either end presses the crane quay. A whirlpool cannot turn it. When its leading end enters a current the whole barge drifts; when it enters a cutter it is freed.</li>
         <li>A <b>current</b> (flowing arrows) carries a boat that arrives on it by its own move one more square the way it flows.</li>
         <li>A <b>drawbridge</b> rises and lowers on every move. Up (green lamp): boats pass under. Down (red): they cannot. It starts up.</li>
+        <li><b>Magnet buoy:</b> the Magnet button slides every boat of the chosen group one square towards the nearest buoy in its row or column. Walls and closed gates cut the pull; two buoys equally near cancel out.</li>
         <li><b>Mines:</b> a boat that touches one is wrecked and the level starts over.</li>
         <li>A <b>shark</b> swims like a ferry but bites: drive into it, or leave a boat on the square it swims into (red ring), and the boat is wrecked and the level starts over.</li>
         <li>A <b>ferry</b> is not yours: after every move it steps one square along its bow, and turns around when the way is shut. The dots show its route. Boats stop it and it stops boats.</li>
@@ -130,6 +133,7 @@
       tip_gate: 'The lock gate opens only while a boat sits on the winch pontoon.',
       tip_rot: 'A boat entering the whirlpool turns clockwise and stays turned.',
       tip_split: 'A boat entering the cutter between two stakes is freed from its rope.',
+      tip_buoy: 'Magnet buoy: press Magnet and every chosen boat in line with it slides one square towards it, whatever way its bow points.',
       tip_mine: 'Careful! A boat that touches a mine is wrecked and the level starts over. Undo cannot save it: think first.',
       tip_shark: 'The shark swims one square after every move. Drive into it, or leave a boat in its red ring, and the boat is wrecked: the level starts over.',
       boomMine: 'Mine! The boat is wrecked — starting over.', boomShark: 'The shark wrecked the boat — starting over.', sharkTap: 'You cannot steer the shark; stay out of its way.',
@@ -150,8 +154,12 @@
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) { /* private mode */ } };
   // v6 is a new campaign of 300 levels; only the first 30 lessons are the same puzzles. Results beyond
   // them go and play continues from level 31 at the latest.
-  const LEVELS_V = 6;
-  if (!TEST && (save.lv || 3) < LEVELS_V) {
+  if (!TEST && save.lv === 6) { // v7 swapped districts 9, 10 and 15 for magnet water: their results go
+    for (const bag of [save.best, save.hints, save.stats]) for (const id of Object.keys(bag)) if ((+id > 160 && +id <= 200) || +id > 280) delete bag[id];
+    save.lv = 7; persist();
+  }
+  const LEVELS_V = 7;
+  if (!TEST && (save.lv || 3) < 6) {
     for (const bag of [save.best, save.hints, save.stats]) for (const id of Object.keys(bag)) if (+id > 30) delete bag[id];
     save.unlocked = Math.min(save.unlocked, 31); save.current = Math.min(save.current, save.unlocked); save.seen = 0;
     save.lv = LEVELS_V; persist();
@@ -438,6 +446,7 @@
     if (!canPlay(id)) id = Math.min(save.unlocked, LEVELS.length);
     loadNo++;
     lv = LEVELS[id - 1]; L = E.parse(lv); s0 = E.initState(L);
+    $('bMag').hidden = !L.hasBuoy; document.querySelector('.dock').classList.toggle('has-mag', L.hasBuoy);
     s = s0; hist = []; moves = 0; sel = -1; hint = null; won = false; busy = false; startedAt = Date.now();
     save.current = id; stat(id).plays++; persist();
     closeSheet(); show('game');
@@ -468,9 +477,10 @@
     board.setSelected(sel >= 0 ? group(sel) : -1);
     const hp = hint && hint.r && hint.r.path;
     board.setHint(hp && hint.tier >= 1 ? hint.r.path[0][0] : -1);
-    const hs = hp && hint.tier >= 2 ? hint.r.path[0][1] : 0;
-    $('bFwd').classList.toggle('glow', hs > 0);
-    $('bBack').classList.toggle('glow', hs < 0);
+    const hs = hp && hint.tier >= 2 ? hint.r.path[0][1] : null;
+    $('bFwd').classList.toggle('glow', hs === 1);
+    $('bBack').classList.toggle('glow', hs === -1);
+    $('bMag').classList.toggle('glow', hs === 0);
     $('bFwd').classList.toggle('nudge', lv.id === 1 && moves === 0 && !won);
     $('gChap').textContent = lv.tier ? `Deneme · ${lv.tier}` : chapName(chapterOf(lv.id)) + (lv.id % 20 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
     $('gLevel').textContent = t('level', lv.id);
@@ -502,7 +512,7 @@
     const prev = s;
     hist.push({ s, moves }); s = r.s; moves++; hint = null; msg('');
     board.update(s, { kind: 'move', rep, sign });
-    AU.play('move', rep);
+    AU.play(sign ? 'move' : 'magnet', rep);
     if (r.ev & (E.EV.SLIP | E.EV.BLOCK)) AU.play('bump', 0, 0.07);
     if (r.ev & E.EV.ROT) AU.play('rotate', 0, 0.2);
     if (r.ev & E.EV.SPLIT) AU.play('split', 0, 0.2);
@@ -647,7 +657,7 @@
     const done = r => { if (ask === hintAsk && L && E.key(s) === k) cb(r); };
     try {
       if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; } // a search for an old position: drop it
-      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=6100');
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=7000');
       hintBusy = true;
       hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
       hintWorker.onerror = () => { hintWorker = null; done(E.solve(L, s, 200000)); };
@@ -673,7 +683,7 @@
     if (hint.r.status !== 'solved') { msg(t(hint.r.status === 'unsolvable' ? 'hintNone' : 'hintCap')); AU.play('stuck'); return; }
     hint.tier = Math.min(3, hint.tier + 1);
     stat(lv.id).hints++; save.hints[lv.id] = (save.hints[lv.id] || 0) + 1; persist();
-    const [rep, sg] = hint.r.path[0], dir = t(sg > 0 ? 'dFwd' : 'dBack');
+    const [rep, sg] = hint.r.path[0], dir = t(sg > 0 ? 'dFwd' : sg < 0 ? 'dBack' : 'dMag');
     if (hint.tier === 1) msg(t('hint1', hint.r.path.length));
     else if (hint.tier === 2) msg(t('hint2', dir));
     else { sel = rep; msg(t('hint3', dir)); }
@@ -719,6 +729,7 @@
   press('gHome', () => { AU.play('tap'); closeSheet(); showMap(); });
   press('bFwd', () => move(1));
   press('bBack', () => move(-1));
+  press('bMag', () => { if (L.hasBuoy) move(0); });
   press('bUndo', undo);
   press('bRestart', restart);
   press('bHint', doHint);
@@ -734,6 +745,7 @@
     else if (k === 'z' || k === 'Backspace') undo();
     else if (k === 'r') restart();
     else if (k === 'h') doHint();
+    else if ((k === 'm' || k === ' ') && L.hasBuoy) move(0);
     else if (k === 'Enter' && won && !busy && lv.id < LEVELS.length) load(lv.id + 1);
     else if (k === 'Escape') { if (!$('sheet').hidden && !won) closeSheet(); else if ($('sheet').hidden) show('menu'); }
     else if (k === 'Tab') {
@@ -754,6 +766,7 @@
   $('rotateTxt').textContent = t('rotate');
   $('bFwd').querySelector('span').textContent = t('fwd');
   $('bBack').querySelector('span').textContent = t('back');
+  $('bMag').querySelector('span').textContent = t('magnet');
   $('bUndo').querySelector('span').textContent = t('undo');
   $('bRestart').querySelector('span').textContent = t('restart');
   $('bHint').querySelector('span').textContent = t('hint');
