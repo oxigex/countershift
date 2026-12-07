@@ -13,6 +13,11 @@
   if (qs.has('dev')) localStorage.setItem('cs.dev', qs.get('dev') === '1' ? '1' : '0');
   if (qs.has('lang')) localStorage.setItem('cs.lang', qs.get('lang'));
   const DEV = localStorage.getItem('cs.dev') === '1';
+  // Opening the game with ?hepsi unlocks every level for looking around (remembered on this device);
+  // ?hepsi=0 locks them again. Real progress is not moved by playing ahead.
+  const query = new URLSearchParams(location.search);
+  if (query.has('hepsi')) localStorage.setItem('cs.all', query.get('hepsi') === '0' ? '0' : '1');
+  const ALL = DEV || localStorage.getItem('cs.all') === '1';
   const lang = (localStorage.getItem('cs.lang') || navigator.language || 'en').toLowerCase().startsWith('tr') ? 'tr' : 'en';
   document.documentElement.lang = lang;
 
@@ -135,7 +140,8 @@
     save.lv = LEVELS_V; persist();
   }
   const stat = id => save.stats[id] || (save.stats[id] = { plays: 0, restarts: 0, undos: 0, hints: 0, solves: 0, firstSolveMs: null });
-  const canPlay = id => DEV || id <= save.unlocked;
+  const canPlay = id => ALL || id <= save.unlocked;
+  const resume = () => Math.min(save.current, ALL ? LEVELS.length : save.unlocked); // where "continue" goes
   AU.sound = save.sound; AU.music = save.music; AU.haptics = save.haptics;
 
   // ---------- screens ----------
@@ -173,7 +179,7 @@
   function renderMenu() {
     const solved = Object.keys(save.best).length;
     $('mTag').textContent = t('tagline');
-    $('mPlay').textContent = solved || save.current > 1 ? t('cont', t('level', save.current)) : t('play');
+    $('mPlay').textContent = solved || resume() > 1 ? t('cont', t('level', resume())) : t('play');
     $('mLevels').textContent = t('levels');
     $('mRules').textContent = t('rules');
     $('mSettings').textContent = t('settings');
@@ -219,8 +225,8 @@
   const starsFor = id => { const b = save.best[id], l = LEVELS[id - 1]; return !b ? 0 : b <= l.len ? 3 : b <= Math.ceil(l.len * 1.5) ? 2 : 1; };
   const chapRange = c => [c * CH_LEN + 1, Math.min(LEVELS.length, c * CH_LEN + CH_LEN)];
   const reachedChap = () => chapterOf(Math.min(save.unlocked, LEVELS.length));
-  const frontier = () => DEV ? NCH - 1 : Math.min(NCH - 1, reachedChap() + 1);
-  const fogged = c => !DEV && c > reachedChap();
+  const frontier = () => ALL ? NCH - 1 : Math.min(NCH - 1, reachedChap() + 1);
+  const fogged = c => !ALL && c > reachedChap();
   let mapLast = LEVELS.length;
   const mapH = () => PAD_TOP + PAD_BOT + (mapLast - 1) * STEP;
   function nodeXY(i, W) { // i: level id
@@ -360,16 +366,16 @@
     const sc = $('mapScroll'), rc = reachedChap();
     // a neighbourhood reached for the first time: its fog lifts on this visit
     if (save.seen == null) save.seen = rc;
-    revealChap = !DEV && rc > save.seen ? rc : -1;
+    revealChap = !ALL && rc > save.seen ? rc : -1;
     if (rc > save.seen) { save.seen = rc; persist(); }
     // a level opened since the map was last seen pops into place
     if (seenUnlock == null) seenUnlock = save.unlocked;
-    freshId = !DEV && save.unlocked > seenUnlock ? save.unlocked : 0;
+    freshId = !ALL && save.unlocked > seenUnlock ? save.unlocked : 0;
     seenUnlock = save.unlocked;
     if (freshId) setTimeout(() => { AU.play('unlock'); AU.vibe(12); }, 900);
     setTimeout(() => { freshId = 0; }, 2500);
     renderBands(true);
-    const cur = Math.min(save.current, LEVELS.length), from = lastMarker && lastMarker !== cur ? lastMarker : cur;
+    const cur = resume(), from = lastMarker && lastMarker !== cur ? lastMarker : cur;
     sc.scrollTop = nodeXY(from, mapW)[1] - sc.clientHeight * .55;
     renderBands();
     placeMarker(from, false);
@@ -527,12 +533,12 @@
     const perfect = moves <= lv.len;
     const stars = perfect ? 3 : moves <= Math.ceil(lv.len * 1.5) ? 2 : 1;
     save.best[id] = Math.min(prevBest || Infinity, moves);
-    save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, id + 1));
+    if (id <= save.unlocked) save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, id + 1));
     if (id < LEVELS.length) save.current = id + 1;
     persist();
     hud();
     const finale = id % CH_LEN === 0, record = prevBest && moves < prevBest;
-    const newOpen = id < LEVELS.length && prevUnlocked <= id;
+    const newOpen = save.unlocked > prevUnlocked;
     if (!(DEV && window.__fast)) { // automated play-throughs skip the show
       await wait(230);
       await board.celebrate(k => { AU.play('cheer', k); AU.vibe(12); }, () => {
