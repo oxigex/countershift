@@ -35,7 +35,7 @@ const HAND = [
     blocks: [{ x: 3, y: 2, d: 'R', g: 0, tx: 1, ty: 2 }, { x: 2, y: 4, d: 'D', g: 0, tx: 2, ty: 2 }] },
 ];
 
-const TIPS = { 1: 'l1', 2: 'l2', 3: 'slip', 11: 'groups', 21: 'gate', 41: 'rot', 61: 'split', 101: 'current', 201: 'bridge', 301: 'ferry' };
+const TIPS = { 1: 'l1', 2: 'l2', 3: 'slip', 11: 'groups', 21: 'gate', 41: 'rot', 61: 'split', 101: 'current', 151: 'long', 201: 'bridge', 301: 'ferry' };
 
 // Phases: board size, group sizes, wall density, mechanic probabilities, required mechanics,
 // optimal length range, quantile band of the candidate pool used for selection.
@@ -66,10 +66,12 @@ const PHASES = [
 function latePhases() {
   // v3: three new pieces join the town: currents (101), drawbridges (201), ferries (301). Each gets an
   // easy introduction level, a chapter of its own, and then mixes into the later chapters.
-  const ALL = { gate: 0.35, rot: 0.35, split: 0.25, cur: 0.35, bridge: 0.25, ferry: 0.25 };
+  const ALL = { gate: 0.35, rot: 0.35, split: 0.25, cur: 0.35, bridge: 0.25, ferry: 0.25, long: 0.35 };
+  // v5: long boats (two cells) arrive at 151 with a district of their own and then mix into the rest
+  const LONG = { 4: 0.25, 5: 0.4, 6: 0.25, 7: 0.35, 8: 0.3, 9: 0.25, 10: 0.3, 11: 0.3, 13: 0.45, 14: 0.3, 15: 0.4, 16: 0.3, 17: 0.3 };
   const PLAN = {
     2: { name: 'currents', cur: 1, curN: [1, 3], rot: 0.3, gate: 0.3, require: ['current'] },
-    3: { name: 'mixed', gate: 0.4, rot: 0.4, split: 0.3, cur: 0.5 },
+    3: { name: 'barges', long: 1, gate: 0.35, rot: 0.2, cur: 0.3, require: ['long'] },
     4: { name: 'drawbridges', bridge: 1, bridgeN: [1, 2], gate: 0.3, cur: 0.3, require: ['bridge'] },
     5: { name: 'locks', gate: 1, gates2: 0.4, bridge: 0.4, rot: 0.3, require: ['gate'] },
     6: { name: 'ferries', ferry: 1, cur: 0.3, bridge: 0.2, rot: 0.2, require: ['ferry'], small: true },
@@ -94,6 +96,7 @@ function latePhases() {
     let from = ch * 50 + 1;
     const to = ch === 19 ? 999 : ch * 50 + 50, t = (ch - 2) / 17, F = PLAN[ch];
     if (from === 101) { out.push(intro(101, 'current', { cur: 1, curN: [1, 1] })); from++; }
+    if (from === 151) { out.push(intro(151, 'long', { long: 1, longN: [1, 1] })); from++; }
     if (from === 201) { out.push(intro(201, 'bridge', { bridge: 1, bridgeN: [1, 1] })); from++; }
     if (from === 301) { out.push(intro(301, 'ferry', { ferry: 1, ferryN: [1, 1] })); from++; }
     const lo = C.lenRange(from)[0], hi = C.lenRange(to)[1];
@@ -106,22 +109,30 @@ function latePhases() {
     const large = [[3, 3], [4, 2], [2, 2, 2], [3, 2, 1], [4, 1, 1], [3, 1, 1]];
     const groups = F.bigGroups ? [[4], [5], [3, 3], [4, 2], [5, 1]] : F.small ? [[2, 1], [3, 1], [2, 2], [3], [2, 1, 1]] : t < 0.3 ? small : t < 0.6 ? small.concat(large.slice(0, 3)) : small.slice(2).concat(large);
     const pilot = process.env.PILOT === '1';
+    // v5: many independent groups to choose from, on boards small enough that they get in each other's way
+    const sh = C.shape(from);
+    const BY_GROUPS = {
+      2: [[2, 1], [2, 2], [3, 1], [2, 1, 1]],
+      3: [[2, 1, 1], [1, 1, 1], [2, 2, 1], [3, 1, 1], [2, 1, 1, 1]],
+      4: [[1, 1, 1, 1], [2, 1, 1, 1], [2, 2, 1, 1], [1, 1, 1, 1, 1], [2, 1, 1, 1, 1]],
+    };
     out.push({
       from, to, focus: F.name,
-      w: deep ? [7, 8] : F.small || t < 0.35 ? [6, 7] : [6, 8], h: deep ? [7, 9] : F.small ? [6, 7] : t < 0.35 ? [6, 8] : [7, 9],
-      groups: deep && F.small ? [[2, 1], [3, 1], [2, 2], [2, 1, 1], [3, 2]] : groups, walls: [0.08, 0.24],
+      minGroups: sh.groups, minSwitch: sh.switches,
+      w: [6, 7], h: sh.groups >= 4 ? [6, 8] : [6, 7],
+      groups: BY_GROUPS[sh.groups] || groups, walls: [0.12, 0.28],
       gate: F.gate, gates2: F.gates2 || 0.25, rot: F.rot, rotN: F.rotN, split: F.split, splitN: F.splitN,
       cur: F.cur, curN: F.curN, bridge: F.bridge, bridgeN: F.bridgeN, ferry: F.ferry, ferryN: F.ferryN,
-      require: F.require, len: [lo, hi], noGreedy: true,
+      long: F.long != null ? F.long : LONG[ch], longN: F.longN,
+      require: from > 800 ? undefined : F.require, len: [lo, hi], noGreedy: true, key: 'mind',
       maxRandom: +(0.03 - 0.025 * t).toFixed(4), cap: deep ? 250000 : 150000, perLevel: deep ? 4 : 9, tries: deep ? 10 : 6,
-      ...(deep ? { key: 'mind', needDetour: true, minMind: pilot ? 0 : C.mindFloor(from), minEffort: pilot ? 0 : C.effortFloor(from), ms: 60 * 60000 } : {}),
-      ...(bridgeCh ? { key: 'mind', needDetour: true, minMind: pilot ? 0 : 54, minEffort: pilot ? 0 : 100, len: [13, 20], cap: 200000, perLevel: 5, tries: 8, ms: 45 * 60000 } : {}),
+      ...(deep ? { needDetour: true, minEffort: pilot ? 0 : C.effortFloor(from), cap: 200000, perLevel: from > 800 ? 3 : 4, ms: 40 * 60000 } : { perLevel: 5, ms: 20 * 60000 }),
     });
   }
   // the finale: the longest, hardest puzzle of the campaign
   out.push({ from: 1000, to: 1000, focus: 'finale', w: [7, 8], h: [7, 9], groups: [[3, 2, 1], [2, 2, 2], [3, 3], [4, 2]], walls: [0.1, 0.24],
-    gate: 1, rot: 1, split: 0.6, cur: 0.6, require: ['gate', 'rotate'], len: C.lenRange(1000), noGreedy: true, maxRandom: 0.005, cap: 300000, q: [0.97, 0.97], need: 40, tries: 10, ms: 60 * 60000,
-    key: 'mind', needDetour: true, minMind: process.env.PILOT === '1' ? 0 : 84, minEffort: process.env.PILOT === '1' ? 0 : 5000 });
+    gate: 1, rot: 0.5, split: 0.3, cur: 0.5, long: 0.5, require: ['gate'], len: C.lenRange(1000), noGreedy: true, maxRandom: 0.005, cap: 300000, q: [0.97, 0.97], need: 8, tries: 10, ms: 50 * 60000,
+    key: 'mind', needDetour: true, minGroups: C.shape(1000).groups, minSwitch: C.shape(1000).switches });
   return out;
 }
 
@@ -164,10 +175,27 @@ function makeBoard(P, R) {
   const n = sizes.reduce((a, b) => a + b, 0);
   const fr = free();
   if (fr.length < n + 3) return null;
+  // which boats are long: chosen up front, each needs a free cell behind its bow
+  const longs = new Set();
+  if (P.long && R() < P.long) {
+    const nl = P.longN ? rint(R, P.longN) : R() < 0.3 ? 2 : 1;
+    while (longs.size < Math.min(nl, n)) longs.add(Math.floor(R() * n));
+  }
   const blocks = [];
   for (const size of sizes) {
     const label = blocks.length;
     for (let k = 0; k < size; k++) {
+      if (longs.has(blocks.length)) {
+        const opts = [];
+        for (const [x, y] of fr) for (let d = 0; d < 4; d++) { const j = fr.findIndex(([a, b]) => a === x - E.DX[d] && b === y - E.DY[d]); if (j >= 0) opts.push([x, y, d]); }
+        if (!opts.length) return null;
+        const [x, y, d] = pick(R, opts);
+        fr.splice(fr.findIndex(([a, b]) => a === x && b === y), 1);
+        fr.splice(fr.findIndex(([a, b]) => a === x - E.DX[d] && b === y - E.DY[d]), 1);
+        blocks.push({ x, y, d: E.DIRS[d], g: label, l: 2 });
+        continue;
+      }
+      if (!fr.length) return null;
       const [x, y] = fr.splice(Math.floor(R() * fr.length), 1)[0];
       blocks.push({ x, y, d: E.DIRS[Math.floor(R() * 4)], g: label });
     }
@@ -176,6 +204,7 @@ function makeBoard(P, R) {
   if (P.ferry && R() < P.ferry) {
     const nf = P.ferryN ? rint(R, P.ferryN) : 1;
     const taken = new Set(blocks.map(b => b.y * w + b.x));
+    for (const b of blocks) if (b.l === 2) { const d = E.DIRS.indexOf(b.d); taken.add((b.y - E.DY[d]) * w + b.x - E.DX[d]); }
     const open = (x, y) => !solid(x, y) && g[y][x] !== 'G' && !taken.has(y * w + x);
     for (let k = 0; k < nf; k++) {
       const opts = [];
@@ -201,6 +230,8 @@ function quality(an, level, P) {
   if (P.noGreedy && an.greedy) return false;
   if (P.maxRandom != null && an.random40 > P.maxRandom) return false;
   if (P.needDetour && !(an.detourNeeded || an.sacrificeNeeded)) return false;
+  if (P.minGroups && an.features.groups < P.minGroups) return false;
+  if (P.minSwitch && an.features.switches < P.minSwitch) return false;
   if (P.minMind && an.mind < P.minMind) return false;
   if (P.minEffort && an.features.effort < P.minEffort) return false;
   return true;
@@ -211,14 +242,19 @@ function candidates(board, P, R) {
   const L = E.parse(base), s0 = E.initState(L);
   const G = A.explore(L, s0, P.cap || 60000);
   if (!G) return [];
-  const first = new Map();
+  const first = new Map(), sw = P.minSwitch ? A.switchesTo(L, G) : null, least = new Map();
   for (let i = 0; i < G.states.length; i++) {
     const k = A.posKey(G.states[i], L.n);
     if (!first.has(k)) first.set(k, i);
+    // the same positions reached by other shortest paths may need fewer changes
+    if (sw && G.dist[i] === G.dist[first.get(k)]) least.set(k, Math.min(least.has(k) ? least.get(k) : 255, sw[i]));
   }
-  const opts = [...first.values()].filter(i => G.dist[i] >= P.len[0] && G.dist[i] <= P.len[1]);
+  let opts = [...first.values()].filter(i => G.dist[i] >= P.len[0] && G.dist[i] <= P.len[1]);
+  // juggling targets only, and only ones where every boat ends somewhere else (so each has to move)
+  if (sw) opts = opts.filter(i => least.get(A.posKey(G.states[i], L.n)) >= P.minSwitch && base.blocks.every((b, k) => b.f || G.states[i][k] !== G.states[0][k]));
   const out = [];
-  for (let tries = 0; tries < (P.tries || 3) && opts.length; tries++) {
+  // exploring a board is the costly part: on a board that can juggle, try a few targets and keep two at most
+  for (let tries = 0; tries < (P.tries || 3) && opts.length && out.length < (P.minSwitch ? 2 : 99); tries++) {
     const st = G.states[opts.splice(Math.floor(R() * opts.length), 1)[0]];
     const level = { grid: base.grid, blocks: base.blocks.map((b, k) => (b.f ? b : { ...b, tx: st[k] % L.w, ty: (st[k] / L.w) | 0 })) };
     const an = A.analyze(E.parse(level), G);
@@ -271,34 +307,45 @@ function writeGameLevels(levels) {
 
 function phaseRange(P) { return [P.from, Math.min(P.to, COUNT)]; }
 
-// Worker: gather the candidate pool of one phase and write it to tools/pools/.
-function buildPool(idx) {
+// Worker: gather the candidate pool of one phase (or one shard of it) and write it to tools/pools/.
+const shardsOf = P => (P.from > 800 && P.to > P.from ? 3 : 1);
+const poolName = (P, shard) => (shardsOf(P) > 1 ? `p${P.from}.${shard || 0}.json` : `p${P.from}.json`);
+const poolFiles = from => (fs.existsSync(POOLS) ? fs.readdirSync(POOLS).filter(f => new RegExp(`^p${from}(\\.\\d+)?\\.json$`).test(f)) : []);
+function readPool(from) {
+  const parts = poolFiles(from).map(f => JSON.parse(fs.readFileSync(path.join(POOLS, f), 'utf8')));
+  const seen = new Set(), pool = [];
+  for (const p of parts) for (const c of p.pool) if (!seen.has(c.sig)) { seen.add(c.sig); pool.push(c); }
+  return { pool, boards: parts.reduce((a, p) => a + p.boards, 0), ms: Math.max(0, ...parts.map(p => p.ms)), timedOut: parts.some(p => p.timedOut) };
+}
+function buildPool(idx, shard) {
   const P = PHASES[idx], [from, to] = phaseRange(P), n = to - from + 1;
-  const R = mulberry32(SEED + P.from * 7919);
-  const need = P.need || Math.max(120, n * (P.perLevel || 40));
+  const R = mulberry32(SEED + P.from * 7919 + (shard || 0) * 104729);
+  const need = Math.ceil((P.need || Math.max(120, n * (P.perLevel || 40))) / shardsOf(P));
   const g = gather(P, R, need, +process.env.POOL_MS || P.ms || (P.from > 100 ? 25 * 60000 : 40000));
   fs.mkdirSync(POOLS, { recursive: true });
-  fs.writeFileSync(path.join(POOLS, `p${P.from}.json`), JSON.stringify({ from, to, boards: g.boards, ms: g.ms, need, timedOut: g.pool.length < need, pool: g.pool }));
+  fs.writeFileSync(path.join(POOLS, poolName(P, shard)), JSON.stringify({ from, to, boards: g.boards, ms: g.ms, need, timedOut: g.pool.length < need, pool: g.pool }));
   return g;
 }
 
 function runPools(list) {
-  if (JOBS <= 1) { for (const i of list) { const g = buildPool(i); process.stdout.write(`pool ${PHASES[i].from}: ${g.pool.length} in ${g.ms} ms\n`); } return Promise.resolve(); }
+  const tasks = [];
+  for (const i of list) for (let k = 0; k < shardsOf(PHASES[i]); k++) tasks.push([i, k]);
+  if (JOBS <= 1) { for (const [i, k] of tasks) { const g = buildPool(i, k); process.stdout.write(`pool ${PHASES[i].from}: ${g.pool.length} in ${g.ms} ms\n`); } return Promise.resolve(); }
   const { spawn } = require('child_process');
-  const queue = list.slice().sort((a, b) => PHASES[b].from - PHASES[a].from); // big ones first
+  const queue = tasks.slice().sort((a, b) => PHASES[a[0]].from - PHASES[b[0]].from); // quick ones first, the long searches then fill the cores
   let active = 0, done = 0;
   return new Promise((resolve, reject) => {
     const next = () => {
       if (!queue.length && !active) return resolve();
       while (active < JOBS && queue.length) {
-        const i = queue.shift(); active++;
+        const [i, k] = queue.shift(); active++;
         const t0 = Date.now();
-        const ch = spawn(process.execPath, [__filename, String(COUNT), '--pool', String(i)], { stdio: ['ignore', 'ignore', 'inherit'], env: process.env });
+        const ch = spawn(process.execPath, [__filename, String(COUNT), '--pool', String(i), '--shard', String(k)], { stdio: ['ignore', 'ignore', 'inherit'], env: process.env });
         ch.on('exit', code => {
           active--; done++;
           if (code) return reject(new Error(`pool worker for phase ${PHASES[i].from} failed`));
-          const info = JSON.parse(fs.readFileSync(path.join(POOLS, `p${PHASES[i].from}.json`), 'utf8'));
-          process.stdout.write(`[${done}/${list.length}] pool ${PHASES[i].from}-${info.to}: ${info.pool.length}/${info.need} candidates, ${info.boards} boards, ${((Date.now() - t0) / 1000).toFixed(0)} s${info.timedOut ? ' (time limit)' : ''}\n`);
+          const info = JSON.parse(fs.readFileSync(path.join(POOLS, poolName(PHASES[i], k)), 'utf8'));
+          process.stdout.write(`[${done}/${tasks.length}] pool ${PHASES[i].from}-${info.to} part ${k}: ${info.pool.length}/${info.need} candidates, ${info.boards} boards, ${((Date.now() - t0) / 1000).toFixed(0)} s${info.timedOut ? ' (time limit)' : ''}\n`);
           next();
         });
       }
@@ -309,7 +356,7 @@ function runPools(list) {
 
 async function main() {
   const pi = ARGS.indexOf('--pool');
-  if (pi >= 0) { buildPool(+ARGS[pi + 1]); return; }
+  if (pi >= 0) { const si = ARGS.indexOf('--shard'); buildPool(+ARGS[pi + 1], si >= 0 ? +ARGS[si + 1] : 0); return; }
   if (ARGS.includes('--list')) { PHASES.forEach((P, i) => process.stdout.write(`${i} ${P.from}-${P.to} ${P.focus || ''}\n`)); return; }
   if (ARGS.includes('--game-file')) { writeGameLevels(JSON.parse(fs.readFileSync(path.join(ROOT, 'levels.json'), 'utf8'))); return; }
   const t0 = Date.now(), out = [], used = new Set(), fams = [], log = [];
@@ -332,22 +379,29 @@ async function main() {
   });
   // --reuse: phases whose pool file is already there keep it (only missing pools are built)
   const reuse = ARGS.includes('--reuse');
-  await runPools(todo.filter(i => !(reuse && fs.existsSync(path.join(POOLS, `p${PHASES[i].from}.json`)))));
+  // the finale is not searched for on its own: it is the hardest of the top districts' candidates
+  await runPools(todo.filter(i => PHASES[i].focus !== 'finale' && !(reuse && poolFiles(PHASES[i].from).length)));
   for (const i of todo) {
-    const P = PHASES[i], info = JSON.parse(fs.readFileSync(path.join(POOLS, `p${P.from}.json`), 'utf8'));
+    const P = PHASES[i], info = P.focus === 'finale' ? { pool: readPool(951).pool.concat(readPool(901).pool), boards: 0, ms: 0, timedOut: false } : readPool(P.from);
     const [from, to] = phaseRange(P), ids = [];
     for (let id = from; id <= to; id++) ids.push(id);
     const key = c => (P.key === 'mind' ? c.an.mind : c.an.raw);
     let pool = info.pool.filter(c => !used.has(c.sig)).sort((a, b) => key(a) - key(b));
+    if (pool.length < ids.length) { // a rare district came up short: fill with the hardest spares of the one below
+      const below = PHASES.slice(0, i).reverse().find(Q => Q.to > Q.from);
+      const have = new Set(pool.map(c => c.sig));
+      const spares = readPool(below.from).pool.filter(c => !used.has(c.sig) && !have.has(c.sig)).sort((a, b) => b.an.mind - a.an.mind).slice(0, ids.length - pool.length);
+      process.stdout.write(`phase ${from}-${to}: only ${pool.length} of its own, ${spares.length} borrowed from ${below.from}-${below.to}\n`);
+      pool = pool.concat(spares).sort((a, b) => key(a) - key(b));
+    }
     if (pool.length < ids.length) throw new Error(`phase ${from}-${to}: only ${pool.length} candidates`);
     const ts = ids.map(C.target), tmin = Math.min(...ts), tmax = Math.max(...ts);
-    const [q0, q1] = P.q || [0.35, 0.97];
+    const [q0, q1] = P.focus === 'finale' ? [1, 1] : P.q || [0.35, 0.97];
     const taken = new Set();
     for (const id of ids) {
       const t = C.target(id);
       const q = q0 + (tmax > tmin ? (t - tmin) / (tmax - tmin) : 0.5) * (q1 - q0);
-      // v4 phases aim at an absolute "mind" curve, so chapters climb smoothly from one to the next
-      const want = P.key === 'mind' ? C.mindTarget(id) : key(pool[Math.round(q * (pool.length - 1))]);
+      const want = key(pool[Math.round(q * (pool.length - 1))]);
       const p1 = fams[fams.length - 1], p2 = fams[fams.length - 2];
       let best = -1, bestCost = Infinity;
       pool.forEach((c, k) => {

@@ -79,6 +79,10 @@ the map the newly opened stop pops into place. Screens fade in.
 - Saves: a save made before the v4 levels drops its results for levels 451-1000 (other puzzles now).
 
 ## Rules (engine.js is the single source of truth)
+Long boats (supported by the engine and the views; so far only in the sample page `deneme.html`): long boats (`"l": 2`, "barges") cover the bow (x, y) and the cell behind it, never
+turn (a whirlpool does nothing to them), move one cell at a time, press a switch with either half, are
+freed by a cutter and carried by a current when the leading end enters it, and are never cut by a bridge
+that lowers over them. Their berth is two cells.
 Since v3 (levels 101+): currents `^ > v <` carry a boat that arrives on them one more square; drawbridges
 `B` are up at the start and flip on every move (down = closed to boats); ferries (blocks with `"f": 1`)
 are not the player's: after every move each steps along its bow, or turns around when its way is shut.
@@ -91,7 +95,7 @@ a block 90° clockwise for good; arriving on `S` detaches it into its own group.
 
 ## Tools (Node, no packages)
     node tools/test.js            # engine rule tests
-    node tools/generate.js 1000 --keep 450 --jobs 10 [--reuse]
+    node tools/generate.js 1000 --keep 150 --jobs 9 [--reuse]
                                   # levels.json + levels.js; keeps levels 1-100 as they are, builds the
                                   # candidate pools of the later chapters in 10 parallel processes
     node tools/generate.js --game-file   # rewrite the slim levels.js the game loads from levels.json
@@ -106,6 +110,12 @@ positions a thoughtful player (best-first search on distance to the targets) has
 every solution must step back from apparent progress, tempting wrong moves, length and forced steps.
 Since v4, levels 451-1000 are chosen on it with floors that rise chapter by chapter (tools/curve.js:
 mindFloor, effortFloor): 451-500 bridge, 501-800 demanding, 801-1000 the hardest.
+
+## Finding hard levels
+`node tools/evolve.js <seed> <minutes> <out.json> [style] [minGroups] [lenCap]` searches by evolution: it
+keeps changing a board and keeps changes that do not make the puzzle easier. It reaches far harder
+puzzles (40-60 moves, 20-30 forced group changes) than random sampling (about 28 and 12). `deneme.html`
+plays twelve such samples (`deneme-levels.js`) with their own save, to judge difficulty by playing.
 
 ## Status
 1000 levels. Levels 1-100 are the playtested first phase and are kept unchanged by `--keep 100`; levels

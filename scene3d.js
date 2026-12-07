@@ -137,6 +137,12 @@ function textures() {
     g.setLineDash([16, 10]); g.strokeStyle = '#ffffff'; g.lineWidth = 6; rrect(g, 10, 10, w - 20, w - 20, 22); g.stroke(); g.setLineDash([]);
     g.save(); g.translate(w / 2, w / 2); g.scale(.5, .5); g.translate(-50, -50); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(new Path2D(SYM[b.shape])); g.restore();
   }, { repeat: false }));
+  TEX.berthLong = BOATS.map(b => canvasTex(128, (g, w, h) => {
+    g.fillStyle = b.col; g.globalAlpha = .38; rrect(g, 10, 10, w - 20, h - 20, 22); g.fill(); g.globalAlpha = 1;
+    g.strokeStyle = b.col; g.lineWidth = 12; rrect(g, 10, 10, w - 20, h - 20, 22); g.stroke();
+    g.setLineDash([16, 10]); g.strokeStyle = '#ffffff'; g.lineWidth = 6; rrect(g, 10, 10, w - 20, h - 20, 22); g.stroke(); g.setLineDash([]);
+    for (const y of [h * .27, h * .73]) { g.save(); g.translate(w / 2, y); g.scale(.46, .46); g.translate(-50, -50); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(new Path2D(SYM[b.shape])); g.restore(); }
+  }, { h: 256, repeat: false }));
   return TEX;
 }
 
@@ -860,7 +866,7 @@ class Board3D {
     for (let k = 0; k < 5; k++) B.add(M.plant, SPH(), [x + (rnd() - .5) * s * .6, y + s * (.8 + rnd() * .35), z + (rnd() - .5) * s * .6], [rnd(), rnd(), 0], [s * .7, s * .6, s * .7], col(base).offsetHSL(0, 0, (rnd() - .5) * .08).getStyle());
   }
   fishingBoat(x, z, ry, rnd) {
-    if (!GEO.has('hull')) { const b = this.boat(0); b.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); }
+    if (!GEO.has('hull')) { this.hullOnly = true; const b = this.boat(0); this.hullOnly = false; b.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); }
     const H = GEO.get('hull'), g = new THREE.Group(), M = this.mats;
     const hullCol = ['#f3efe6', '#3a6fa8', '#c8553d', '#2f8a6a'][Math.floor(rnd() * 4)], stripe = hullCol === '#f3efe6' ? '#2e5f9a' : '#f3efe6';
     const paint = new THREE.MeshStandardMaterial({ color: hullCol, roughness: .5 }); paint.userData.own = true;
@@ -936,7 +942,7 @@ class Board3D {
         dp.build(deck);
         const lampMat = new THREE.MeshStandardMaterial({ color: 0x56e08a, emissive: 0x56e08a, emissiveIntensity: 1.4 }); lampMat.userData.own = true;
         for (const sx of [-1, 1]) { const l = new THREE.Mesh(SPH(), lampMat); l.scale.setScalar(.08); l.position.set(sx * .47, .57, -.2); g.add(l); }
-        this.level.add(g); this.bridges.push({ g, hinge, lamp: lampMat, k: 1 });
+        this.level.add(g); this.bridges.push({ g, hinge, lamp: lampMat, k: 1, p: y * w + x });
       } else if (c === 'G') {
         const vert = !(blocked(x - 1, y) && blocked(x + 1, y)) && blocked(x, y - 1) && blocked(x, y + 1);
         const g = new THREE.Group(); g.position.set(x + .5, 0, y + .5); if (vert) g.rotation.y = Math.PI / 2;
@@ -953,7 +959,12 @@ class Board3D {
     // berths
     lv.blocks.forEach((b, i) => {
       if (b.f) { this.berths.push(null); return; }
-      const m = iconPlane(T.berth[i % 6], .9); m.position.set(b.tx + .5, .03, b.ty + .5); m.renderOrder = 2;
+      const long = b.l === 2, d = E.DIRS.indexOf(b.d);
+      const m = iconPlane((long ? T.berthLong : T.berth)[i % 6], .9); m.position.set(b.tx + .5, .03, b.ty + .5); m.renderOrder = 2;
+      if (long) { // two squares, from the bow's berth back to the stern's
+        m.scale.set(.9, 1.9, 1); m.rotation.z = -d * Math.PI / 2;
+        m.position.x -= E.DX[d] * .5; m.position.z -= E.DY[d] * .5;
+      }
       this.level.add(m); this.berths.push(m);
     });
     // boats
@@ -963,14 +974,22 @@ class Board3D {
       bt.rot.rotation.y = -ang * Math.PI / 2; bt.ang = -ang * Math.PI / 2;
       this.level.add(bt.root); this.boats.push(bt);
       if (bt.ferry) this.ferryRoute(i);
-      const x = this.s[i] % w, y = (this.s[i] / w) | 0;
+      const [x, y] = this.centre(this.s, i);
       this.vis.push({ x, y, fx: x, fy: y, tx: x, ty: y, bx: 0, by: 0 });
     }
   }
 
+  // where block i is drawn: its cell, or for a long boat the middle of its two cells
+  centre(s, i) {
+    const L = this.L, x = s[i] % L.w, y = (s[i] / L.w) | 0;
+    if (!L.long[i]) return [x, y];
+    const d = s[L.n + i];
+    return [x - E.DX[d] / 2, y - E.DY[d] / 2];
+  }
+
   // A ferry: bigger, white, a wheelhouse and a funnel; it is not the player's, so no flag and no oars.
   ferry(i) {
-    if (!GEO.has('hull')) { const b = this.boat(0); b.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); }
+    if (!GEO.has('hull')) { this.hullOnly = true; const b = this.boat(0); this.hullOnly = false; b.root.traverse(o => { if (o.material && o.material.userData && o.material.userData.own) o.material.dispose(); }); }
     const H = GEO.get('hull'), M = this.mats;
     const root = new THREE.Group(), bob = new THREE.Group(), rot = new THREE.Group();
     root.add(bob); bob.add(rot); root.scale.setScalar(1.3);
@@ -1012,14 +1031,15 @@ class Board3D {
     const b = BOATS[i % 6], M = this.mats, T = this.tex;
     const root = new THREE.Group(), bob = new THREE.Group(), rot = new THREE.Group();
     root.add(bob); bob.add(rot); root.scale.setScalar(1.14);
+    const long = !!(this.L && this.L.long[i]) && !this.hullOnly, ex = long ? .44 : 0;
     const hullShape = (sx, sy) => {
       const s = new THREE.Shape(), L2 = .39 * sy, W2 = .23 * sx;
-      s.moveTo(0, L2); s.bezierCurveTo(W2 * .78, L2 * .72, W2, L2 * .3, W2, -L2 * .1); s.lineTo(W2, -L2 * .62);
-      s.quadraticCurveTo(W2, -L2, 0, -L2); s.quadraticCurveTo(-W2, -L2, -W2, -L2 * .62); s.lineTo(-W2, -L2 * .1);
-      s.bezierCurveTo(-W2, L2 * .3, -W2 * .78, L2 * .72, 0, L2);
+      s.moveTo(0, L2 + ex); s.bezierCurveTo(W2 * .78, L2 * .72 + ex, W2, L2 * .3 + ex, W2, -L2 * .1 + ex); s.lineTo(W2, -L2 * .62 - ex);
+      s.quadraticCurveTo(W2, -L2 - ex, 0, -L2 - ex); s.quadraticCurveTo(-W2, -L2 - ex, -W2, -L2 * .62 - ex); s.lineTo(-W2, -L2 * .1 + ex);
+      s.bezierCurveTo(-W2, L2 * .3 + ex, -W2 * .78, L2 * .72 + ex, 0, L2 + ex);
       return s;
     };
-    const geos = cached('hull', () => {
+    const geos = cached(long ? 'hullLong' : 'hull', () => {
       const outer = hullShape(1, 1), inner = hullShape(.82, .86);
       const ring = outer.clone(); ring.holes.push(new THREE.Path(inner.getPoints(24).reverse()));
       const opt = d => ({ depth: d, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 16 });
@@ -1043,6 +1063,16 @@ class Board3D {
     parts.add(M.wood, BOX(), [0, .05, .16], null, [.34, .03, .07], '#9a6a3c');
     parts.add(M.crate, BOX(), [0, .1, .05], null, [.15, .12, .15], '#ffffff');
     parts.add(M.paint, cached('ring', () => new THREE.TorusGeometry(.05, .016, 6, 14)), [.235, .07, .1], [0, Math.PI / 2, 0], null, '#ffffff');
+    if (long) { // a barge: cargo forward, a little cabin aft (the hull's bow points to -z)
+      parts.add(M.crate, BOX(), [-.07, .1, -.34], [0, .2, 0], [.14, .12, .14], '#ffffff');
+      parts.add(M.wood, CYL(10), [.08, .11, -.45], null, [.13, .14, .13], '#a0683a');
+      parts.add(M.wood, CYL(10), [.07, .11, -.28], null, [.12, .13, .12], '#a0683a');
+      parts.add(M.paint, BOX(), [0, .14, .46], null, [.27, .17, .26], '#f6f2ea');
+      parts.add(M.paint, BOX(), [0, .24, .46], null, [.31, .035, .3], b.col);
+      parts.add(M.lampGlass, BOX(), [0, .15, .327], null, [.17, .07, .008]);
+      parts.add(M.wood, BOX(), [0, .05, .27], null, [.34, .03, .06], '#9a6a3c');
+      parts.add(M.paint, cached('ring', () => new THREE.TorusGeometry(.05, .016, 6, 14)), [-.235, .07, -.4], [0, Math.PI / 2, 0], null, '#ffffff');
+    }
     parts.build(rot);
     // oars hinge at the oarlocks
     const oars = [-1, 1].map(sx => {
@@ -1067,7 +1097,7 @@ class Board3D {
     glow.material.userData.own = true; glow.position.y = .69; glow.scale.setScalar(.7); mast.add(glow);
     // selection ring on the water
     const haloMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, depthWrite: false }); haloMat.userData.own = true;
-    const halo = new THREE.Mesh(cached('halo', () => new THREE.RingGeometry(.4, .47, 40)), haloMat); halo.rotation.x = -Math.PI / 2; halo.scale.set(.72, 1.05, 1); halo.position.y = .015;
+    const halo = new THREE.Mesh(cached('halo', () => new THREE.RingGeometry(.4, .47, 40)), haloMat); halo.rotation.x = -Math.PI / 2; halo.scale.set(.72, long ? 2.02 : 1.05, 1); halo.position.y = .015;
     const haloW = new THREE.Group(); haloW.add(halo); rot.add(haloW); halo.renderOrder = 3;
     return { root, bob, rot, oars, flag, fg, fbase: fg.attributes.position.array.slice(), lampMat, glow, haloMat, phase: i * 1.37, row: -1, cheer: -1, seated: false, sel: false, hint: false };
   }
@@ -1122,7 +1152,7 @@ class Board3D {
     const L = this.L, n = L.n, w = L.w, prev = this.s;
     for (let i = 0; i < n; i++) {
       const v = this.vis[i], b = this.boats[i];
-      v.fx = v.x; v.fy = v.y; v.tx = ns[i] % w; v.ty = (ns[i] / w) | 0; v.bx = 0; v.by = 0;
+      v.fx = v.x; v.fy = v.y; [v.tx, v.ty] = this.centre(ns, i); v.bx = 0; v.by = 0;
       if (info.kind === 'move') {
         if (prev[2 * n + i] === prev[2 * n + info.rep] && prev[i] === ns[i]) {
           const d = prev[n + i]; v.bx = E.DX[d] * info.sign; v.by = E.DY[d] * info.sign;
@@ -1144,7 +1174,7 @@ class Board3D {
     const L = this.L, n = L.n, s = this.s;
     for (let i = 0; i < n; i++) {
       const v = this.vis[i];
-      v.fx = v.x; v.fy = v.y; v.tx = s[i] % L.w; v.ty = (s[i] / L.w) | 0; v.bx = 0; v.by = 0;
+      v.fx = v.x; v.fy = v.y; [v.tx, v.ty] = this.centre(s, i); v.bx = 0; v.by = 0;
       if (s[2 * n + i] === s[2 * n + rep]) { const d = s[n + i]; v.bx = E.DX[d] * sign; v.by = E.DY[d] * sign; this.ripple(v.tx + .5 + v.bx * .35, v.ty + .5 + v.by * .35); }
     }
     this.animate(240);
@@ -1157,8 +1187,9 @@ class Board3D {
     const L = this.L, n = L.n, s = this.s, open = E.gateOpen(L, s);
     for (const g of this.gates) g.open = open;
     const up = E.bridgeUp(L, s);
-    for (const b of this.bridges) b.up = up;
     const occ = new Set(Array.from(s.subarray(0, n)));
+    for (let i = 0; i < n; i++) if (L.long[i]) occ.add(E.rear(L, s, i));
+    for (const b of this.bridges) b.up = up || occ.has(b.p);
     for (const sw of this.switches) sw.on = occ.has(sw.p);
     for (let i = 0; i < n; i++) {
       const seated = s[i] === L.tgt[i];
@@ -1286,7 +1317,11 @@ class Board3D {
     const hit = new THREE.Vector3();
     if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return -1;
     let best = -1, bd = .75;
-    this.vis.forEach((v, i) => { if (this.boats[i].ferry) return; const d = Math.hypot(hit.x - (v.x + .5), hit.z - (v.y + .5)); if (d < bd) { bd = d; best = i; } });
+    this.vis.forEach((v, i) => {
+      if (this.boats[i].ferry) return;
+      const dir = this.s[this.L.n + i], halves = this.L.long[i] ? [-.5, .5] : [0];
+      for (const k of halves) { const d = Math.hypot(hit.x - (v.x + .5 + E.DX[dir] * k), hit.z - (v.y + .5 + E.DY[dir] * k)); if (d < bd) { bd = d; best = i; } }
+    });
     return best;
   }
 

@@ -17,7 +17,9 @@
   // ?hepsi=0 locks them again. Real progress is not moved by playing ahead.
   const query = new URLSearchParams(location.search);
   if (query.has('hepsi')) localStorage.setItem('cs.all', query.get('hepsi') === '0' ? '0' : '1');
-  const ALL = DEV || localStorage.getItem('cs.all') === '1';
+  // deneme.html: a handful of sample levels, all open, with its own save, to judge difficulty by playing
+  const TEST = !!window.CS_TEST;
+  const ALL = TEST || DEV || localStorage.getItem('cs.all') === '1';
   const lang = (localStorage.getItem('cs.lang') || navigator.language || 'en').toLowerCase().startsWith('tr') ? 'tr' : 'en';
   document.documentElement.lang = lang;
 
@@ -61,6 +63,7 @@
         <li><b>Kanal kapağı</b> yalnızca bir tekne <b>vinçli iskelenin</b> üstündeyken açıktır. Fenerler kırmızıysa kapalı, yeşilse açık.</li>
         <li><b>Girdaba</b> giren teknenin burnu saat yönünde döner ve öyle kalır.</li>
         <li>İki kazık arasındaki <b>halat kesiciye</b> giren tekne grubundan ayrılır, artık tek başına gider.</li>
+        <li><b>Uzun tekne (mavna)</b> iki kare kaplar ve iki karelik yerine tam oturmalıdır. Her iki ucu da vinçli iskeleye basar. Girdap onu döndüremez. Öne giden ucu akıntıya girerse tamamı sürüklenir, halat kesiciye girerse halatından kurtulur.</li>
         <li><b>Akıntı</b> (akan oklar): kendi hamlesiyle üstüne gelen tekneyi okların yönünde bir kare daha sürükler.</li>
         <li><b>Asma köprü</b> her hamlede bir kalkar, bir iner. Kalkıkken (yeşil fener) altından geçilir, inikken (kırmızı) geçilmez. Bölüm başında kalkıktır.</li>
         <li><b>Feribot</b> senin değildir: her hamleden sonra burnu yönünde bir kare gider, önü kapanınca geri döner. Noktalar rotasını gösterir. Tekneler onu, o da tekneleri durdurur.</li>
@@ -73,6 +76,7 @@
       tip_gate: 'Kanal kapağı yalnızca bir tekne vinçli iskelenin üstündeyken açılır.',
       tip_rot: 'Girdaba giren teknenin burnu saat yönünde döner ve öyle kalır.',
       tip_split: 'İki kazık arasındaki kesiciye giren tekne halatından kurtulur.',
+      tip_long: 'Mavna iki kare kaplar: iki karelik yerine tam oturt. Her iki ucu da vinçli iskeleye basar.',
       tip_current: 'Akıntıya giren tekne okların yönünde bir kare daha sürüklenir.',
       tip_bridge: 'Asma köprü her hamlede bir kalkar, bir iner. Kalkıkken geç.',
       tip_ferry: 'Feribot her hamleden sonra bir kare gider; önü kapanınca geri döner. Onu sen yönetemezsin.',
@@ -106,6 +110,7 @@
         <li>A <b>lock gate</b> is open only while a boat sits on the <b>winch pontoon</b>. Red lamps: shut. Green: open.</li>
         <li>A boat entering a <b>whirlpool</b> turns clockwise and stays turned.</li>
         <li>A boat entering the <b>rope cutter</b> between two stakes leaves its group and moves on its own.</li>
+        <li><b>A barge</b> (long boat) covers two squares and must sit exactly in its two-square berth. Either end presses the crane quay. A whirlpool cannot turn it. When its leading end enters a current the whole barge drifts; when it enters a cutter it is freed.</li>
         <li>A <b>current</b> (flowing arrows) carries a boat that arrives on it by its own move one more square the way it flows.</li>
         <li>A <b>drawbridge</b> rises and lowers on every move. Up (green lamp): boats pass under. Down (red): they cannot. It starts up.</li>
         <li>A <b>ferry</b> is not yours: after every move it steps one square along its bow, and turns around when the way is shut. The dots show its route. Boats stop it and it stops boats.</li>
@@ -118,6 +123,7 @@
       tip_gate: 'The lock gate opens only while a boat sits on the winch pontoon.',
       tip_rot: 'A boat entering the whirlpool turns clockwise and stays turned.',
       tip_split: 'A boat entering the cutter between two stakes is freed from its rope.',
+      tip_long: 'A barge covers two squares: fit it into its two-square berth. Either end presses the crane quay.',
       tip_current: 'A boat that enters a current is carried one more square the way it flows.',
       tip_bridge: 'The drawbridge rises and lowers on every move. Pass while it is up.',
       tip_ferry: 'The ferry steps one square after every move and turns around when blocked. You cannot steer it.',
@@ -127,7 +133,7 @@
   const t = (k, ...a) => (STR[lang][k] || STR.en[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
 
   // ---------- save ----------
-  const SAVE = 'countershift.save.v1';
+  const SAVE = TEST ? 'countershift.deneme.v1' : 'countershift.save.v1';
   let save = null;
   try { save = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { save = null; }
   save = Object.assign({ unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, sound: true, music: true, haptics: true }, save || {});
@@ -135,7 +141,7 @@
   // v4 rebuilt levels 451-1000: results kept for those ids belong to other puzzles now, so they go
   // (the levels stay open; only their stars, hints and statistics are cleared).
   const LEVELS_V = 4;
-  if ((save.lv || 3) < LEVELS_V) {
+  if (!TEST && (save.lv || 3) < LEVELS_V) {
     for (const bag of [save.best, save.hints, save.stats]) for (const id of Object.keys(bag)) if (+id > 450) delete bag[id];
     save.lv = LEVELS_V; persist();
   }
@@ -454,7 +460,7 @@
     $('bFwd').classList.toggle('glow', hs > 0);
     $('bBack').classList.toggle('glow', hs < 0);
     $('bFwd').classList.toggle('nudge', lv.id === 1 && moves === 0 && !won);
-    $('gChap').textContent = chapName(chapterOf(lv.id)) + (lv.id % 50 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
+    $('gChap').textContent = lv.tier ? `Deneme · ${lv.tier}` : chapName(chapterOf(lv.id)) + (lv.id % 50 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
     $('gLevel').textContent = t('level', lv.id);
     $('gMoves').textContent = moves;
     $('gMovesLbl').textContent = t('movesLbl');
@@ -610,7 +616,7 @@
     const done = r => { if (ask === hintAsk && L && E.key(s) === k) cb(r); };
     try {
       if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; } // a search for an old position: drop it
-      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=3500');
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=4500');
       hintBusy = true;
       hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
       hintWorker.onerror = () => { hintWorker = null; done(E.solve(L, s, 200000)); };

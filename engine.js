@@ -24,11 +24,19 @@
  *   each ferry steps one cell along its bow; if the way is shut (edge, wall, closed gate or bridge, a
  *   boat, or another ferry that does not move) it turns around (180°) and stays this turn.
  *   Ferries ignore R, S and currents but do press switches.
+ * - Long boats (blocks with l: 2): cover two cells, the bow (x, y) and the stern behind it. They never
+ *   turn, so a move enters one new cell at the leading end and leaves one at the other end; both rules
+ *   of blocking apply to the cell entered. Their target (tx, ty) is where the bow must come to rest.
+ *   Either half presses a switch and either half is hit by a ferry. A whirlpool does not turn them.
+ *   Entering a cutter with the leading end frees them. A current takes hold when the leading end enters
+ *   it and shifts the whole boat one cell (sideways too, if both new cells are free). A bridge lowered
+ *   over one end never cuts it: only entering a lowered bridge is blocked, so the rest follows through.
  * - Order of a move: the group moves, tile effects, currents carry, bridges flip, ferries step.
  * - Win: every block (ferries excepted) is on its own target.
  *
  * STATE: Int16Array [pos 0..n-1, dir 0..n-1, group 0..n-1, (bridge phase, only if the level has
- * bridges)]; group label = smallest block index in it; a ferry is its own group.
+ * bridges)]; pos of a long boat is its bow; group label = smallest block index in it; a ferry is its
+ * own group.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -39,7 +47,7 @@
   const DIRS = 'URDL';
   const FLOOR = 0, WALL = 1, ROT = 2, SPLIT = 3, GATE = 4, SWITCH = 5, CUR = 6, BRIDGE = 10; // CUR..CUR+3 = currents U R D L
   const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE };
-  const EV = { SLIP: 1, BLOCK: 2, GATE: 4, ROT: 8, SPLIT: 16, CURRENT: 32, BRIDGE: 64, FERRY: 128 };
+  const EV = { SLIP: 1, BLOCK: 2, GATE: 4, ROT: 8, SPLIT: 16, CURRENT: 32, BRIDGE: 64, FERRY: 128, LONG: 256 };
   const isCur = t => t >= CUR && t < CUR + 4;
 
   function parse(level) {
@@ -53,10 +61,10 @@
         cells[y * w + x] = t;
       }
     }
-    const n = level.blocks.length, tgt = new Int16Array(n), ferry = new Uint8Array(n);
-    level.blocks.forEach((b, i) => { if (b.f) { ferry[i] = 1; tgt[i] = -1; } else tgt[i] = b.ty * w + b.tx; });
+    const n = level.blocks.length, tgt = new Int16Array(n), ferry = new Uint8Array(n), long = new Uint8Array(n);
+    level.blocks.forEach((b, i) => { if (b.f) { ferry[i] = 1; tgt[i] = -1; } else tgt[i] = b.ty * w + b.tx; if (b.l === 2) long[i] = 1; });
     const hasBridge = cells.includes(BRIDGE), hasFerry = ferry.includes(1), hasCur = cells.some(t => t >= CUR && t < CUR + 4);
-    return { w, h, n, cells, tgt, ferry, hasBridge, hasFerry, hasCur, len: 3 * n + (hasBridge ? 1 : 0), occ: new Int16Array(w * h).fill(-1), level };
+    return { w, h, n, cells, tgt, ferry, long, hasLong: long.includes(1), hasBridge, hasFerry, hasCur, len: 3 * n + (hasBridge ? 1 : 0), occ: new Int16Array(w * h).fill(-1), level };
   }
 
   function canon(n, s) {
@@ -87,96 +95,141 @@
   // Bridges are up (passable) when the phase is 0.
   function bridgeUp(L, s) { return !L.hasBridge || s[3 * L.n] === 0; }
 
+  // The cell under the stern of block i (-1 for a short boat). A long boat never turns.
+  function rear(L, s, i) {
+    if (!L.long[i]) return -1;
+    const d = s[L.n + i];
+    return s[i] - DX[d] - DY[d] * L.w;
+  }
+
   function gateOpen(L, s) {
-    for (let i = 0; i < L.n; i++) if (L.cells[s[i]] === SWITCH) return true;
+    for (let i = 0; i < L.n; i++) if (L.cells[s[i]] === SWITCH || (L.long[i] && L.cells[rear(L, s, i)] === SWITCH)) return true;
     return false;
+  }
+
+  // Which movers really move: a mover is held back if a cell it wants to enter (a1, a2) is taken by a
+  // boat that stays or does not leave that cell, is wanted by another mover, or if two boats would swap.
+  // v1, v2 are the cells a mover leaves. Repeated until nothing changes, so block order never matters.
+  function settle(n, mv, a1, a2, v1, v2, occ, held) {
+    for (;;) {
+      const drop = [];
+      for (let i = 0; i < n; i++) {
+        if (!mv[i]) continue;
+        let bad = false;
+        for (let k = 0; k < 2 && !bad; k++) {
+          const e = k ? a2[i] : a1[i];
+          if (e < 0) continue;
+          const q = occ[e];
+          if (q >= 0 && q !== i) {
+            if (!mv[q]) { bad = true; if (held) held(i, q); }
+            else if (v1[q] !== e && v2[q] !== e) bad = true;
+            else if (a1[q] === v1[i] || (v2[i] >= 0 && a1[q] === v2[i]) || (a2[q] >= 0 && (a2[q] === v1[i] || a2[q] === v2[i]))) bad = true;
+          }
+          if (!bad) for (let j = 0; j < n; j++) if (j !== i && mv[j] && (a1[j] === e || a2[j] === e)) { bad = true; break; }
+        }
+        if (bad) drop.push(i);
+      }
+      if (!drop.length) return;
+      for (const i of drop) mv[i] = 0;
+    }
   }
 
   // Returns { s: newState, ev: event bits } or null when nothing can move.
   function step(L, s, rep, sign) {
-    const n = L.n, w = L.w, h = L.h, c = L.cells, occ = L.occ, o = 2 * n;
+    const n = L.n, w = L.w, h = L.h, c = L.cells, occ = L.occ, o = 2 * n, long = L.long;
     const grp = s[o + rep], up = bridgeUp(L, s);
     let open = false, size = 0;
     for (let i = 0; i < n; i++) {
       occ[s[i]] = i;
       if (c[s[i]] === SWITCH) open = true;
+      if (long[i]) { const r = rear(L, s, i); occ[r] = i; if (c[r] === SWITCH) open = true; }
       if (s[o + i] === grp) size++;
     }
+    const clearOcc = st => { for (let i = 0; i < n; i++) { occ[st[i]] = -1; if (long[i]) occ[rear(L, st, i)] = -1; } };
+    // the cell one step from p, or -1 if the grid ends there or the tile is shut
+    const into = (p, dx, dy, isOpen, isUp) => {
+      const x = p % w + dx, y = ((p / w) | 0) + dy;
+      if (x < 0 || y < 0 || x >= w || y >= h) return -1;
+      const q = y * w + x, t = c[q];
+      return t === WALL || (t === GATE && !isOpen) || (t === BRIDGE && !isUp) ? -1 : q;
+    };
     const mv = new Uint8Array(n), dst = new Int16Array(n).fill(-1);
+    const a1 = new Int16Array(n).fill(-1), a2 = new Int16Array(n).fill(-1), v1 = new Int16Array(n).fill(-1), v2 = new Int16Array(n).fill(-1);
     let ev = 0, stuck = 0;
     for (let i = 0; i < n; i++) {
       if (s[o + i] !== grp) continue;
-      const d = s[n + i], x = s[i] % w + DX[d] * sign, y = ((s[i] / w) | 0) + DY[d] * sign;
-      if (x < 0 || y < 0 || x >= w || y >= h) { stuck++; continue; }
-      const p = y * w + x, t = c[p];
-      if (t === WALL || (t === GATE && !open) || (t === BRIDGE && !up)) { stuck++; continue; }
-      mv[i] = 1; dst[i] = p;
+      const d = s[n + i], dx = DX[d] * sign, dy = DY[d] * sign;
+      // the leading end enters, the other end leaves
+      const back = long[i] ? rear(L, s, i) : -1;
+      const lead = long[i] && sign < 0 ? back : s[i];
+      const e = into(lead, dx, dy, open, up);
+      if (e < 0) { stuck++; continue; }
+      mv[i] = 1; a1[i] = e;
+      v1[i] = long[i] ? (sign > 0 ? back : s[i]) : s[i];
+      dst[i] = long[i] ? s[i] + dx + dy * w : e; // the new bow
     }
-    for (;;) {
-      const drop = [];
-      for (let i = 0; i < n; i++) {
-        if (!mv[i]) continue;
-        const q = occ[dst[i]];
-        let bad = false;
-        if (q >= 0 && !mv[q]) { bad = true; if (s[o + q] !== grp) ev |= L.ferry[q] ? EV.BLOCK | EV.FERRY : EV.BLOCK; }
-        else if (q >= 0 && dst[q] === s[i]) bad = true;
-        else for (let j = 0; j < n; j++) if (j !== i && mv[j] && dst[j] === dst[i]) { bad = true; break; }
-        if (bad) drop.push(i);
-      }
-      if (!drop.length) break;
-      for (const i of drop) mv[i] = 0;
-      stuck += drop.length;
-    }
-    for (let i = 0; i < n; i++) occ[s[i]] = -1;
-    let moved = 0;
-    for (let i = 0; i < n; i++) moved += mv[i];
+    settle(n, mv, a1, a2, v1, v2, occ, (i, q) => { if (s[o + q] !== grp) ev |= L.ferry[q] ? EV.BLOCK | EV.FERRY : EV.BLOCK; });
+    clearOcc(s);
+    let moved = 0, wanted = 0;
+    for (let i = 0; i < n; i++) { moved += mv[i]; if (s[o + i] === grp) wanted++; }
+    stuck = wanted - moved;
     if (!moved) return null;
     if (stuck && size > 1) ev |= EV.SLIP;
     const ns = s.slice();
     let split = false;
-    const arrive = (i, p) => {
+    // block i's bow is now at p; e (and e2) are the cells it has just entered
+    const arrive = (i, p, e, e2) => {
       ns[i] = p;
-      const t = c[p];
-      if (t === ROT) { ns[n + i] = (ns[n + i] + 1) & 3; ev |= EV.ROT; }
-      else if (t === SPLIT) {
-        let sz = 0; for (let j = 0; j < n; j++) if (ns[o + j] === ns[o + i]) sz++;
-        if (sz > 1) { ns[o + i] = 64 + i; split = true; ev |= EV.SPLIT; }
-      } else if (t === GATE) ev |= EV.GATE;
-      else if (t === BRIDGE) ev |= EV.BRIDGE;
+      if (long[i]) ev |= EV.LONG;
+      for (let k = 0; k < 2; k++) {
+        const q = k ? e2 : e;
+        if (q < 0) continue;
+        const t = c[q];
+        if (t === ROT) { if (!long[i]) { ns[n + i] = (ns[n + i] + 1) & 3; ev |= EV.ROT; } }
+        else if (t === SPLIT) {
+          let sz = 0; for (let j = 0; j < n; j++) if (ns[o + j] === ns[o + i]) sz++;
+          if (sz > 1) { ns[o + i] = 64 + i; split = true; ev |= EV.SPLIT; }
+        } else if (t === GATE) ev |= EV.GATE;
+        else if (t === BRIDGE) ev |= EV.BRIDGE;
+      }
     };
-    for (let i = 0; i < n; i++) if (mv[i]) arrive(i, dst[i]);
-    // currents carry the blocks that just arrived on them, one more cell, all together
+    for (let i = 0; i < n; i++) if (mv[i]) arrive(i, dst[i], a1[i], -1);
+    // currents carry the blocks whose leading end just arrived on them, one more cell, all together
     if (L.hasCur) {
       let any = false;
-      const cm = new Uint8Array(n), cd = new Int16Array(n).fill(-1);
+      const cm = new Uint8Array(n), cd = new Int16Array(n).fill(-1), led = a1.slice();
+      a1.fill(-1); a2.fill(-1); v1.fill(-1); v2.fill(-1);
+      const openNow = gateOpen(L, ns);
       for (let i = 0; i < n; i++) {
-        if (!mv[i] || !isCur(c[ns[i]])) continue;
-        const d = c[ns[i]] - CUR, x = ns[i] % w + DX[d], y = ((ns[i] / w) | 0) + DY[d];
+        if (!mv[i] || !isCur(c[led[i]])) continue;
+        const d = c[led[i]] - CUR, dx = DX[d], dy = DY[d];
         any = true;
-        if (x < 0 || y < 0 || x >= w || y >= h) continue;
-        const p = y * w + x, t = c[p];
-        if (t === WALL || (t === GATE && !gateOpen(L, ns)) || (t === BRIDGE && !up)) continue;
-        cm[i] = 1; cd[i] = p;
+        const front = ns[i], back = long[i] ? rear(L, ns, i) : -1;
+        const nfp = front + dx + dy * w;
+        if (!long[i]) {
+          if (into(front, dx, dy, openNow, up) < 0) continue;
+          cm[i] = 1; cd[i] = nfp; a1[i] = nfp; v1[i] = front;
+          continue;
+        }
+        const bx = back % w + dx, by = ((back / w) | 0) + dy, fx = front % w + dx, fy = ((front / w) | 0) + dy;
+        if (bx < 0 || by < 0 || bx >= w || by >= h || fx < 0 || fy < 0 || fx >= w || fy >= h) continue;
+        const nbp = back + dx + dy * w;
+        const shut = q => { const t = c[q]; return t === WALL || (t === GATE && !openNow) || (t === BRIDGE && !up); };
+        let blockedByTile = false;
+        const enter = [];
+        for (const q of [nfp, nbp]) if (q !== front && q !== back) { if (shut(q)) blockedByTile = true; enter.push(q); }
+        if (blockedByTile) continue;
+        cm[i] = 1; cd[i] = nfp;
+        a1[i] = enter[0]; a2[i] = enter.length > 1 ? enter[1] : -1;
+        const leave = [front, back].filter(q => q !== nfp && q !== nbp);
+        v1[i] = leave[0]; v2[i] = leave.length > 1 ? leave[1] : -1;
       }
       if (any) {
         ev |= EV.CURRENT;
-        for (let i = 0; i < n; i++) occ[ns[i]] = i;
-        for (;;) {
-          const drop = [];
-          for (let i = 0; i < n; i++) {
-            if (!cm[i]) continue;
-            const q = occ[cd[i]];
-            let bad = false;
-            if (q >= 0 && !cm[q]) bad = true;
-            else if (q >= 0 && cd[q] === ns[i]) bad = true;
-            else for (let j = 0; j < n; j++) if (j !== i && cm[j] && cd[j] === cd[i]) { bad = true; break; }
-            if (bad) drop.push(i);
-          }
-          if (!drop.length) break;
-          for (const i of drop) cm[i] = 0;
-        }
-        for (let i = 0; i < n; i++) occ[ns[i]] = -1;
-        for (let i = 0; i < n; i++) if (cm[i]) arrive(i, cd[i]);
+        for (let i = 0; i < n; i++) { occ[ns[i]] = i; if (long[i]) occ[rear(L, ns, i)] = i; }
+        settle(n, cm, a1, a2, v1, v2, occ, null);
+        clearOcc(ns);
+        for (let i = 0; i < n; i++) if (cm[i]) arrive(i, cd[i], a1[i], a2[i]);
       }
     }
     if (split) canon(n, ns);
@@ -185,31 +238,16 @@
     if (L.hasBridge) { ns[3 * n] ^= 1; up2 = ns[3 * n] === 0; }
     if (L.hasFerry) {
       const open2 = gateOpen(L, ns);
-      const fm = new Uint8Array(n), fd = new Int16Array(n).fill(-1);
+      const fm = new Uint8Array(n), fd = new Int16Array(n).fill(-1), fv = new Int16Array(n).fill(-1), none = new Int16Array(n).fill(-1);
       for (let i = 0; i < n; i++) {
         if (!L.ferry[i]) continue;
-        const d = ns[n + i], x = ns[i] % w + DX[d], y = ((ns[i] / w) | 0) + DY[d];
-        if (x < 0 || y < 0 || x >= w || y >= h) continue;
-        const p = y * w + x, t = c[p];
-        if (t === WALL || (t === GATE && !open2) || (t === BRIDGE && !up2)) continue;
-        fm[i] = 1; fd[i] = p;
+        const d = ns[n + i], q = into(ns[i], DX[d], DY[d], open2, up2);
+        if (q < 0) continue;
+        fm[i] = 1; fd[i] = q; fv[i] = ns[i];
       }
-      for (let i = 0; i < n; i++) occ[ns[i]] = i;
-      for (;;) {
-        const drop = [];
-        for (let i = 0; i < n; i++) {
-          if (!fm[i]) continue;
-          const q = occ[fd[i]];
-          let bad = false;
-          if (q >= 0 && !fm[q]) { bad = true; if (!L.ferry[q]) ev |= EV.FERRY; }
-          else if (q >= 0 && fd[q] === ns[i]) bad = true;
-          else for (let j = 0; j < n; j++) if (j !== i && fm[j] && fd[j] === fd[i]) { bad = true; break; }
-          if (bad) drop.push(i);
-        }
-        if (!drop.length) break;
-        for (const i of drop) fm[i] = 0;
-      }
-      for (let i = 0; i < n; i++) occ[ns[i]] = -1;
+      for (let i = 0; i < n; i++) { occ[ns[i]] = i; if (long[i]) occ[rear(L, ns, i)] = i; }
+      settle(n, fm, fd, none, fv, none, occ, (i, q) => { if (!L.ferry[q]) ev |= EV.FERRY; });
+      clearOcc(ns);
       for (let i = 0; i < n; i++) {
         if (!L.ferry[i]) continue;
         if (fm[i]) ns[i] = fd[i]; else ns[n + i] = (ns[n + i] + 2) & 3;
@@ -254,5 +292,5 @@
   function parseMove(m) { return [parseInt(m, 10), m[m.length - 1] === '-' ? -1 : 1]; }
 
   return { DX, DY, DIRS, FLOOR, WALL, ROT, SPLIT, GATE, SWITCH, CUR, BRIDGE, EV, isCur,
-    parse, initState, canon, reps, gateOpen, bridgeUp, step, isWin, key, solve, parseMove };
+    parse, initState, canon, reps, rear, gateOpen, bridgeUp, step, isWin, key, solve, parseMove };
 }));

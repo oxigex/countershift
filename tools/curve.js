@@ -36,7 +36,7 @@ function target(level) {
 
 function lenRange(level) {
   if (level <= 2) return [1, 2];
-  if (level === 101 || level === 201 || level === 301) return [5, 8]; // introductions of currents, bridges, ferries
+  if (level === 101 || level === 151 || level === 201 || level === 301) return [5, 8]; // introductions of currents, long boats, bridges, ferries
   // v2: raised after the first playtest felt too easy (original brief: 3-5, 4-7, 5-9, 6-11, ...)
   if (level <= 10) return [4, 7];
   if (level <= 30) return [5, 11];
@@ -48,9 +48,9 @@ function lenRange(level) {
   // v4: from 501 longer, deeper puzzles; from 801 the hardest of the campaign
   if (level <= 650) return [15, 22];
   if (level <= 800) return [16, 24];
-  if (level <= 900) return [18, 26];
-  if (level <= 999) return [19, 28];
-  return [22, 30];
+  if (level <= 900) return [17, 26];
+  if (level <= 999) return [18, 28];
+  return [20, 30];
 }
 
 // v4 floors for levels 501+: the "mind" score (analyze.js) and the thoughtful player's search effort.
@@ -63,7 +63,8 @@ function mindFloor(level) {
 // v4 target "mind" per level for 451+: a steady climb with the same 10-level wave as the rest of the
 // campaign (a breather, a build-up, a peak). 451-500 bridges, 501-800 demanding, 801+ the hardest.
 function mindTarget(level) {
-  const base = level <= 500 ? 61 + 5 * (level - 451) / 49
+  const base = level <= 450 ? 51 + 10 * (level - 151) / 299 // v5: 151-450 rebuilt with long boats, on the same smooth climb
+    : level <= 500 ? 61 + 5 * (level - 451) / 49
     : level <= 800 ? 66 + 13 * (level - 501) / 299
     : 80 + 10 * (level - 801) / 198;
   const cycle = [-3, -1, 1, 4, 6, -4, -2, 3, 6, 10];
@@ -71,8 +72,21 @@ function mindTarget(level) {
 }
 function effortFloor(level) {
   if (level <= 500) return 0;
-  if (level <= 800) return Math.round(150 * Math.pow(6, (level - 501) / 299));
-  return Math.round(1200 * Math.pow(5, (level - 801) / 199));
+  if (level <= 800) return Math.round(100 * Math.pow(4, (level - 501) / 299));
+  return Math.round(300 * Math.pow(2.3, (level - 801) / 199));
 }
 
-module.exports = { ONB, ONB_COMPLETION, formula, target, lenRange, mindFloor, effortFloor, mindTarget };
+// v5: the felt difficulty, per 50-level district from 151 on: how many groups a level starts with, and
+// how many times every shortest solution must change between them. Both only ever go up.
+const SHAPE = [ // [first level, fewest groups, fewest group changes]
+  [151, 2, 3], [201, 3, 4], [251, 3, 4], [301, 3, 5], [351, 3, 5], [401, 3, 6], [451, 3, 6],
+  [501, 3, 7], [551, 3, 7], [601, 3, 8], [651, 3, 8], [701, 4, 8], [751, 4, 8],
+  [801, 4, 9], [851, 4, 9], [901, 4, 10], [951, 4, 10], [1000, 4, 11],
+];
+function shape(level) {
+  let s = [1, 0];
+  for (const [from, g, sw] of SHAPE) if (level >= from) s = [g, sw];
+  return { groups: s[0], switches: s[1] };
+}
+
+module.exports = { ONB, ONB_COMPLETION, formula, target, lenRange, mindFloor, effortFloor, mindTarget, shape };

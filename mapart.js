@@ -259,6 +259,7 @@
     split: '<circle cx="7" cy="17" r="3.5" fill="none" stroke="#c03a30" stroke-width="2.4"/><circle cx="17" cy="17" r="3.5" fill="none" stroke="#c03a30" stroke-width="2.4"/><path d="M9 14L17 3M15 14L7 3" stroke="#5a5a5a" stroke-width="2.4"/>',
     current: '<path d="M4 7l5 5-5 5M11 7l5 5-5 5" fill="none" stroke="#2a93c4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
     bridge: '<path d="M2 18Q12 2 22 18" fill="none" stroke="#a8703f" stroke-width="3.4"/><path d="M2 18h20" stroke="#7a4e28" stroke-width="2"/>',
+    long: '<path d="M1 12Q4 7 9 7H20Q23 7 23 12Q23 17 20 17H9Q4 17 1 12z" fill="#e2553b" stroke="#7a2a1c"/><rect x="14" y="9.5" width="6" height="5" rx="1" fill="#fbf6ea"/><rect x="8" y="10" width="4" height="4" fill="#d8a466"/>',
     ferry: '<path d="M2 15h20l-3 5H5z" fill="#f3efe6" stroke="#5a5a5a"/><rect x="8" y="9" width="8" height="6" fill="#fff" stroke="#5a5a5a"/><rect x="13" y="4" width="3" height="5" fill="#c03a30"/>',
   };
   const icon = tip => ICON[tip] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[tip]}</svg>` : '';

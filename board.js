@@ -137,6 +137,11 @@
         if (b.f) { this.berths.push(null); return; }
         const be = el('div', 'berth', `<i class="frame">${Board.symbol(i)}</i>`);
         be.style.cssText = Board.boatStyle(i) + `;left:calc(var(--c) * ${b.tx});top:calc(var(--c) * ${b.ty})`;
+        if (b.l === 2) { // two squares, back from the bow's berth
+          const d = E.DIRS.indexOf(b.d), bx = Math.min(b.tx, b.tx - E.DX[d]), by = Math.min(b.ty, b.ty - E.DY[d]);
+          be.style.left = `calc(var(--c) * ${bx})`; be.style.top = `calc(var(--c) * ${by})`;
+          be.style.width = `calc(var(--c) * ${1 + Math.abs(E.DX[d])})`; be.style.height = `calc(var(--c) * ${1 + Math.abs(E.DY[d])})`;
+        }
         this.layers.berths.appendChild(be); this.berths.push(be);
       });
       for (let i = 0; i < n; i++) {
@@ -151,10 +156,11 @@
           <i class="cargo"></i>
           <div class="mast"><i class="pole"></i><i class="flag">${Board.symbol(i)}</i><i class="lamp"></i></div></div>`;
         const ang = s[n + i] * 90, rots = [...p.querySelectorAll('.rot')];
-        for (const r of rots) r.style.transform = `rotate(${ang}deg)`;
+        const stretch = L.long[i] ? ' scale(1.15, 1.9)' : '';
+        for (const r of rots) r.style.transform = `rotate(${ang}deg)${stretch}`;
         this.layers.boats.appendChild(p);
         this.boats.push({ el: p, rots, ang });
-        const x = s[i] % w, y = (s[i] / w) | 0;
+        const d0 = s[n + i], x = s[i] % w - (L.long[i] ? E.DX[d0] / 2 : 0), y = ((s[i] / w) | 0) - (L.long[i] ? E.DY[d0] / 2 : 0);
         this.vis.push({ x, y, fx: x, fy: y, tx: x, ty: y, bx: 0, by: 0 });
       }
       this.refresh(false);
@@ -484,7 +490,8 @@
       const L = this.L, n = L.n, w = L.w, prev = this.s;
       for (let i = 0; i < n; i++) {
         const v = this.vis[i];
-        v.fx = v.x; v.fy = v.y; v.tx = ns[i] % w; v.ty = (ns[i] / w) | 0; v.bx = 0; v.by = 0;
+        const half = L.long[i] ? .5 : 0, dn = ns[n + i];
+        v.fx = v.x; v.fy = v.y; v.tx = ns[i] % w - E.DX[dn] * half; v.ty = ((ns[i] / w) | 0) - E.DY[dn] * half; v.bx = 0; v.by = 0;
         if (info.kind === 'move') {
           if (prev[2 * n + i] === prev[2 * n + info.rep] && prev[i] === ns[i]) {
             const dd = prev[n + i];
@@ -523,7 +530,7 @@
       const L = this.L, n = L.n, s = this.s;
       for (let i = 0; i < n; i++) {
         const v = this.vis[i];
-        v.fx = v.x; v.fy = v.y; v.tx = s[i] % L.w; v.ty = (s[i] / L.w) | 0; v.bx = 0; v.by = 0;
+        const hf = L.long[i] ? .5 : 0, dc = s[n + i]; v.fx = v.x; v.fy = v.y; v.tx = s[i] % L.w - E.DX[dc] * hf; v.ty = ((s[i] / L.w) | 0) - E.DY[dc] * hf; v.bx = 0; v.by = 0;
         if (s[2 * n + i] === s[2 * n + rep]) {
           const dd = s[n + i]; v.bx = E.DX[dd] * sign; v.by = E.DY[dd] * sign;
           this.ripple(v.tx + v.bx * .3, v.ty + v.by * .3, 'splash');
@@ -574,6 +581,7 @@
       for (const g of this.gates) g.classList.toggle('open', open);
       for (const b of this.dbridges) b.classList.toggle('up', E.bridgeUp(L, s));
       const occ = new Set(Array.from(s.subarray(0, n)));
+      for (let i = 0; i < n; i++) if (L.long[i]) occ.add(E.rear(L, s, i));
       for (const sw of this.switches) sw.classList.toggle('on', occ.has(+sw.dataset.p));
       for (let i = 0; i < n; i++) {
         const seated = s[i] === L.tgt[i];

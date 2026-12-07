@@ -132,4 +132,69 @@ test('a boat blocks a ferry, a ferry blocks a boat', () => {
   assert.ok(a.ev & E.EV.FERRY);
   assert.strictEqual(E.step(L, a.s, 0, 1), null); // ferry in the way, nothing moves
 });
+// long boats: x, y is the bow; the stern is the cell behind it
+const long = (x, y, d, g = 0) => ({ x, y, d, g, l: 2 });
+const cellsOf = (L, s, i) => [pos(L, s, i), [E.rear(L, s, i) % L.w, (E.rear(L, s, i) / L.w) | 0]];
+test('long boat covers two cells and moves one at a time, both ways', () => {
+  const [L, s] = setup(['....'], [long(1, 0, 'R')]);
+  assert.deepStrictEqual(cellsOf(L, s, 0), [[1, 0], [0, 0]]);
+  const f = E.step(L, s, 0, 1);
+  assert.deepStrictEqual(cellsOf(L, f.s, 0), [[2, 0], [1, 0]]);
+  assert.ok(f.ev & E.EV.LONG);
+  assert.strictEqual(E.step(L, s, 0, -1), null);               // the stern is at the edge
+  assert.deepStrictEqual(cellsOf(L, E.step(L, f.s, 0, -1).s, 0), [[1, 0], [0, 0]]);
+});
+test('long boat: its stern blocks others, and a mate may follow into the cell it leaves', () => {
+  const [L, s] = setup(['....'], [long(2, 0, 'R'), { x: 0, y: 0, d: 'R', g: 0 }]);
+  const r = E.step(L, s, 0, 1);                                 // train: both move
+  assert.deepStrictEqual([pos(L, r.s, 0), pos(L, r.s, 1)], [[3, 0], [1, 0]]);
+  const [L2, s2] = setup(['....'], [long(2, 0, 'R', 0), { x: 0, y: 0, d: 'R', g: 1 }]);
+  assert.strictEqual(E.step(L2, s2, 1, 1), null);               // the stern is in the way
+});
+test('long boat: either half presses a switch', () => {
+  const [L, s] = setup(['K...', '.G..'], [long(1, 0, 'R'), { x: 0, y: 1, d: 'R', g: 1 }]);
+  assert.ok(E.gateOpen(L, s));                                  // the stern sits on the switch
+  const r = E.step(L, s, 1, 1);
+  assert.deepStrictEqual(pos(L, r.s, 1), [1, 1]);
+});
+test('long boat is not turned by a whirlpool', () => {
+  const [L, s] = setup(['..R.', '....'], [long(1, 0, 'R')]);
+  const r = E.step(L, s, 0, 1);
+  assert.strictEqual(r.s[L.n], 1);
+  assert.ok(!(r.ev & E.EV.ROT));
+});
+test('long boat is freed by a cutter when its leading end enters, also backwards', () => {
+  const [L, s] = setup(['S...', '....'], [long(2, 0, 'R'), { x: 1, y: 1, d: 'R', g: 0 }]);
+  const r = E.step(L, s, 0, -1);
+  assert.deepStrictEqual(cellsOf(L, r.s, 0), [[1, 0], [0, 0]]);
+  assert.deepStrictEqual(E.reps(L, r.s), [0, 1]);
+});
+test('long boat: a current takes hold of the leading end and shifts the whole boat', () => {
+  const [L, s] = setup(['..>..'], [long(1, 0, 'R')]);
+  assert.deepStrictEqual(cellsOf(L, E.step(L, s, 0, 1).s, 0), [[3, 0], [2, 0]]);
+  const [L2, s2] = setup(['..v.', '....'], [long(1, 0, 'R')]);   // sideways: both halves drift down
+  assert.deepStrictEqual(cellsOf(L2, E.step(L2, s2, 0, 1).s, 0), [[2, 1], [1, 1]]);
+  const [L3, s3] = setup(['..v.', '.#..'], [long(1, 0, 'R')]);   // one half cannot: the boat stays
+  assert.deepStrictEqual(cellsOf(L3, E.step(L3, s3, 0, 1).s, 0), [[2, 0], [1, 0]]);
+});
+test('long boat: a lowered bridge stops its bow but never cuts it in half', () => {
+  const [L2, s2] = setup(['..B...'], [long(1, 0, 'R')]);
+  const a = E.step(L2, s2, 0, 1);                               // bow goes under the raised bridge; it lowers
+  assert.ok(!E.bridgeUp(L2, a.s));
+  const b = E.step(L2, a.s, 0, 1);                              // the rest follows through
+  assert.deepStrictEqual(cellsOf(L2, b.s, 0), [[3, 0], [2, 0]]);
+  const [L3, s3] = setup(['...B.'], [long(1, 0, 'R'), { x: 4, y: 0, d: 'U', g: 1 }]);
+  const c = E.step(L3, s3, 0, 1);                               // bridge now down, bow in front of it
+  assert.strictEqual(E.step(L3, c.s, 0, 1), null);
+});
+test('long boat: a ferry turns away from either half; win needs the bow on its berth', () => {
+  const [L, s] = setup(['....', '....'], [long(1, 1, 'R'), { x: 0, y: 0, d: 'D', f: 1, g: 1 }]);
+  const r = E.step(L, s, 0, 1);                                 // bow 2, stern 1: the ferry's way down is free
+  assert.deepStrictEqual(pos(L, r.s, 1), [0, 1]);
+  const [L2, s2] = setup(['.....', '.....'], [long(1, 1, 'R'), { x: 1, y: 0, d: 'D', f: 1, g: 1 }]);
+  const r2 = E.step(L2, s2, 0, 1);                              // stern moves to 1: still under the ferry
+  assert.deepStrictEqual(pos(L2, r2.s, 1), [1, 0]);
+  const G = E.parse({ grid: ['....'], blocks: [{ x: 1, y: 0, d: 'R', g: 0, l: 2, tx: 2, ty: 0 }] });
+  assert.strictEqual(E.solve(G, E.initState(G)).path.length, 1);
+});
 console.log(`${passed} tests passed`);

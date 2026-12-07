@@ -23,11 +23,24 @@ function structural(lv) {
     if (c === null || c === '#') errs.push(`block ${i}: start not on floor`);
     if (starts.has(b.y * w + b.x)) errs.push(`block ${i}: overlapping start`);
     starts.add(b.y * w + b.x);
+    const D = 'URDL'.indexOf(b.d), bx = [0, 1, 0, -1][D], by = [-1, 0, 1, 0][D];
+    if (b.l === 2) {
+      const sx = b.x - bx, sy = b.y - by, sc = at(sx, sy);
+      if (sc === null || sc === '#') errs.push(`block ${i}: stern not on floor`);
+      if (starts.has(sy * w + sx)) errs.push(`block ${i}: overlapping stern`);
+      starts.add(sy * w + sx);
+    }
     if (b.f) { if (b.g !== i) errs.push(`ferry ${i}: must be its own group`); return; }
     const t = at(b.tx, b.ty);
     if (t === null || t === '#') errs.push(`block ${i}: target not on floor`);
     if (targets.has(b.ty * w + b.tx)) errs.push(`block ${i}: shared target`);
     targets.add(b.ty * w + b.tx);
+    if (b.l === 2) {
+      const sx = b.tx - bx, sy = b.ty - by, sc = at(sx, sy);
+      if (sc === null || sc === '#') errs.push(`block ${i}: berth of the stern not on floor`);
+      if (targets.has(sy * w + sx)) errs.push(`block ${i}: shared berth`);
+      targets.add(sy * w + sx);
+    }
     if (b.g > i || lv.blocks[b.g].g !== b.g) errs.push(`block ${i}: group label not canonical`);
   });
   return errs;

@@ -137,8 +137,50 @@ function requiredRise(L, G, H) {
   return 0;
 }
 
+// The fewest times ANY shortest solution has to change which group it moves. This is what a player feels
+// as juggling: a solution that presses one button over and over is easy however long it is.
+function minSwitches(L, G, dg) {
+  const memo = new Map();
+  const go = (i, last) => {
+    if (dg[i] === 0) return 0;
+    const k = i * 16 + last + 1;
+    let v = memo.get(k);
+    if (v !== undefined) return v;
+    v = 1e9;
+    const o = G.edges[i];
+    for (let e = 0; e < o.length; e += 4) {
+      const j = o[e];
+      if (dg[j] !== dg[i] - 1) continue;
+      v = Math.min(v, (last >= 0 && o[e + 1] !== last ? 1 : 0) + go(j, o[e + 1]));
+    }
+    memo.set(k, v);
+    return v;
+  };
+  return go(0, -1);
+}
+
+// For every state: the fewest group changes among the shortest paths from the start to it (BFS order, so
+// one forward pass). Lets the generator pick the targets that need the most juggling on a board.
+function switchesTo(L, G) {
+  const N = G.states.length, K = L.n, f = new Uint8Array(N * K).fill(255), best = new Uint8Array(N).fill(255);
+  best[0] = 0;
+  for (let i = 0; i < N; i++) {
+    const o = G.edges[i], base = i * K;
+    for (let e = 0; e < o.length; e += 4) {
+      const j = o[e], r = o[e + 1];
+      if (G.dist[j] !== G.dist[i] + 1) continue;
+      let v = 255;
+      if (i === 0) v = 0;
+      else for (let k = 0; k < K; k++) { const c = f[base + k]; if (c !== 255) v = Math.min(v, c + (k === r ? 0 : 1)); }
+      if (v < f[j * K + r]) f[j * K + r] = v;
+      if (v < best[j]) best[j] = v;
+    }
+  }
+  return best;
+}
+
 const MECH = [['slip', E.EV.SLIP], ['blocker', E.EV.BLOCK], ['gate', E.EV.GATE], ['rotate', E.EV.ROT], ['split', E.EV.SPLIT],
-  ['current', E.EV.CURRENT], ['bridge', E.EV.BRIDGE], ['ferry', E.EV.FERRY]];
+  ['current', E.EV.CURRENT], ['bridge', E.EV.BRIDGE], ['ferry', E.EV.FERRY], ['long', E.EV.LONG]];
 const clamp = v => Math.max(0, Math.min(1, v));
 
 /* Difficulty features (all derived from the complete state graph):
@@ -221,22 +263,25 @@ function analyze(L, G) {
   const effort = searchEffort(L, G, H), rise = requiredRise(L, G, H);
   // witness regress: the largest step back from the best progress reached so far along the solution
   let regress = 0; { let c = 0, lo = H[0]; for (const _ of solution) { void _; let nx = -1; const o = G.edges[c]; for (let k = 0; k < o.length; k += 4) if (dg[o[k]] === dg[c] - 1) { nx = o[k]; break; } c = nx; regress = Math.max(regress, H[c] - lo); lo = Math.min(lo, H[c]); } }
-  // the "mind" score: how much thinking a level asks for beyond moving boats about (0-100). It rewards
-  // levels the obvious approach cannot crack: a large search for a thoughtful player, a long way back
-  // from apparent progress, many tempting wrong moves, long solutions and few forced steps.
+  const switches = minSwitches(L, G, dg);
+  // the "mind" score (0-100): how much thinking a level asks for. v5: what a player feels first is how
+  // many groups there are to choose from and how often the solution has to change between them; search
+  // effort, backtracking, wrong-looking moves and length come after.
   const mind = 100 * (
-    0.30 * clamp(Math.log10(Math.max(1, effort)) / 4) +
-    0.18 * clamp(Math.max(rise, regress * 0.7) / 8) +
-    0.14 * clamp(len / 26) +
-    0.12 * clamp(bits / 36) +
-    0.10 * clamp(decept / 20) +
-    0.08 * detour +
-    0.08 * clamp(mechCount / 5));
+    0.24 * clamp(switches / 14) +
+    0.14 * clamp((groups - 1) / 4) +
+    0.22 * clamp(Math.log10(Math.max(1, effort)) / 4) +
+    0.10 * clamp(Math.max(rise, regress * 0.7) / 8) +
+    0.10 * clamp(len / 28) +
+    0.08 * clamp(bits / 40) +
+    0.06 * clamp(decept / 20) +
+    0.03 * detour +
+    0.03 * clamp(mechCount / 5));
   return {
     len, solution, raw: Math.round(raw * 10) / 10, family, families: fam, mechanics, greedy, random40,
     features: { len, decisionBits: +bits.toFixed(2), deceptive: decept, forcedSteps: forced,
       mechanics: mechCount, detour, states: N, families: nFam, groups,
-      greedySolves: greedy, randomSolve40: +random40.toFixed(3), effort, rise, regress, mind: Math.round(mind * 10) / 10 },
+      greedySolves: greedy, randomSolve40: +random40.toFixed(3), effort, rise, regress, switches, mind: Math.round(mind * 10) / 10 },
     mind: Math.round(mind * 10) / 10,
     movedAll: moved.every((v, i) => v === 1 || L.ferry[i]), sacrificeNeeded, detourNeeded,
   };
@@ -286,6 +331,13 @@ function tileProblems(level, len, cap = 80000) {
     const r = solveLen({ ...level, blocks }, cap);
     if (r === len || r === -2) bad.push(`ferry ${i} decorative`);
   });
+  // a long boat must matter as a long boat: with only its bow half the puzzle has to change
+  level.blocks.forEach((b, i) => {
+    if (b.l !== 2) return;
+    const blocks = level.blocks.map((bb, j) => { if (j !== i) return bb; const { l, ...short } = bb; return short; });
+    const r = solveLen({ ...level, blocks }, cap);
+    if (r === len || r === -2) bad.push(`long boat ${i} might as well be short`);
+  });
   if (level.grid.some(r => r.includes('K')) !== level.grid.some(r => r.includes('G'))) bad.push('switch/gate mismatch');
   return bad;
 }
@@ -294,7 +346,7 @@ function tileProblems(level, len, cap = 80000) {
 function transform(lv, t) {
   let w = lv.grid[0].length, h = lv.grid.length;
   let cells = lv.grid.map(r => r.split(''));
-  const bl = lv.blocks.map(b => ({ x: b.x, y: b.y, d: E.DIRS.indexOf(b.d), tx: b.f ? -9 : b.tx, ty: b.f ? -9 : b.ty, g: b.g, f: b.f ? 1 : 0 }));
+  const bl = lv.blocks.map(b => ({ x: b.x, y: b.y, d: E.DIRS.indexOf(b.d), tx: b.f ? -9 : b.tx, ty: b.f ? -9 : b.ty, g: b.g, f: b.f ? 1 : 0, l: b.l === 2 ? 'L' : '' }));
   const ARR = '^>v<';
   if (t >= 4) {
     cells = cells.map(r => r.slice().reverse().map(c => (c === '>' ? '<' : c === '<' ? '>' : c)));
@@ -308,7 +360,7 @@ function transform(lv, t) {
     [w, h] = [h, w];
   }
   const groups = {};
-  bl.forEach(b => { (groups[b.g] = groups[b.g] || []).push(b.f ? `F${b.x},${b.y},${b.d}` : `${b.x},${b.y},${b.d}>${b.tx},${b.ty}`); });
+  bl.forEach(b => { (groups[b.g] = groups[b.g] || []).push(b.f ? `F${b.x},${b.y},${b.d}` : `${b.l}${b.x},${b.y},${b.d}>${b.tx},${b.ty}`); });
   const gs = Object.values(groups).map(g => g.sort().join(';')).sort();
   return cells.map(r => r.join('')).join('/') + '|' + gs.join('|');
 }
@@ -323,4 +375,4 @@ function signature(level) {
   return best;
 }
 
-module.exports = { explore, posKey, heur, analyze, solveLen, tileProblems, signature };
+module.exports = { switchesTo, explore, posKey, heur, analyze, solveLen, tileProblems, signature };
