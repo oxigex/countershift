@@ -301,7 +301,7 @@ class Board3D {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(30, 1, .1, 200);
+    this.camera = new THREE.PerspectiveCamera(30, 1, 1, 200);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x445566, 1.6); this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 2.6);
     this.sun.castShadow = true;
@@ -1105,6 +1105,9 @@ class Board3D {
     ok(hi);
     this.scene.fog.near = hi * .95; this.scene.fog.far = hi * 2.6;
     this.dist = hi;
+    // resizing empties the canvas; draw straight away so the screen never blinks (phone toolbars sliding,
+    // rotation, a lower resolution on a slow phone)
+    if (!this.lost) this.renderer.render(this.scene, this.camera);
   }
 
   // ---------- motion ----------
@@ -1309,7 +1312,7 @@ class Board3D {
     const sol = this.solvedAt ? (now - this.solvedAt) / 1000 : -1;
     if (this.winMats) this.winMats.forEach((m, i) => { m.emissiveIntensity = sol < 0 ? .35 : lerp(.35, 1.6, Math.min(1, Math.max(0, (sol - i * .15) / .4))); });
     if (this.lampSprites) this.lampSprites.forEach((sp, i) => { const a = sol < 0 ? 0 : Math.min(1, Math.max(0, (sol - i * .06) / .3)); sp.material.opacity = .35 + .6 * a; sp.scale.setScalar(.6 + .5 * a); });
-    if (this.beam) { this.beam.pivot.rotation.y = t * .6; this.beam.mat.opacity = sol < 0 ? .06 : .06 + .3 * Math.min(1, sol / .5); }
+    if (this.beam) { this.beam.pivot.rotation.y = t * .6; this.beam.mat.opacity = sol < 0 ? 0 : .2 * Math.min(1, sol / .5); this.beam.pivot.visible = sol >= 0; }
     if (this.gulls) this.gulls.forEach((g, i) => {
       const [w1, w2] = g.userData.wings;
       if (sol > i * .25) {
@@ -1320,8 +1323,8 @@ class Board3D {
     this.life(t, dt, sol);
     this.fireworksStep(now, dt);
     // the light of a burst, and the camera leaning in a little at the solved moment
-    const fl = this.flash ? Math.max(0, 1 - (now - this.flash) / 350) : 0;
-    this.hemi.intensity = 1.6 + fl * .7;
+    const since = this.flash ? now - this.flash : 1e9, fl = since < 120 ? since / 120 : Math.max(0, 1 - (since - 120) / 450);
+    this.hemi.intensity = 1.6 + fl * .25;
     const zoom = sol >= 0 && sol < 2.4 && !this.reduce ? 1 + .055 * Math.sin(Math.min(1, sol / 2.4) * Math.PI) : 1;
     if (Math.abs(this.camera.zoom - zoom) > 1e-4) { this.camera.zoom = zoom; this.camera.updateProjectionMatrix(); }
     if (this.moored && !this.reduce) for (const m of this.moored) { m.position.y = Math.sin(t * 1.5 + m.userData.phase) * .015; m.rotation.z = Math.sin(t * 1.1 + m.userData.phase) * .035; }
@@ -1334,7 +1337,7 @@ class Board3D {
     this.fr.last = now;
     if (++this.fr.n >= 120) {
       const ms = (now - this.fr.t) / this.fr.n;
-      if (ms > 24 && this.dpr > 1) { this.dpr = Math.max(1, this.dpr - .25); this.renderer.setPixelRatio(this.dpr); this.fit(); }
+      if (ms > 40 && this.dpr > 1) { /* below 25 fps; a battery saver's steady 30 fps does not count */ this.dpr = Math.max(1, this.dpr - .25); this.renderer.setPixelRatio(this.dpr); this.fit(); }
       this.fr = { n: 0, t: now, last: now };
     }
   }
