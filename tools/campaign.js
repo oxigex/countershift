@@ -38,7 +38,9 @@ const DISTRICTS = {
 };
 
 // What level n asks for: solution length and the fewest group changes any shortest solution needs.
-const CURVE = [[31, 10, 4], [60, 14, 6], [100, 18, 8], [140, 22, 11], [180, 27, 13], [220, 31, 15], [260, 36, 18], [285, 41, 21], [300, 52, 28]];
+const CURVE = [[31, 12, 5], [60, 17, 7], [100, 21, 9], [140, 25, 11], [180, 29, 13], [220, 33, 15], [260, 37, 18], [285, 42, 21], [300, 52, 28]];
+// How far the solution must first move boats AWAY from their berths (Sokoban's insight): grows with the campaign.
+const riseWish = n => (n <= 45 ? 1 : n <= 100 ? 2 : n <= 180 ? 3 : 4);
 const WAVE = [-3, -2, -1, 0, 1, -2, 0, 1, 2, 4];
 function target(n) {
   if (TIPS[n] && n > KEEP) return { len: 7, sw: 2, intro: true };
@@ -46,7 +48,7 @@ function target(n) {
   for (let i = 1; i < CURVE.length; i++) if (n <= CURVE[i][0]) { a = CURVE[i - 1]; b = CURVE[i]; break; }
   const k = Math.max(0, Math.min(1, (n - a[0]) / (b[0] - a[0] || 1)));
   const wave = WAVE[(n - 1) % 10] + (n % CH_LEN === 0 ? 3 : 0);
-  return { len: Math.round(a[1] + (b[1] - a[1]) * k + wave), sw: Math.round(a[2] + (b[2] - a[2]) * k + wave / 2) };
+  return { len: Math.round(a[1] + (b[1] - a[1]) * k + wave), sw: Math.round(a[2] + (b[2] - a[2]) * k + wave / 2), rise: riseWish(n) };
 }
 
 // ---------- boards ----------
@@ -145,9 +147,11 @@ function maker(S, R) {
 const levelOf = B => ({ grid: B.grid.map(r => r.join('')), blocks: B.blocks.map(b => (b.f || b.sh ? { ...b } : { ...b, tx: b.x, ty: b.y })) });
 const scoreOf = (an, specials) => Math.min(an.len, 55) - 1.5 * Math.max(0, an.len - 65) + 2 * Math.min(an.features.switches, 30)
   + 16 * Math.log10(an.features.effort + 1) + 5 * Math.log10(an.features.states) + 4 * Math.min(4, an.features.groups)
-  - specials - (an.greedy ? 25 : 0) - Math.min(25, an.random40 * 500);
+  - specials - (an.greedy ? 25 : 0) - Math.min(25, an.random40 * 500)
+  + 9 * Math.min(an.features.rise, 6) + 2 * Math.min(an.features.regress, 8);
 
 // the best target arrangement of a board, with its analysis
+let TRY = 3; // target arrangements tried per board
 function evaluate(B, cap) {
   const base = levelOf(B), L = E.parse(base), G = A.explore(L, E.initState(L), cap || 36000);
   if (!G || G.states.length < 40) return null;
@@ -158,11 +162,15 @@ function evaluate(B, cap) {
     if (G.dist[i] === G.dist[first.get(k)]) least.set(k, Math.min(least.has(k) ? least.get(k) : 255, sw[i]));
   }
   const opts = [];
-  for (const [k, i] of first) if (base.blocks.every((b, j) => b.f || b.sh || G.states[i][j] !== G.states[0][j])) opts.push([G.dist[i] + 2 * least.get(k), i]);
+  // every boat must leave its start, and every berth lies on open water: on a gate, plate, current or bridge
+  // the fitting drawn over it hides it
+  const hidden = p => base.grid[(p / L.w) | 0][p % L.w] !== '.';
+  for (const [k, i] of first) if (base.blocks.every((b, j) => b.f || b.sh || (G.states[i][j] !== G.states[0][j] && !hidden(G.states[i][j]) && !(L.long[j] && hidden(E.rear(L, G.states[i], j))))))
+    opts.push([G.dist[i] + 2 * least.get(k), i]);
   opts.sort((p, q) => q[0] - p[0]);
   const specials = (base.grid.join('').match(/[^.#]/g) || []).length;
   let best = null;
-  for (const [, i] of opts.slice(0, 1)) {
+  for (const [, i] of opts.slice(0, TRY)) {
     const st = G.states[i];
     const level = { grid: base.grid, blocks: base.blocks.map((b, j) => (b.f || b.sh ? b : { ...b, tx: st[j] % L.w, ty: (st[j] / L.w) | 0 })) };
     const an = A.analyze(E.parse(level), G);
@@ -172,8 +180,18 @@ function evaluate(B, cap) {
   }
   return best;
 }
+// a berth that is not on open water (pools made before this rule may hold some)
+function berthHidden(lv) {
+  return lv.blocks.some(b => {
+    if (b.f || b.sh) return false;
+    if (lv.grid[b.ty][b.tx] !== '.') return true;
+    if (b.l !== 2) return false;
+    const d = E.DIRS.indexOf(b.d), x = b.tx - E.DX[d], y = b.ty - E.DY[d];
+    return lv.grid[y][x] !== '.';
+  });
+}
 const rec = (lin, e) => ({ lin, level: e.level, len: e.an.len, sw: e.an.features.switches, effort: e.an.features.effort,
-  states: e.an.features.states, groups: e.an.features.groups, greedy: e.an.greedy, random40: +e.an.random40.toFixed(4) });
+  states: e.an.features.states, groups: e.an.features.groups, rise: e.an.features.rise, regress: e.an.features.regress, greedy: e.an.greedy, random40: +e.an.random40.toFixed(4) });
 
 function harvest(ch, seed, minutes) {
   const S = DISTRICTS[ch], R = rng(seed * 7919 + ch * 104729), M = maker(S, R), t0 = Date.now(), out = [], cap = ch >= 14 ? 60000 : 36000;
@@ -248,7 +266,7 @@ function introduce(ch, S, used) {
     const B = M.random(); if (!B) continue;
     const e = evaluate(B, 20000); if (!e || e.an.len < 5 || e.an.len > 10) continue;
     const got = clean(rec('intro', e), gentle);
-    if (!got || used.has(A.signature(got.level))) continue;
+    if (!got || berthHidden(got.level) || used.has(A.signature(got.level))) continue;
     const cost = Math.abs(got.an.len - 7) + (got.level.grid.join('').match(/[^.#]/g) || []).length * 0.5;
     if (!best || cost < best.cost) best = { cost, got };
     if (cost <= 1.5) break;
@@ -262,15 +280,15 @@ function introduce(ch, S, used) {
 function find(ch, S, used, T, seconds) {
   const R = rng(7777 * ch + 31 * T.len + T.sw), M = maker(S, R), t0 = Date.now(), cap = ch >= 14 ? 60000 : 36000;
   let best = null;
-  const cost = (len, sw) => Math.abs(len - T.len) / 4 + Math.abs(sw - T.sw) / 2;
+  const cost = (len, sw, rise) => Math.abs(len - T.len) / 4 + Math.abs(sw - T.sw) / 2 + 1.5 * Math.max(0, T.rise - rise);
   while (Date.now() - t0 < seconds * 1000 && !(best && best.cost <= 0.8)) {
     let B = M.random(); if (!B) continue;
     let cur = evaluate(B, cap); if (!cur) continue;
     for (let since = 0; since < 80 && Date.now() - t0 < seconds * 1000; since++) {
-      const c = cost(cur.an.len, cur.an.features.switches);
+      const c = cost(cur.an.len, cur.an.features.switches, cur.an.features.rise);
       if (c < (best ? best.cost : 1.8) && !cur.an.greedy) {
         const got = clean(rec('find', cur), S);
-        if (got && !used.has(A.signature(got.level))) { best = { cost: c, got }; if (c <= 0.8) break; }
+        if (got && !berthHidden(got.level) && !used.has(A.signature(got.level))) { best = { cost: c, got }; if (c <= 0.8) break; }
       }
       if (cur.an.len > T.len + 3) break; // climbed past it
       const C = M.mutate(B); if (!C) continue;
@@ -305,7 +323,7 @@ function build() {
       const T = target(n);
       const cost = c => {
         let v = Math.abs(c.len - T.len) / 4 + Math.abs(c.sw - T.sw) / 2;
-        if (!T.intro) v += (c.greedy ? 6 : 0) + Math.min(6, c.random40 * 120) - 0.4 * Math.log10(c.effort + 1) + (n > 150 && c.groups < 3 ? 1.5 : 0);
+        if (!T.intro) v += (c.greedy ? 6 : 0) + Math.min(6, c.random40 * 120) - 0.4 * Math.log10(c.effort + 1) + (n > 150 && c.groups < 3 ? 1.5 : 0) + 1.5 * Math.max(0, T.rise - (c.rise || 0));
         v += 2.5 * (takenLin.get(c.lin) || 0);
         return v;
       };
@@ -315,7 +333,7 @@ function build() {
         taken.add(c);
         if ((takenLin.get(c.lin) || 0) >= 3) continue;
         const k = clean(c, S);
-        if (!k) continue;
+        if (!k || berthHidden(k.level)) continue;
         const sig = A.signature(k.level);
         if (used.has(sig)) continue;
         used.add(sig); got = k; takenLin.set(c.lin, (takenLin.get(c.lin) || 0) + 1);
@@ -390,5 +408,5 @@ async function main() {
   }
   build();
 }
-module.exports = { DISTRICTS, target, writeGameLevels };
+module.exports = { DISTRICTS, target, writeGameLevels, berthHidden };
 if (require.main === module) main().catch(e => { process.stderr.write(e.stack + '\n'); process.exit(1); });

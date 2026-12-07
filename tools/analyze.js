@@ -264,6 +264,8 @@ function analyze(L, G) {
   // witness regress: the largest step back from the best progress reached so far along the solution
   let regress = 0; { let c = 0, lo = H[0]; for (const _ of solution) { void _; let nx = -1; const o = G.edges[c]; for (let k = 0; k < o.length; k += 4) if (dg[o[k]] === dg[c] - 1) { nx = o[k]; break; } c = nx; regress = Math.max(regress, H[c] - lo); lo = Math.min(lo, H[c]); } }
   const switches = minSwitches(L, G, dg);
+  // dead ends, as in Sokoban: positions from which the level can no longer be solved (restart needed)
+  let dead = 0; for (let i = 0; i < N; i++) if (dg[i] < 0) dead++;
   // the "mind" score (0-100): how much thinking a level asks for. v5: what a player feels first is how
   // many groups there are to choose from and how often the solution has to change between them; search
   // effort, backtracking, wrong-looking moves and length come after.
@@ -281,7 +283,7 @@ function analyze(L, G) {
     len, solution, raw: Math.round(raw * 10) / 10, family, families: fam, mechanics, greedy, random40,
     features: { len, decisionBits: +bits.toFixed(2), deceptive: decept, forcedSteps: forced,
       mechanics: mechCount, detour, states: N, families: nFam, groups,
-      greedySolves: greedy, randomSolve40: +random40.toFixed(3), effort, rise, regress, switches, mind: Math.round(mind * 10) / 10 },
+      greedySolves: greedy, randomSolve40: +random40.toFixed(3), effort, rise, regress, switches, dead: +(dead / N).toFixed(3), mind: Math.round(mind * 10) / 10 },
     mind: Math.round(mind * 10) / 10,
     movedAll: moved.every((v, i) => v === 1 || L.ferry[i]), sacrificeNeeded, detourNeeded,
   };
