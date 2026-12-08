@@ -132,13 +132,13 @@ function textures() {
     g.save(); g.translate(w * .42, h / 2); g.scale(h * .72 / 100, h * .72 / 100); g.translate(-50, -50); g.fillStyle = '#fff'; g.fill(new Path2D(SYM[b.shape])); g.restore();
   }, { h: 88, repeat: false }));
   TEX.berth = BOATS.map(b => canvasTex(128, (g, w) => {
-    g.fillStyle = b.col; g.globalAlpha = .38; rrect(g, 10, 10, w - 20, w - 20, 22); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = b.col; g.globalAlpha = .66; rrect(g, 10, 10, w - 20, w - 20, 22); g.fill(); g.globalAlpha = 1;
     g.strokeStyle = b.col; g.lineWidth = 12; rrect(g, 10, 10, w - 20, w - 20, 22); g.stroke();
     g.setLineDash([16, 10]); g.strokeStyle = '#ffffff'; g.lineWidth = 6; rrect(g, 10, 10, w - 20, w - 20, 22); g.stroke(); g.setLineDash([]);
-    g.save(); g.translate(w / 2, w / 2); g.scale(.5, .5); g.translate(-50, -50); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(new Path2D(SYM[b.shape])); g.restore();
+    g.save(); g.translate(w / 2, w / 2); g.scale(.68, .68); g.translate(-50, -50); g.fillStyle = '#ffffff'; g.fill(new Path2D(SYM[b.shape])); g.restore();
   }, { repeat: false }));
   TEX.berthLong = BOATS.map(b => canvasTex(128, (g, w, h) => {
-    g.fillStyle = b.col; g.globalAlpha = .38; rrect(g, 10, 10, w - 20, h - 20, 22); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = b.col; g.globalAlpha = .66; rrect(g, 10, 10, w - 20, h - 20, 22); g.fill(); g.globalAlpha = 1;
     g.strokeStyle = b.col; g.lineWidth = 12; rrect(g, 10, 10, w - 20, h - 20, 22); g.stroke();
     g.setLineDash([16, 10]); g.strokeStyle = '#ffffff'; g.lineWidth = 6; rrect(g, 10, 10, w - 20, h - 20, 22); g.stroke(); g.setLineDash([]);
     for (const y of [h * .27, h * .73]) { g.save(); g.translate(w / 2, y); g.scale(.46, .46); g.translate(-50, -50); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(new Path2D(SYM[b.shape])); g.restore(); }
@@ -396,7 +396,7 @@ class Board3D {
     wu.uWater.value.set(P.water); wu.uDeep.value.set(P.deep); wu.uSlab.value.set(P.slab); wu.uSky.value.set(P.sky);
     wu.uGrid.value.set(w, h);
     const mask = new Uint8Array(w * h * 4);
-    lv.grid.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') mask.fill(255, (y * w + x) * 4, (y * w + x) * 4 + 4); }));
+    lv.grid.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#' || c === 'x') mask.fill(255, (y * w + x) * 4, (y * w + x) * 4 + 4); }));
     this.maskTex = new THREE.DataTexture(mask, w, h, THREE.RGBAFormat); this.maskTex.magFilter = THREE.LinearFilter; this.maskTex.minFilter = THREE.LinearFilter; this.maskTex.needsUpdate = true;
     wu.uWalls.value = this.maskTex;
     for (const r of wu.uRip.value) r.z = -1;
@@ -410,6 +410,7 @@ class Board3D {
   }
 
   clear() {
+    this.marks = null; // they go with the level group
     this.fw = []; this.debris = []; this.flash = 0; this.shakeAt = 0; this.mines = []; this.warn = []; this.buoys = []; this.waves = [];
     if (!this.level) return;
     this.scene.remove(this.level);
@@ -488,6 +489,13 @@ class Board3D {
     };
     lampPost(w / 2 - .5, -.22);
     // piers: stone blocks in the basin with crates, barrels or flowers on top
+    // shore: where the basin is not a plain rectangle the quay reaches in, as high and as solid as the rim
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (grid[y][x] !== 'x') continue;
+      B.add(M.stone, rbox(1, quay + .45, 1, .05), [x + .5, (quay - .45) / 2, y + .5], null, null, shade(P.stone, -.02 + (rnd() - .5) * .05));
+      // a paved top, so it cannot be taken for a loose block
+      B.add(M.slab, BOX(), [x + .5, quay + .005, y + .5], null, [.9, .01, .9], shade(P.stone, -.1));
+    }
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (grid[y][x] !== '#') continue;
       const px = x + .5, pz = y + .5;
@@ -906,7 +914,7 @@ class Board3D {
     const L = this.L, lv = this.lv, { w, n } = L, M = this.mats, T = this.tex;
     this.gates = []; this.switches = []; this.pads = []; this.berths = []; this.boats = []; this.vis = []; this.ropes = new Map(); this.treeCache = new Map();
     this.currents = []; this.bridges = []; this.routes = []; this.mines = []; this.warn = []; this.buoys = []; this.waves = [];
-    const blocked = (x, y) => x < 0 || y < 0 || x >= L.w || y >= L.h || lv.grid[y][x] === '#';
+    const blocked = (x, y) => x < 0 || y < 0 || x >= L.w || y >= L.h || lv.grid[y][x] === '#' || lv.grid[y][x] === 'x';
     const iconPlane = (tex, size) => { const m = new THREE.Mesh(cached('plane', () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.material.userData.own = true; m.rotation.x = -Math.PI / 2; m.scale.set(size, size, 1); return m; };
     const pad = (x, y, color, edge, tex) => {
       const g = new THREE.Group(); g.position.set(x + .5, 0, y + .5);
@@ -1013,7 +1021,7 @@ class Board3D {
       const ang = this.s[n + i];
       bt.rot.rotation.y = -ang * Math.PI / 2; bt.ang = -ang * Math.PI / 2;
       this.level.add(bt.root); this.boats.push(bt);
-      if (bt.ferry) this.ferryRoute(i);
+      if (bt.ferry && !lv.blocks[i].tug) this.ferryRoute(i); // the tug goes where it is steered
       const [x, y] = this.centre(this.s, i);
       this.vis.push({ x, y, fx: x, fy: y, tx: x, ty: y, bx: 0, by: 0 });
     }
@@ -1034,8 +1042,9 @@ class Board3D {
     const root = new THREE.Group(), bob = new THREE.Group(), rot = new THREE.Group();
     root.add(bob); bob.add(rot); root.scale.setScalar(1.3);
     const own = o => { o.userData.own = true; return o; };
-    const paint = own(new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: .45 }));
-    const band = own(new THREE.MeshStandardMaterial({ color: 0x1f4f8f, roughness: .45 }));
+    const tug = this.lv.blocks[i] && this.lv.blocks[i].tug; // the player's tug (romorkor.html) is bright yellow and ringed
+    const paint = own(new THREE.MeshStandardMaterial({ color: tug ? 0xffc414 : 0xf4f1ea, roughness: .45 }));
+    const band = own(new THREE.MeshStandardMaterial({ color: tug ? 0xffe680 : 0x1f4f8f, roughness: .45 }));
     const deck = own(new THREE.MeshStandardMaterial({ color: 0xc9a06e, map: this.tex.wood, roughness: .8 }));
     for (const [geo, mat] of [[H.wall, paint], [H.bottom, band], [H.rim, band], [H.deck, deck]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; rot.add(m); }
     const parts = new Batch();
@@ -1051,6 +1060,11 @@ class Board3D {
     const lamp = new THREE.Mesh(SPH(), lampMat); lamp.scale.setScalar(.05); lamp.position.set(0, .3, -.12); rot.add(lamp);
     const glow = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: this.tex.glow, color: 0xffd080, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })));
     const haloMat = own(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }));
+    if (tug) { // a ring that follows the tug, lit by setSelected like a chosen boat's
+      haloMat.depthWrite = false;
+      const ring = new THREE.Mesh(cached('halo', () => new THREE.RingGeometry(.4, .47, 40)), haloMat);
+      ring.rotation.x = -Math.PI / 2; ring.scale.set(.86, .86, 1); ring.position.y = .02; root.add(ring);
+    }
     return { root, bob, rot, oars: [], flag: null, fg: null, lampMat, glow, haloMat, phase: i * 1.37, row: -1, cheer: -1, seated: false, sel: false, hint: false, ferry: true };
   }
 
@@ -1252,6 +1266,42 @@ class Board3D {
 
   // ---------- camera ----------
   layout() { this.fit(); }
+  // Round yellow arrows lying on cells (romorkor.html: where to push from, and which way). list:
+  // [{ cell, d, big }]; an empty list takes them away.
+  setMarks(list) {
+    if (this.marks) {
+      this.level && this.level.remove(this.marks);
+      this.marks.traverse(o => { if (o.material) o.material.dispose(); });
+      this.marks = null;
+    }
+    if (!list || !list.length || !this.level) return;
+    if (!this.arrowTex) this.arrowTex = canvasTex(128, (c, w) => {
+      c.beginPath(); c.arc(w / 2, w / 2, 56, 0, Math.PI * 2); c.fillStyle = '#ffd21f'; c.fill();
+      c.lineWidth = 9; c.strokeStyle = '#17324a'; c.stroke();
+      c.fillStyle = '#17324a'; c.fill(new Path2D('M64 22 L100 64 L78 64 L78 104 L50 104 L50 64 L28 64 Z'));
+    }, { repeat: false });
+    const g = this.marks = new THREE.Group(), w = this.L.w;
+    for (const m of list) {
+      const mat = new THREE.MeshBasicMaterial({ map: this.arrowTex, transparent: true, depthWrite: false, depthTest: false });
+      const a = new THREE.Mesh(cached('plane', () => new THREE.PlaneGeometry(1, 1)), mat);
+      a.rotation.x = -Math.PI / 2; a.rotation.z = -m.d * Math.PI / 2; a.renderOrder = 8;
+      a.position.set(m.cell % w + .5, m.big ? .55 : .1, ((m.cell / w) | 0) + .5);
+      a.userData.size = m.big ? .82 : .62; a.scale.setScalar(a.userData.size);
+      g.add(a);
+    }
+    this.level.add(g);
+  }
+  // the cell under a point of the screen, or -1 (romorkor.html: tap the water to send the tug there)
+  cellAt(clientX, clientY) {
+    if (!this.L) return -1;
+    const r = this.canvas.getBoundingClientRect(), { w, h } = this.L;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, 1 - (clientY - r.top) / r.height * 2), this.camera);
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -.08), new THREE.Vector3());
+    if (!hit) return -1;
+    const x = Math.floor(hit.x), y = Math.floor(hit.z);
+    return x >= 0 && y >= 0 && x < w && y < h ? y * w + x : -1;
+  }
   fit() {
     if (!this.L) return;
     const cv = this.canvas, cr = cv.getBoundingClientRect();
@@ -1377,9 +1427,9 @@ class Board3D {
     }
   }
 
-  setSelected(label) {
+  setSelected(label, also) { // also: one more boat to ring (the tugboat's chosen barge)
     const n = this.L.n;
-    for (let i = 0; i < n; i++) this.boats[i].sel = label >= 0 && this.s[2 * n + i] === label;
+    for (let i = 0; i < n; i++) this.boats[i].sel = (label >= 0 && this.s[2 * n + i] === label) || i === also;
     this.aim();
   }
   // magnetic waves run from each chosen boat to the buoy that would pull it, so the move can be foreseen
@@ -1395,7 +1445,7 @@ class Board3D {
       let from = null, len = 0;
       for (const p of back < 0 ? [this.s[i]] : [this.s[i], back]) {
         let x = p % w + E.DX[d], y = ((p / w) | 0) + E.DY[d], m = 1;
-        while (x >= 0 && y >= 0 && x < w && y < L.h && g[y][x] !== 'O' && g[y][x] !== '#') { x += E.DX[d]; y += E.DY[d]; m++; }
+        while (x >= 0 && y >= 0 && x < w && y < L.h && g[y][x] !== 'O' && g[y][x] !== '#' && g[y][x] !== 'x') { x += E.DX[d]; y += E.DY[d]; m++; }
         if (x >= 0 && y >= 0 && x < w && y < L.h && g[y][x] === 'O' && (!from || m < len)) { from = [p % w + .5, ((p / w) | 0) + .5]; len = m; }
       }
       if (!from) continue;
@@ -1526,7 +1576,14 @@ class Board3D {
     for (const g of this.gates) { g.k = lerp(g.k, g.open ? 1 : 0, this.ease(.18)); g.bar.position.y = -g.k * .5; g.lamp.color.set(g.open ? 0x56e08a : 0xff5a3c); g.lamp.emissive.copy(g.lamp.color); }
     for (const s of this.switches) { s.k = lerp(s.k, s.on ? 1 : 0, this.ease(.25)); s.plate.position.y = .08 - s.k * .035; s.ic.position.y = .115 - s.k * .035; s.mat.emissiveIntensity = s.k * .55; }
     for (const p of this.pads) if (p.spin && !this.reduce) p.ic.rotation.z = -t * 1.1;
-    for (const m of this.berths) if (m) { m.material.opacity = m.userData.filled ? 1 : .72 + .28 * Math.sin(t * 2.6); if (m.userData.through) m.material.depthTest = !!m.userData.filled; }
+    if (this.marks) for (const a of this.marks.children) a.scale.setScalar(a.userData.size * (1 + (this.reduce ? 0 : .09 * Math.sin(t * 5))));
+    this.berths.forEach((m, i) => {
+      if (!m) return;
+      m.material.opacity = m.userData.filled ? 1 : .9 + .1 * Math.sin(t * 2.6);
+      if (m.userData.through) m.material.depthTest = !!m.userData.filled;
+      // the berths of the chosen boats breathe, so it is plain where they belong
+      if (!this.L.long[i]) m.scale.setScalar(this.boats[i].sel && !m.userData.filled ? .96 + .09 * Math.sin(t * 5) : .9);
+    });
     for (const c of this.currents) if (!this.reduce) c.tex.offset.y = -(t * .9) % 1;
     for (const b of this.bridges) { b.k = lerp(b.k, b.up ? 1 : 0, this.ease(.16)); b.hinge.rotation.z = b.k * 1.35; b.lamp.color.set(b.up ? 0x56e08a : 0xff5a3c); b.lamp.emissive.copy(b.lamp.color); }
     // the solved moment: windows, lamps, beam, gulls, sparkles

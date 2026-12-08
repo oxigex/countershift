@@ -2,13 +2,27 @@
 
 Abstract mechanical logic puzzle. Plain HTML/CSS/JS, no dependencies, no build step.
 
+Two kinds of puzzle, 100 levels each, every level open from the start:
+- **Classic** (`engine.js`, `levels.js`): tied boats moved with Forward / Back; a blocked boat stays while its
+  group moves on. Lessons 1–4, then ropes (5–20), lock gates (21–40), whirlpools (41–50), rope cutters
+  (51–60), currents (61–70), long barges (71–80) and all of them (81–100). Picked by `tools/classic-pick.js`
+  from the pools of `tools/campaign.js`: a level is kept only if a player who always moves towards the
+  berths, one who looks four moves ahead and one who presses at random within the move limit all fail.
+- **Tugboat** (`tug.js`, `tug-levels.js`): steer a tug and push roped barges home (push, never pull); a tied
+  barge that is blocked stays while the others go on. Found by `tools/tug-gen.js` (every position searched;
+  difficulty from pushes, changes of barge, wrong-looking pushes, dead ends and the effort of a
+  look-what-seems-closest player) and ordered by `tools/tug-pick.js`; the rope is needed in every level
+  after the lessons. Controls: tap a barge for yellow arrows, tap an arrow to sail there, tap the barge to
+  push; arrow keys, swipes and the arrow pad work too.
+Every level has a move (push) limit; undo does not give it back. Progress is kept per kind (save v9).
+
 ## Play
 Play online: https://oxigex.github.io/countershift/ — or serve the folder (the 3D scene is an ES module, so `file://` falls back to 2D):
 
     python3 -m http.server 8765    # → http://127.0.0.1:8765
 
 `?dev=1` turns developer mode on (all levels open, Skip button, link to `debug.html`); `?dev=0` turns it off.
-The game opens in English; Settings → Language offers 25 languages (`i18n-1/2/3.js`), `?lang=xx` forces one.
+The game opens in English; Settings → Language offers 25 languages (`i18n-1/2/3/4.js`), `?lang=xx` forces one.
 On CrazyGames the language the platform reports is used (their rule), English if there is none. Keys: ←/→ move, 1–6 or Tab pick a group, Z undo, R restart, H hint.
 
 ## Look and feel

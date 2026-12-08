@@ -2,7 +2,11 @@
 window.CSPlatform.ready.then(function () {
   'use strict';
   const PF = window.CSPlatform, I18N = window.CSI18N;
-  const E = window.CS, LEVELS = window.LEVELS || [], AU = window.CSAudio;
+  const E = window.CS, AU = window.CSAudio, TG = window.TUG;
+  // two kinds of puzzle: the classic boats moved with Forward / Back, and the tugboat that pushes barges
+  const SETS = { classic: window.LEVELS || [], tug: window.TUG_LEVELS || [] };
+  for (const l of SETS.tug) l.len = l.pushes;
+  let mode = 'classic', LEVELS = SETS.classic;
   // the 3D harbour when the browser can draw it (scene3d.js), the painted 2D one otherwise (board.js)
   const B3 = window.CSBoard3D && window.CSBoard3D.supported() ? window.CSBoard3D : null;
   const Board = B3 || window.CSBoard;
@@ -19,7 +23,7 @@ window.CSPlatform.ready.then(function () {
   const DEV = !PF.portal && localStorage.getItem('cs.dev') === '1';
   // deneme.html: a handful of sample levels, all open, with its own save, to judge difficulty by playing
   const TEST = !!window.CS_TEST;
-  const ALL = TEST || DEV || (!PF.portal && localStorage.getItem('cs.all') === '1');
+  const ALL = true; // every level is open: the player chooses freely
 
   // ---------- language: English unless the player picked another, or CrazyGames reports theirs ----------
   const codeOf = tag => { const c = String(tag || '').toLowerCase().split(/[-_]/)[0]; const k = c === 'tl' ? 'fil' : c === 'in' ? 'id' : c; return I18N.s[k] ? k : null; };
@@ -35,29 +39,30 @@ window.CSPlatform.ready.then(function () {
   // One neighbourhood of the canal town per 20-level district; each has its own light and colours.
   const chapterOf = id => Math.floor((id - 1) / 20);
   const districts = t('chapters').split('|');
-  const chapName = c => districts[c % districts.length];
+  // the tugboat's five districts are other quarters of the town, with their own names and colours
+  const CO = () => (mode === 'tug' ? 5 : 0);
+  const chapName = c => districts[(c + CO()) % districts.length];
 
   // ---------- save ----------
-  const SAVE = TEST ? 'countershift.deneme.v1' : 'countershift.save.v1';
+  const SAVE = TEST ? 'countershift.deneme.v4' : 'countershift.save.v1';
   let save = null;
   try { save = JSON.parse(PF.get(SAVE)); } catch (e) { save = null; }
-  save = Object.assign({ unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, sound: true, music: true, haptics: true }, save || {});
+  save = save || {};
+  // v9: two kinds of puzzle with 100 levels each. The old campaign's results do not fit them; the
+  // settings stay.
+  if (save.v !== 9) save = { sound: save.sound !== false, music: save.music !== false, haptics: save.haptics !== false, tips: {}, v: 9, mode: 'classic', m: {} };
   const persist = () => PF.set(SAVE, JSON.stringify(save));
-  // v6 is a new campaign of 300 levels; only the first 30 lessons are the same puzzles. Results beyond
-  // them go and play continues from level 31 at the latest.
-  if (!TEST && save.lv === 6) { // v7 swapped districts 9, 10 and 15 for magnet water: their results go
-    for (const bag of [save.best, save.hints, save.stats]) for (const id of Object.keys(bag)) if ((+id > 160 && +id <= 200) || +id > 280) delete bag[id];
-    save.lv = 7; persist();
+  persist();
+  const prog = k => save.m[k] || (save.m[k] = { current: 1, best: {}, hints: {}, stats: {} });
+  const PG = () => prog(mode); // the progress of the kind being played
+  const stat = id => PG().stats[id] || (PG().stats[id] = { plays: 0, restarts: 0, undos: 0, hints: 0, solves: 0, firstSolveMs: null });
+  const resume = () => Math.max(1, Math.min(PG().current || 1, LEVELS.length)); // where "continue" goes
+  function setMode(k) {
+    if (!SETS[k] || !SETS[k].length || (k === 'tug' && !B3)) return false;
+    mode = k; LEVELS = SETS[k]; save.mode = k; persist();
+    return true;
   }
-  const LEVELS_V = 7;
-  if (!TEST && (save.lv || 3) < 6) {
-    for (const bag of [save.best, save.hints, save.stats]) for (const id of Object.keys(bag)) if (+id > 30) delete bag[id];
-    save.unlocked = Math.min(save.unlocked, 31); save.current = Math.min(save.current, save.unlocked); save.seen = 0;
-    save.lv = LEVELS_V; persist();
-  }
-  const stat = id => save.stats[id] || (save.stats[id] = { plays: 0, restarts: 0, undos: 0, hints: 0, solves: 0, firstSolveMs: null });
-  const canPlay = id => ALL || id <= save.unlocked;
-  const resume = () => Math.min(save.current, ALL ? LEVELS.length : save.unlocked); // where "continue" goes
+  setMode(save.mode || 'classic');
   AU.sound = save.sound; AU.music = save.music; AU.haptics = save.haptics;
   PF.onMute = m => AU.hush('platform', m);
   if (PF.muted) AU.hush('platform', true);
@@ -100,22 +105,27 @@ window.CSPlatform.ready.then(function () {
   // ---------- menu ----------
   let demo = null, demoTimer = 0, demoRun = 0;
   function renderMenu() {
-    const solved = Object.keys(save.best).length;
     $('mTag').textContent = t('tagline');
-    $('mPlay').textContent = solved || resume() > 1 ? t('cont', t('level', resume())) : t('play');
-    $('mLevels').textContent = t('levels');
+    const line = k => t('modeLine', Math.min(prog(k).current || 1, SETS[k].length), starsOf(k), SETS[k].length * 3);
+    $('mPlay').querySelector('b').textContent = t('mode_classic');
+    $('mPlay').querySelector('span').textContent = line('classic');
+    $('mTug').querySelector('b').textContent = t('mode_tug');
+    $('mTug').querySelector('span').textContent = line('tug');
+    $('mTug').hidden = !B3 || !SETS.tug.length;
     $('mRules').textContent = t('rules');
     $('mSettings').textContent = t('settings');
-    $('mFoot').textContent = t('foot', solved, LEVELS.length);
+    const solved = Object.keys(prog('classic').best).length + (B3 ? Object.keys(prog('tug').best).length : 0);
+    $('mFoot').textContent = t('foot', solved, SETS.classic.length + (B3 ? SETS.tug.length : 0));
   }
 
   // A small tray on the title screen plays level 2 by itself.
   function startDemo() {
     renderMenu();
-    if (!LEVELS[1]) return;
-    const lv = LEVELS[1], L = E.parse(lv), s0 = E.initState(L);
+    const DEMO = SETS.classic;
+    if (!DEMO[1]) return;
+    const lv = DEMO[1], L = E.parse(lv), s0 = E.initState(L);
     if (!demo) demo = new Board($('demo'), B3 ? { canvas: $('menu3d') } : { scene: $('menuScene'), water: $('menuWater') });
-    demo.setPalette(chapterOf(save.current || 1));
+    demo.setPalette(chapterOf(prog('classic').current || 1));
     demo.setLevel(lv, L, s0);
     const fit = () => { const st = document.querySelector('.demo-stage'); demo.layout(st.clientWidth - 8, st.clientHeight - 8); };
     fit(); demo.dropIn();
@@ -144,11 +154,19 @@ window.CSPlatform.ready.then(function () {
   // Level 1 is at the bottom. The map shows the neighbourhoods reached so far and the next one
   // under fog; the fog lifts when its first level opens. Only bands near the view are drawn.
   const STEP = 96, PAD_TOP = 250, PAD_BOT = 250, CH_LEN = 20, MA = window.CSMapArt;
-  const NCH = Math.ceil(LEVELS.length / CH_LEN);
-  const starsFor = id => { const b = save.best[id], l = LEVELS[id - 1]; return !b ? 0 : b <= l.len ? 3 : b <= Math.ceil(l.len * 1.5) ? 2 : 1; };
+  const NCH = () => Math.ceil(LEVELS.length / CH_LEN);
+  // stars: the fewest moves (or pushes) for three, half the spare room for two, within the limit for one
+  const starsIn = (k, id) => {
+    const b = prog(k).best[id], l = SETS[k][id - 1];
+    if (!b || !l) return 0;
+    const lim = l.limit || Math.ceil(l.len * 1.5);
+    return b <= l.len ? 3 : b <= l.len + Math.ceil((lim - l.len) / 2) ? 2 : 1;
+  };
+  const starsFor = id => starsIn(mode, id);
+  function starsOf(k) { let n = 0; for (const id in prog(k).best) n += starsIn(k, +id); return n; }
   const chapRange = c => [c * CH_LEN + 1, Math.min(LEVELS.length, c * CH_LEN + CH_LEN)];
-  const reachedChap = () => chapterOf(Math.min(save.unlocked, LEVELS.length));
-  const frontier = () => ALL ? NCH - 1 : Math.min(NCH - 1, reachedChap() + 1);
+  const reachedChap = () => NCH() - 1;
+  const frontier = () => NCH() - 1;
   const fogged = c => !ALL && c > reachedChap();
   let mapLast = LEVELS.length;
   const mapH = () => PAD_TOP + PAD_BOT + (mapLast - 1) * STEP;
@@ -175,7 +193,7 @@ window.CSPlatform.ready.then(function () {
   const SAILER = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v24" stroke="#4a2f1c" stroke-width="2"/><path d="M21 5l12 20H21z" fill="#fbf4e6"/><path d="M19 9L9 25h10z" fill="#f0e2c8"/><path d="M6 28h28l-5 6H11z" fill="#b0603a"/></svg>';
   let revealChap = -1, freshId = 0, seenUnlock = null;
   function bandHTML(c, W) {
-    const th = MA.theme(c), prev = MA.theme(Math.max(0, c - 1)), next = MA.theme(c + 1), r = mrng(c * 977 + 13);
+    const cc = c + CO(), th = MA.theme(cc), prev = MA.theme(Math.max(0, cc - 1)), next = MA.theme(cc + 1), r = mrng(cc * 977 + 13);
     const fog = fogged(c), [first, last0] = chapRange(c), last = fog ? Math.min(last0, mapLast) : last0, isTop = c === frontier();
     const top = nodeXY(last, W)[1] - STEP / 2 - (isTop ? PAD_TOP : 0), bottom = nodeXY(first, W)[1] + STEP / 2 + (c === 0 ? PAD_BOT : 0);
     const H = bottom - top, glowy = MA.glowy(th);
@@ -198,7 +216,7 @@ window.CSPlatform.ready.then(function () {
     // little islets in the wider stretches of water
     for (let y = top + 80; y < bottom - 60; y += 200 + r() * 160) {
       const side = r() < .5 ? 0 : 1, pxx = pathX(y), sw = land(y, side), x = side ? (pxx + W - sw) / 2 : (sw + pxx) / 2;
-      if (Math.abs(x - pxx) > 46 && (side ? W - sw - x : x - sw) > 30) svg += MA.island(r, x, y, 13 + r() * 8, c);
+      if (Math.abs(x - pxx) > 46 && (side ? W - sw - x : x - sw) > 30) svg += MA.island(r, x, y, 13 + r() * 8, cc);
     }
     // the banks' houses, trees and piers
     for (const side of [0, 1]) {
@@ -217,13 +235,13 @@ window.CSPlatform.ready.then(function () {
         svg += MA.pier(ex - dir * 2, y, dir, len, th, r);
       }
     }
-    if (!fog) svg += MA.landmark(c, lmX, lmY, ls, starsFor(last) > 0 && last % CH_LEN === 0);
+    if (!fog) svg += MA.landmark(cc, lmX, lmY, ls, starsFor(last) > 0 && last % CH_LEN === 0);
     const pts = []; for (let i = Math.max(1, first - 1); i <= Math.min(mapLast, last + 1); i++) pts.push(nodeXY(i, W));
     svg += MA.walk(smooth(pts), th);
-    if (c > 0) { const a = nodeXY(first - 1, W), b = nodeXY(first, W); svg += MA.gate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 10, c, !fog); }
+    if (c > 0) { const a = nodeXY(first - 1, W), b = nodeXY(first, W); svg += MA.gate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 10, cc, !fog); }
     svg += '</svg>';
     const edgeB = mix(prev.sea, th.sea), edgeT = mix(th.sea, next.sea);
-    let html = `<div class="band mood-${th.mood}" data-c="${c}" style="top:${top}px;height:${H}px;background:linear-gradient(180deg, ${c === NCH - 1 ? th.sea : edgeT}, ${th.sea} 14%, ${th.deep} 50%, ${th.sea} 86%, ${c === 0 ? th.sea : edgeB})">${svg}`;
+    let html = `<div class="band mood-${th.mood}" data-c="${c}" style="top:${top}px;height:${H}px;background:linear-gradient(180deg, ${c === NCH() - 1 ? th.sea : edgeT}, ${th.sea} 14%, ${th.deep} 50%, ${th.sea} 86%, ${c === 0 ? th.sea : edgeB})">${svg}`;
     if (th.mood === 'fog') for (let k = 0; k < 4; k++) html += `<div class="mist" style="top:${(H * (.12 + k * .22)).toFixed(0)}px;animation-delay:${(-k * 6).toFixed(0)}s"></div>`;
     for (let k = 0; k < 2; k++) html += `<div class="cshadow" style="top:${(H * (.15 + k * .45 + r() * .2)).toFixed(0)}px;animation-duration:${(70 + r() * 40).toFixed(0)}s;animation-delay:${(-r() * 90).toFixed(0)}s"></div>`;
     html += `<div class="mgull" style="top:${(H * (.1 + r() * .8)).toFixed(0)}px;animation-duration:${(26 + r() * 16).toFixed(0)}s;animation-delay:${(-r() * 40).toFixed(0)}s"><svg viewBox="0 0 30 14" aria-hidden="true"><path d="M1 8Q8 0 15 8Q22 0 29 8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></div>`;
@@ -234,15 +252,15 @@ window.CSPlatform.ready.then(function () {
       const hasNew = LEVELS.slice(first - 1, last).some(l => MA.icon(l.tip || ''));
       html += `<div class="fogcover">${Array.from({ length: Math.ceil(H / 70) }, () => `<i class="puff" style="left:${(r() * 100 - 20).toFixed(0)}%;top:${(r() * (H - 60) + 40).toFixed(0)}px;width:${(160 + r() * 200).toFixed(0)}px;height:${(110 + r() * 110).toFixed(0)}px;--dx:${((r() - .5) * 300).toFixed(0)}px;animation-delay:${(-r() * 9).toFixed(1)}s"></i>`).join('')}</div>`;
       html += `<div class="sign fog-sign" style="top:${(sy - top - 300).toFixed(0)}px"><i class="lock">${SVG_LOCK}</i><b>${t('chapter', c + 1)}</b><span>${chapName(c)}</span><em>${t('fogHint', first - 1)}</em>${hasNew ? `<em class="new">${t('fogNew')}</em>` : ''}</div>`;
-      if (c < NCH - 1) html += `<div class="fog-more" style="top:${(PAD_TOP * .5).toFixed(0)}px">${tn('fogMore', 'fogMoreOne', NCH - c - 1)}</div>`;
+      if (c < NCH() - 1) html += `<div class="fog-more" style="top:${(PAD_TOP * .5).toFixed(0)}px">${tn('fogMore', 'fogMoreOne', NCH() - c - 1)}</div>`;
       return html + '</div>';
     }
     const done = chapStars(c), all = (last - first + 1) * 3;
     html += `<div class="sign chap-sign${done === all ? ' full' : ''}" style="left:${signX}px;top:${sy - top + 8}px"><b>${t('chapter', c + 1)}</b><span>${chapName(c)}</span><em>★ ${done} / ${all}</em></div>`;
     for (let i = first; i <= last; i++) {
-      const [x, y] = nodeXY(i, W), ok = canPlay(i), st = starsFor(i), l = LEVELS[i - 1];
+      const [x, y] = nodeXY(i, W), ok = true, st = starsFor(i), l = LEVELS[i - 1];
       const boss = i % CH_LEN === 0, ic = MA.icon(l.tip || '');
-      const cls = ['node', st ? 'done' : '', i === save.current ? 'cur' : '', ok ? '' : 'locked', boss ? 'boss' : '', l.hard ? 'hard' : '', ic ? 'nw' : '', i === freshId ? 'fresh' : ''].join(' ').replace(/\s+/g, ' ');
+      const cls = ['node', st ? 'done' : '', i === PG().current ? 'cur' : '', ok ? '' : 'locked', boss ? 'boss' : '', l.hard ? 'hard' : '', ic ? 'nw' : '', i === freshId ? 'fresh' : ''].join(' ').replace(/\s+/g, ' ');
       html += `<button class="${cls}" data-level="${i}" style="left:${x}px;top:${y - top}px" ${ok ? '' : 'disabled'} aria-label="${t('level', i)}"><b>${i}</b>`;
       if (st) html += `<span class="nstars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}"></i>`).join('')}</span>`;
       if (ic) html += `<span class="nbadge">${t('newTag')}</span><span class="nicon ${x > W / 2 ? 'l' : 'r'}">${ic}</span>`;
@@ -253,7 +271,7 @@ window.CSPlatform.ready.then(function () {
     if (c === revealChap) html += `<div class="fogcover lifting">${Array.from({ length: Math.ceil(H / 70) }, () => `<i class="puff" style="left:${(r() * 100 - 20).toFixed(0)}%;top:${(r() * (H - 60) + 40).toFixed(0)}px;width:${(160 + r() * 200).toFixed(0)}px;height:${(110 + r() * 110).toFixed(0)}px;--dx:${((r() - .5) * 400).toFixed(0)}px"></i>`).join('')}</div>`;
     return html + '</div>';
   }
-  let mapW = 0, mapRaf = 0, lastMarker = 0;
+  let mapW = 0, mapRaf = 0, lastMarker = 0, markerMode = '';
   function renderBands(force) {
     // a neighbourhood under fog shows only its first few stops' worth of cloud, then the map ends
     const sc = $('mapScroll'), inner = $('mapInner'), W = sc.clientWidth, fr = frontier(), ml = fogged(fr) ? chapRange(fr)[0] + 4 : chapRange(fr)[1];
@@ -286,17 +304,12 @@ window.CSPlatform.ready.then(function () {
   }
   function showMap() {
     show('map');
-    const sc = $('mapScroll'), rc = reachedChap();
-    // a neighbourhood reached for the first time: its fog lifts on this visit
-    if (save.seen == null) save.seen = rc;
-    revealChap = !ALL && rc > save.seen ? rc : -1;
-    if (rc > save.seen) { save.seen = rc; persist(); }
-    // a level opened since the map was last seen pops into place
-    if (seenUnlock == null) seenUnlock = save.unlocked;
-    freshId = !ALL && save.unlocked > seenUnlock ? save.unlocked : 0;
-    seenUnlock = save.unlocked;
-    if (freshId) setTimeout(() => { AU.play('unlock'); AU.vibe(12); }, 900);
-    setTimeout(() => { freshId = 0; }, 2500);
+    const sc = $('mapScroll');
+    revealChap = -1; freshId = 0; // every level is open: no fog to lift
+    if (markerMode !== mode) { lastMarker = 0; markerMode = mode; mapW = 0; }
+    $('mapTitle').textContent = t('mode_' + mode);
+    for (const b of document.querySelectorAll('#mapTabs button')) { b.classList.toggle('on', b.dataset.mode === mode); b.textContent = t('mode_' + b.dataset.mode); }
+    $('mapTabs').hidden = !B3 || !SETS.tug.length;
     renderBands(true);
     const cur = resume(), from = lastMarker && lastMarker !== cur ? lastMarker : cur;
     sc.scrollTop = nodeXY(from, mapW)[1] - sc.clientHeight * .55;
@@ -313,11 +326,17 @@ window.CSPlatform.ready.then(function () {
       setTimeout(() => { revealChap = -1; }, 3400);
     }
     lastMarker = cur;
-    let total = 0; for (const id in save.best) total += starsFor(+id);
+    const total = starsOf(mode);
     $('mapStars').textContent = total;
     $('mapPlay').textContent = t('cont', t('level', cur));
   }
   $('mapScroll').addEventListener('scroll', () => { cancelAnimationFrame(mapRaf); mapRaf = requestAnimationFrame(() => renderBands()); }, { passive: true });
+  $('mapTabs').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.mode === mode) return;
+    AU.unlock(); AU.play('tap');
+    if (setMode(b.dataset.mode)) showMap();
+  });
   $('mapInner').addEventListener('click', e => {
     const b = e.target.closest('.node'); if (!b || b.disabled) return;
     AU.unlock(); AU.play('tap'); load(+b.dataset.level);
@@ -339,27 +358,38 @@ window.CSPlatform.ready.then(function () {
 
   // ---------- game ----------
   let lv, L, s0, s, hist, moves, sel, hint, startedAt, won, busy = false, loadNo = 0;
-  const onSwipe = (i, sign) => { if (won || busy) return; tapPiece(i); move(sign); };
-  const board = new Board($('board'), B3 ? { onTap: tapPiece, onSwipe, canvas: $('game3d') } : { onTap: tapPiece, onSwipe, scene: $('gameScene'), water: $('gameWater') });
+  // the board's own taps and swipes are for the classic boats; the tugboat reads the water itself (below)
+  const onTap = i => { if (mode !== 'tug') tapPiece(i); };
+  const onSwipe = (i, sign) => { if (mode === 'tug' || won || busy) return; tapPiece(i); move(sign); };
+  const board = new Board($('board'), B3 ? { onTap, onSwipe, canvas: $('game3d') } : { onTap, onSwipe, scene: $('gameScene'), water: $('gameWater') });
 
   function load(id) {
     id = Math.max(1, Math.min(LEVELS.length, id | 0));
-    if (!canPlay(id)) id = Math.min(save.unlocked, LEVELS.length);
     loadNo++;
-    lv = LEVELS[id - 1]; L = E.parse(lv); s0 = E.initState(L);
-    $('bMag').hidden = !L.hasBuoy; document.querySelector('.dock').classList.toggle('has-mag', L.hasBuoy);
-    s = s0; hist = []; moves = 0; sel = -1; hint = null; won = false; busy = false; startedAt = Date.now();
-    save.current = id; stat(id).plays++; persist();
+    lv = LEVELS[id - 1];
+    hist = []; moves = 0; sel = -1; hint = null; won = false; busy = false; startedAt = Date.now();
+    PG().current = id; stat(id).plays++; persist();
     closeSheet(); show('game');
     PF.gameplay(true);
-    board.setPalette(chapterOf(id));
-    board.setLevel(lv, L, s);
+    board.setPalette(chapterOf(id) + CO());
+    const tug = mode === 'tug', dock = document.querySelector('.dock');
+    dock.classList.toggle('tugmode', tug); $('tugPad').hidden = !tug;
+    const keys = dock.querySelector('.keys');
+    if (keys) keys.innerHTML = (tug ? '<kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>' : '<kbd>←</kbd><kbd>→</kbd>') + ' <kbd>Z</kbd> <kbd>R</kbd> <kbd>H</kbd>';
+    if (tug) { L = null; tugLoad(); dock.classList.remove('has-mag'); $('bMag').hidden = true; }
+    else {
+      tugStop(); if (board.setMarks) board.setMarks([]);
+      L = E.parse(lv); s0 = E.initState(L); s = s0;
+      $('bMag').hidden = !L.hasBuoy; dock.classList.toggle('has-mag', L.hasBuoy);
+      board.setLevel(lv, L, s);
+    }
     fitLabels(); fitBoard(); board.dropIn();
     msg('');
     // the card about a new piece: shown the first time, closed with a tap or the first move, and kept
     // behind the "?" button afterwards
     $('tipText').textContent = lv.tip ? t('tip_' + lv.tip) : '';
     showTip(!!lv.tip && !(save.tips && save.tips[lv.tip]));
+    if (lv.limit) msg(tug ? (lv.id <= 8 ? t('tugAsk') : t('limitPushes', lv.limit)) : t('limitMoves', lv.limit), tug && lv.id <= 8 ? 15000 : 4200);
     hud();
   }
 
@@ -383,7 +413,7 @@ window.CSPlatform.ready.then(function () {
   }
 
   function fitBoard() {
-    if (!L) return;
+    if (!lv) return;
     const st = $('stage');
     board.layout(st.clientWidth + 14, st.clientHeight - 4);
   }
@@ -395,6 +425,7 @@ window.CSPlatform.ready.then(function () {
   }
 
   function hud() {
+    if (mode === 'tug') { tugHud(); return; }
     ensureSelection();
     board.setSelected(sel >= 0 ? group(sel) : -1);
     const hp = hint && hint.r && hint.r.path;
@@ -403,12 +434,33 @@ window.CSPlatform.ready.then(function () {
     $('bFwd').classList.toggle('glow', hs === 1);
     $('bBack').classList.toggle('glow', hs === -1);
     $('bMag').classList.toggle('glow', hs === 0);
-    $('bFwd').classList.toggle('nudge', lv.id === 1 && moves === 0 && !won);
+    $('bFwd').classList.toggle('nudge', lv.id === 1 && !lv.limit && moves === 0 && !won);
     $('gChap').textContent = lv.tier ? `Deneme · ${lv.tier}` : chapName(chapterOf(lv.id)) + (lv.id % 20 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
     $('gLevel').textContent = t('level', lv.id);
     $('gMoves').textContent = moves;
     $('gMovesLbl').textContent = t(moves === 1 ? 'movesLblOne' : 'movesLbl');
+    budgetHud();
     $('bUndo').disabled = !hist.length || busy;
+  }
+
+  // A level with a move limit shows the moves (or pushes) left on a big board with one lamp for each,
+  // instead of the small counter.
+  let budget = null;
+  function budgetHud() {
+    $('gMoves').parentNode.style.visibility = lv.limit ? 'hidden' : '';
+    if (!lv.limit) { if (budget) budget.hidden = true; return; }
+    if (!budget) {
+      budget = document.createElement('div');
+      budget.id = 'budget';
+      budget.setAttribute('role', 'status');
+      document.querySelector('#game > header').appendChild(budget);
+    }
+    const left = Math.max(0, lv.limit - moves);
+    budget.hidden = false;
+    budget.className = left === 0 ? 'out' : left <= 3 ? 'low' : '';
+    // a lamp for each move while they fit; a gauge for long levels
+    const lamps = lv.limit <= 24 ? `<i>${'<u></u>'.repeat(left)}${'<s></s>'.repeat(lv.limit - left)}</i>` : `<i class="gauge"><em style="width:${(100 * left / lv.limit).toFixed(1)}%"></em></i>`;
+    budget.innerHTML = `<span>${t(mode === 'tug' ? 'pushesLeft' : 'movesLeft')}</span><b>${left}</b>${lamps}`;
   }
 
   function tapPiece(i) {
@@ -426,6 +478,7 @@ window.CSPlatform.ready.then(function () {
   function move(sign) {
     if (won || busy || !L) return;
     AU.unlock();
+    if (lv.limit && moves >= lv.limit) { outOfMoves(); return; }
     ensureSelection();
     if (sel < 0) { msg(t('pick')); AU.play('stuck'); AU.vibe([10, 40, 10]); return; }
     closeTip();
@@ -449,7 +502,19 @@ window.CSPlatform.ready.then(function () {
     if (gained) AU.play('seat', after.length - 1, 0.23);
     else if (lost) AU.play('unseat', 0, 0.1);
     if (gained) setTimeout(() => AU.vibe(16), 220); else AU.vibe(8); // the landing is felt when the boat lands
-    if (E.isWin(L, s)) win(); else hud();
+    if (E.isWin(L, s)) win(); else { hud(); if (lv.limit && moves >= lv.limit) outOfMoves(); }
+  }
+  // The last move is used and the boats are not home: say so unmistakably, after the boats have landed.
+  function outOfMoves() {
+    const here = loadNo;
+    AU.play('stuck'); AU.vibe([10, 40, 10]);
+    setTimeout(() => {
+      if (here !== loadNo || won || moves < lv.limit || !$('sheet').hidden || $('game').hidden) return;
+      msg('');
+      const tug = mode === 'tug';
+      openSheet(`<h2>${t(tug ? 'outPushes' : 'outMoves')}</h2><p>${t(tug ? 'outPushesTxt' : 'outMovesTxt', lv.limit)}</p>
+        <div class="sheet-actions"><button class="btn primary" data-act="retry">${t('restart')}</button></div>`);
+    }, 550);
   }
 
   // A boat ran onto a mine or into a shark: it is wrecked and the whole level starts over. Nothing to undo.
@@ -471,15 +536,18 @@ window.CSPlatform.ready.then(function () {
   }
 
   function undo() {
+    if (mode === 'tug') { tugUndo(); return; }
     if (!hist.length || busy) return;
     const h = hist.pop();
-    s = h.s; moves = h.moves; won = false; hint = null;
+    // under a move limit an undone move stays spent, or the limit would mean nothing
+    s = h.s; if (!lv.limit) moves = h.moves; won = false; hint = null;
     board.clearCheer(); board.update(s, { kind: 'undo' });
     AU.play('undo'); AU.vibe(6);
-    stat(lv.id).undos++; persist(); closeSheet(); msg(''); hud();
+    stat(lv.id).undos++; persist(); closeSheet(); msg(lv.limit ? t('undoSpent') : ''); hud();
   }
 
   function restart() {
+    if (mode === 'tug') { tugRestart(); return; }
     if (busy) return;
     s = s0; hist = []; moves = 0; won = false; hint = null;
     board.clearCheer(); board.update(s, { kind: 'restart' });
@@ -498,19 +566,18 @@ window.CSPlatform.ready.then(function () {
     const id = lv.id, st = stat(id);
     if (!st.solves) st.firstSolveMs = Date.now() - startedAt;
     st.solves++;
-    const prevBest = save.best[id], prevUnlocked = save.unlocked, c = chapterOf(id);
+    const prevBest = PG().best[id], c = chapterOf(id);
     const chapBefore = chapStars(c);
-    const perfect = moves <= lv.len;
-    const stars = perfect ? 3 : moves <= Math.ceil(lv.len * 1.5) ? 2 : 1;
-    save.best[id] = Math.min(prevBest || Infinity, moves);
-    if (id <= save.unlocked) save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, id + 1));
-    if (id < LEVELS.length) save.current = id + 1;
+    const lim = lv.limit || Math.ceil(lv.len * 1.5), perfect = moves <= lv.len;
+    const stars = perfect ? 3 : moves <= lv.len + Math.ceil((lim - lv.len) / 2) ? 2 : 1;
+    PG().best[id] = Math.min(prevBest || Infinity, moves);
+    if (id < LEVELS.length) PG().current = id + 1;
     persist();
     hud();
-    PF.completed(100 * Object.keys(save.best).length / LEVELS.length);
+    PF.completed(100 * (Object.keys(prog('classic').best).length + Object.keys(prog('tug').best).length) / (SETS.classic.length + SETS.tug.length));
     if (id % CH_LEN === 0) PF.happy();
     const finale = id % CH_LEN === 0, record = prevBest && moves < prevBest;
-    const newOpen = save.unlocked > prevUnlocked;
+    const newOpen = false, tugged = mode === 'tug';
     if (!(DEV && window.__fast)) { // automated play-throughs skip the show
       await wait(230);
       await board.celebrate(k => { AU.play('cheer', k); AU.vibe(12); }, () => {
@@ -526,7 +593,7 @@ window.CSPlatform.ready.then(function () {
       ${perfect ? `<div class="seal"><span>${t('perfect')}</span></div>` : ''}
       <h2 class="praise">${word}</h2>
       <div class="stars lg">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}"></i>`).join('')}</div>
-      <p class="result">${tn('solvedIn', 'solvedInOne', moves)}${perfect ? '' : '<br>' + tn('shortest', 'shortestOne', lv.len)}</p>
+      <p class="result">${tugged ? tn('solvedPush', 'solvedPushOne', moves) : tn('solvedIn', 'solvedInOne', moves)}${perfect ? '' : '<br>' + (tugged ? tn('fewestPush', 'fewestPushOne', lv.len) : tn('shortest', 'shortestOne', lv.len))}</p>
       ${record ? `<div class="record">${t('newRecord')}</div>` : ''}
       <div class="cprog"><span>${chapName(c)}</span><b class="bar"><i style="--a:${(100 * chapBefore / all).toFixed(1)}%;--b:${(100 * chapAfter / all).toFixed(1)}%"></i></b><em>★ ${chapAfter} / ${all}</em></div>
       ${newOpen ? `<div class="unlock${finale ? ' big' : ''}">${SVG_KEY}<span>${finale ? t('newDistrict', chapName(c + 1)) : t('unlocked', id + 1)}</span></div>` : ''}
@@ -581,7 +648,7 @@ window.CSPlatform.ready.then(function () {
     const done = r => { if (ask === hintAsk && L && E.key(s) === k) cb(r); };
     try {
       if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; } // a search for an old position: drop it
-      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=8000');
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=9000');
       hintBusy = true;
       hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
       hintWorker.onerror = () => { hintWorker = null; done(E.solve(L, s, 200000)); };
@@ -589,6 +656,7 @@ window.CSPlatform.ready.then(function () {
     } catch (e) { done(E.solve(L, s, 200000)); }
   }
   function doHint() {
+    if (mode === 'tug') { tugHint(); return; }
     if (won || busy || !L) return;
     AU.unlock();
     const k = E.key(s);
@@ -606,7 +674,7 @@ window.CSPlatform.ready.then(function () {
     if (hint.pending) return;
     if (hint.r.status !== 'solved') { msg(t('hintNone')); AU.play('stuck'); return; }
     hint.tier = Math.min(3, hint.tier + 1);
-    stat(lv.id).hints++; save.hints[lv.id] = (save.hints[lv.id] || 0) + 1; persist();
+    stat(lv.id).hints++; PG().hints[lv.id] = (PG().hints[lv.id] || 0) + 1; persist();
     const [rep, sg] = hint.r.path[0], dir = t(sg > 0 ? 'dFwd' : sg < 0 ? 'dBack' : 'magnet');
     if (hint.tier === 1) msg(tn('hint1', 'hintLeftOne', hint.r.path.length));
     else if (hint.tier === 2) msg(t('hint2', dir));
@@ -615,14 +683,229 @@ window.CSPlatform.ready.then(function () {
     hud();
   }
 
+  // ---------- the tugboat (rules: tug.js): steer the tug, push the roped barges home ----------
+  let TL = null, tS = null, tDir = 0, tDirs = [], tSel = -1, tWalk = 0, tWit = null;
+  const READY = ['tugReadyU', 'tugReadyR', 'tugReadyD', 'tugReadyL'];
+  // the picture: the barges are boats that turn the way they are pushed; the tug is a boat of its own
+  const tugBlocks = l => l.barges.map(b => ({ x: b.x, y: b.y, d: 'U', g: b.g, tx: b.tx, ty: b.ty })).concat({ x: l.tug.x, y: l.tug.y, d: 'U', g: l.barges.length, f: 1, tug: true });
+  function tugPicture() {
+    const n = TL.n + 1, st = new Int16Array(3 * n);
+    for (let i = 0; i < TL.n; i++) { st[i] = tS[i + 1]; st[n + i] = tDirs[i]; st[2 * n + i] = TL.group.indexOf(TL.group[i]); }
+    st[TL.n] = tS[0]; st[n + TL.n] = tDir; st[2 * n + TL.n] = TL.n;
+    return st;
+  }
+  function tugStop() { clearInterval(tWalk); tWalk = 0; }
+  function tugLoad() {
+    tugStop();
+    TL = TG.parse(lv); tS = TG.init(lv); tDir = 0; tSel = -1; tDirs = lv.barges.map(() => 0);
+    const pic = { id: lv.id, grid: lv.grid, blocks: tugBlocks(lv) };
+    board.setLevel(pic, E.parse(pic), tugPicture());
+    if (board.setMarks) board.setMarks([]);
+  }
+  const bargeAt = c => tS.slice(1).indexOf(c);
+  const tugSeated = st => TL.tgt.filter((c, i) => st[i + 1] === c).length;
+  // the way the tug pushes barge i from where it is now (touching it, and the push works), or -1
+  function tugReady(i) {
+    for (let d = 0; d < 4; d++) if (TG.ahead(TL, tS[0], d) === tS[i + 1]) { const r = TG.step(TL, tS, d); if (r && r.pushed === i) return d; }
+    return -1;
+  }
+  // the shortest way for the tug to a cell without touching a barge, as directions; null if there is none
+  function tugRoute(to) {
+    const busy = new Set(tS.slice(1)), seen = new Map([[tS[0], []]]), q = [tS[0]];
+    for (let k = 0; k < q.length; k++) {
+      if (q[k] === to) return seen.get(to);
+      for (let d = 0; d < 4; d++) { const c = TG.ahead(TL, q[k], d); if (c >= 0 && !busy.has(c) && !seen.has(c)) { seen.set(c, seen.get(q[k]).concat(d)); q.push(c); } }
+    }
+    return null;
+  }
+  // every cell from which the tug could push barge i, and can sail to now
+  function tugSpots(i) {
+    const out = [];
+    for (let d = 0; d < 4; d++) {
+      const cell = TG.ahead(TL, tS[i + 1], (d + 2) & 3);
+      if (cell < 0 || bargeAt(cell) >= 0) continue;
+      const r = TG.step(TL, [cell].concat(tS.slice(1)), d);
+      if (r && r.pushed === i && tugRoute(cell)) out.push({ cell, d });
+    }
+    return out;
+  }
+  // yellow arrows for the chosen barge: where to stand, or (big, on the barge) the way it goes if pushed now
+  function tugMarks() {
+    if (!board.setMarks) return;
+    if (tSel < 0 || won || tWalk) { board.setMarks([]); return; }
+    const hp = hint && hint.tier >= 2 && hint.r && hint.r.path && hint.r.path[0];
+    const only = hp && hp[0] === tSel ? hp[1] : -1, now = tugReady(tSel);
+    const list = tugSpots(tSel).filter(p => p.cell !== tS[0] && (only < 0 || p.d === only));
+    if (now >= 0 && (only < 0 || now === only)) list.push({ cell: tS[tSel + 1], d: now, big: true });
+    board.setMarks(list);
+  }
+  function tugGuide() {
+    if (tSel < 0 || won) return;
+    tugMarks();
+    const now = tugReady(tSel);
+    if (now >= 0) msg(t(READY[now]), 15000);
+    else if (tugSpots(tSel).length) msg(t('tugArrows'), 15000);
+    else msg(t('tugNoWay'), 6000);
+  }
+  // a tap on a barge chooses it (a second one, with the tug beside it, pushes); a tap on the water sails there
+  function tugTap(cell) {
+    if (won || busy || !TL || cell < 0 || !$('sheet').hidden) return;
+    AU.unlock(); tugStop();
+    const b = bargeAt(cell);
+    if (b >= 0) {
+      const d = tugReady(b);
+      if (tSel === b && d >= 0) { tugGo(d); return; }
+      tSel = b; AU.play('select'); AU.vibe(6);
+      tugGuide(); hud();
+      return;
+    }
+    if (!(tSel >= 0 && tugSpots(tSel).some(p => p.cell === cell))) { tSel = -1; msg(''); }
+    const path = tugRoute(cell);
+    if (!path || !path.length) { tugMarks(); hud(); return; }
+    const step = () => { const d = path.shift(); if (!path.length) tugStop(); tugGo(d); };
+    tWalk = setInterval(step, 130);
+    step();
+  }
+  function tugGo(d) {
+    if (won || busy || !TL || !$('sheet').hidden) return;
+    AU.unlock();
+    const r = TG.step(TL, tS, d);
+    if (!r) { tugStop(); AU.play('stuck'); AU.vibe([10, 40, 10]); return; }
+    if (r.pushed >= 0 && moves >= lv.limit) { tugStop(); outOfMoves(); return; }
+    closeTip();
+    const before = tugSeated(tS);
+    if (r.pushed >= 0) { hist.push({ s: tS, dir: tDir, dirs: tDirs.slice() }); moves++; hint = null; for (const i of r.moved) tDirs[i] = d; }
+    tS = r.s; tDir = d;
+    board.update(tugPicture(), { kind: 'undo' }); // a quick glide
+    if (r.pushed >= 0) {
+      tugStop();
+      AU.play('move', r.pushed); AU.vibe(8);
+      if (r.held.length) { AU.play('bump', 0, 0.07); for (const i of r.held) board.ripple(tS[i + 1] % TL.w + .5, ((tS[i + 1] / TL.w) | 0) + .5); }
+      const after = tugSeated(tS);
+      if (after > before) { AU.play('seat', after - 1, 0.2); setTimeout(() => AU.vibe(16), 220); } else if (after < before) AU.play('unseat', 0, 0.1);
+    }
+    hud();
+    if (TG.isWin(TL, tS)) { tugStop(); if (board.setMarks) board.setMarks([]); msg(''); win(); }
+    else if (r.pushed >= 0 && moves >= lv.limit) { if (board.setMarks) board.setMarks([]); outOfMoves(); }
+    else if (!tWalk) tugGuide();
+  }
+  function tugUndo() {
+    tugStop();
+    if (!hist.length || busy || won) return;
+    const h = hist.pop();
+    // back to just before the last push; the push stays spent, or the limit would mean nothing
+    tS = h.s; tDir = h.dir; tDirs = h.dirs; hint = null;
+    board.clearCheer(); board.update(tugPicture(), { kind: 'undo' });
+    AU.play('undo'); AU.vibe(6);
+    stat(lv.id).undos++; persist(); closeSheet(); hud(); tugMarks();
+    msg(t('undoSpentPush'));
+  }
+  function tugRestart() {
+    if (busy) return;
+    tugStop();
+    tS = TG.init(lv); tDir = 0; tDirs = lv.barges.map(() => 0); tSel = -1; hist = []; moves = 0; won = false; hint = null;
+    board.clearCheer(); board.update(tugPicture(), { kind: 'restart' }); if (board.setMarks) board.setMarks([]);
+    AU.play('restart'); AU.vibe(8);
+    stat(lv.id).restarts++; persist(); closeSheet(); msg(''); hud();
+  }
+  function tugHud() {
+    board.setSelected(TL.n, won ? -1 : tSel); // the ring under the tug, and the chosen barge
+    const hp = hint && hint.r && hint.r.path && hint.r.path.length && hint.tier >= 1 ? hint.r.path[0] : null;
+    board.setHint(hp && !won ? hp[0] : -1);
+    $('gChap').textContent = chapName(chapterOf(lv.id)) + (lv.id % CH_LEN === 0 ? ' · ' + t('boss') : '');
+    $('gLevel').textContent = t('level', lv.id);
+    $('gMoves').textContent = moves;
+    budgetHud();
+    $('bUndo').disabled = !hist.length || busy || won;
+  }
+  // hints: on the level's own solution the next push is known at once (positions compared by the barges
+  // and the water the tug can reach); elsewhere a worker searches
+  const tugKey = st => st.slice(1).join(',') + '|' + TG.region(TL, st);
+  function tugWitness() {
+    if (!tWit || tWit.id !== lv.id) {
+      const keys = new Map(), path = [];
+      let st = TG.init(lv);
+      keys.set(tugKey(st), 0);
+      for (const ch of lv.solution) {
+        const d = 'URDL'.indexOf(ch), r = TG.step(TL, st, d);
+        if (!r) break;
+        st = r.s;
+        if (r.pushed >= 0) { path.push([r.pushed, d]); if (!keys.has(tugKey(st))) keys.set(tugKey(st), path.length); }
+      }
+      tWit = { id: lv.id, keys, path };
+    }
+    const k = tWit.keys.get(tugKey(tS));
+    return k == null ? null : { status: 'solved', path: tWit.path.slice(k) };
+  }
+  function tugSolveAsync(cb) {
+    const ask = ++hintAsk, k = tugKey(tS), from = tS.slice(), lvx = { grid: lv.grid, tug: lv.tug, barges: lv.barges };
+    const done = r => { if (ask === hintAsk && TL && tugKey(tS) === k) cb(r); };
+    try {
+      if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; }
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=9000');
+      hintBusy = true;
+      hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
+      hintWorker.onerror = () => { hintWorker = null; done(TG.solve(TL, from, 300000)); };
+      hintWorker.postMessage({ id: ask, lv: lvx, s: from, cap: 4000000, tug: true });
+    } catch (e) { done(TG.solve(TL, from, 300000)); }
+  }
+  function tugHint() {
+    if (won || busy || !TL) return;
+    AU.unlock(); tugStop();
+    const k = tugKey(tS);
+    if (!hint || hint.key !== k) {
+      const r = tugWitness();
+      if (!r) {
+        if (hint && hint.key === k && hint.pending) return;
+        hint = { key: k, pending: true, tier: 0 };
+        msg(t('thinking'));
+        tugSolveAsync(r2 => { hint = { key: k, r: r2, tier: 0 }; tugHint(); });
+        return;
+      }
+      hint = { key: k, r, tier: 0 };
+    }
+    if (hint.pending) return;
+    if (hint.r.status !== 'solved' || !hint.r.path.length) { msg(t('hintNone')); AU.play('stuck'); return; }
+    hint.tier = Math.min(3, hint.tier + 1);
+    stat(lv.id).hints++; PG().hints[lv.id] = (PG().hints[lv.id] || 0) + 1; persist();
+    const [b, d] = hint.r.path[0];
+    AU.play('hint'); AU.vibe(6);
+    if (hint.tier === 1) { msg(tn('hintTug1', 'hintTug1One', hint.r.path.length)); hud(); return; }
+    tSel = b;
+    if (hint.tier === 2) { tugMarks(); msg(t('hintTug2'), 15000); hud(); return; }
+    // third tap: the tug sails to the right side of the barge by itself
+    const spot = TG.ahead(TL, tS[b + 1], (d + 2) & 3), path = tS[0] === spot ? [] : tugRoute(spot);
+    hud();
+    if (path && path.length) {
+      const step = () => { const dd = path.shift(); if (!path.length) tugStop(); tugGo(dd); };
+      tWalk = setInterval(step, 130);
+      step();
+    } else tugGuide();
+  }
+  // the water: a tap chooses a barge or sends the tug; a swipe moves the tug one square
+  (() => {
+    let from = null;
+    $('stage').addEventListener('pointerdown', e => { if (mode === 'tug') from = [e.clientX, e.clientY]; });
+    $('stage').addEventListener('pointerup', e => {
+      if (mode !== 'tug' || !from || !board.cellAt || $('game').hidden) return;
+      const dx = e.clientX - from[0], dy = e.clientY - from[1];
+      from = null;
+      if (Math.hypot(dx, dy) < 22) { tugTap(board.cellAt(e.clientX, e.clientY)); return; }
+      tugStop();
+      tugGo(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+    });
+    $('stage').addEventListener('pointercancel', () => { from = null; });
+    $('tugPad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tugStop(); tugGo(+b.dataset.d); } });
+  })();
+
   // short notes above the buttons: they leave by themselves, or at a tap
   let msgTimer = 0;
-  function msg(text) {
+  function msg(text, ms) {
     const m = $('msg');
     clearTimeout(msgTimer);
     m.textContent = text;
     m.classList.toggle('show', !!text);
-    if (text) msgTimer = setTimeout(() => msg(''), 4200);
+    if (text) msgTimer = setTimeout(() => msg(''), ms || 4200);
   }
 
   // ---------- events ----------
@@ -643,7 +926,7 @@ window.CSPlatform.ready.then(function () {
     else if (act === 'pick') { PF.set('cs.lang', b.dataset.lang); persist(); location.reload(); }
     else if (act === 'reset') showSettings(true);
     else if (act === 'resetGo') {
-      Object.assign(save, { unlocked: 1, current: 1, best: {}, hints: {}, stats: {}, tips: {}, seen: 0 }); persist(); lastMarker = 0;
+      save.m = {}; save.tips = {}; persist(); lastMarker = 0;
       closeSheet(); renderMenu(); startDemo();
     }
   });
@@ -658,12 +941,18 @@ window.CSPlatform.ready.then(function () {
   }
 
   const press = (id, fn) => $(id).addEventListener('click', () => { AU.unlock(); fn(); });
-  press('mPlay', () => { AU.play('tap'); load(save.current || 1); });
-  press('mLevels', () => { AU.play('tap'); showMap(); });
+  press('mPlay', () => { AU.play('tap'); setMode('classic'); showMap(); });
+  press('mTug', () => { AU.play('tap'); if (setMode('tug')) showMap(); });
   press('mapHome', () => { AU.play('tap'); show('menu'); });
-  press('mapPlay', () => { AU.play('tap'); load(save.current || 1); });
-  const RULES = ['r_goal', 'r_move', 'r_group', 'tip_slip', 'tip_gate', 'tip_rot', 'tip_long', 'tip_split', 'tip_current', 'tip_bridge', 'tip_ferry', 'tip_buoy', 'tip_mine', 'tip_shark', 'r_swipe', 'r_free'];
-  press('mRules', () => { AU.play('tap'); openSheet(`<h2>${t('rules')}</h2><ol class="rules">${RULES.map(k => `<li>${t(k)}</li>`).join('')}</ol><div class="sheet-actions"><button class="btn small" data-act="close">${t('close')}</button></div>`); });
+  press('mapPlay', () => { AU.play('tap'); load(resume()); });
+  const RULES = ['r_goal', 'r_move', 'r_group', 'tip_slip', 'tip_gate', 'tip_rot', 'tip_split', 'tip_current', 'tip_long', 'r_swipe', 'r_limit'];
+  const RULES_TUG = ['r_tug_goal', 'r_tug_push', 'r_tug_tap', 'r_tug_rope', 'r_tug_free'];
+  press('mRules', () => {
+    AU.play('tap');
+    const list = keys => `<ol class="rules">${keys.map(k => `<li>${t(k)}</li>`).join('')}</ol>`;
+    openSheet(`<h2>${t('rules')}</h2><h3 class="rhead">${t('mode_classic')}</h3>${list(RULES)}${B3 && SETS.tug.length ? `<h3 class="rhead tugh">${t('mode_tug')}</h3>${list(RULES_TUG)}` : ''}
+      <div class="sheet-actions"><button class="btn small" data-act="close">${t('close')}</button></div>`);
+  });
   press('mSettings', () => { AU.play('tap'); showSettings(); });
   press('gHome', () => { AU.play('tap'); closeSheet(); showMap(); });
   press('tipClose', () => { AU.play('tap'); closeTip(); });
@@ -672,24 +961,35 @@ window.CSPlatform.ready.then(function () {
   $('msg').addEventListener('click', () => msg(''));
   press('bFwd', () => move(1));
   press('bBack', () => move(-1));
-  press('bMag', () => { if (L.hasBuoy) move(0); });
+  press('bMag', () => { if (L && L.hasBuoy) move(0); });
   press('bUndo', undo);
   press('bRestart', restart);
   press('bHint', doHint);
   press('bSkip', () => {
-    if (lv.id < LEVELS.length) { save.unlocked = Math.max(save.unlocked, lv.id + 1); persist(); load(lv.id + 1); }
+    if (lv.id < LEVELS.length) load(lv.id + 1);
   });
 
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || $('game').hidden) return;
     const k = e.key, c = e.code; // codes name the physical key, so WASD works on any keyboard layout
     if (!$('adwall').hidden) { e.preventDefault(); return; }
+    if (mode === 'tug') {
+      const WAY = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
+      if (c in WAY) { tugStop(); tugGo(WAY[c]); }
+      else if (c === 'KeyZ' || c === 'Backspace') undo();
+      else if (c === 'KeyR') restart();
+      else if (c === 'KeyH') doHint();
+      else if (k === 'Enter' && won && !busy && lv.id < LEVELS.length) nextLevel();
+      else return;
+      e.preventDefault();
+      return;
+    }
     if (c === 'ArrowRight' || c === 'ArrowUp' || c === 'KeyW' || c === 'KeyD') move(1);
     else if (c === 'ArrowLeft' || c === 'ArrowDown' || c === 'KeyS' || c === 'KeyA') move(-1);
     else if (c === 'KeyZ' || c === 'Backspace') undo();
     else if (c === 'KeyR') restart();
     else if (c === 'KeyH') doHint();
-    else if ((c === 'KeyM' || c === 'Space') && L.hasBuoy) move(0);
+    else if ((c === 'KeyM' || c === 'Space') && L && L.hasBuoy) move(0);
     else if (k === 'Enter' && won && !busy && lv.id < LEVELS.length) nextLevel();
     else if (k === 'Tab') {
       const r = E.reps(L, s), cur = sel >= 0 ? r.indexOf(group(sel)) : -1;
@@ -724,9 +1024,10 @@ window.CSPlatform.ready.then(function () {
   });
   PF.loaded();
   // on a portal a new player is put straight into the first level
-  if (PF.portal && !Object.keys(save.best).length && save.unlocked <= 1) load(1);
+  if (PF.portal && !Object.keys(prog('classic').best).length && !Object.keys(prog('tug').best).length) { setMode('classic'); load(1); }
   // for automated play-throughs in developer mode: the same functions the buttons call
-  if (DEV) window.__cs = { load, move, tap: tapPiece, undo, restart, hint: doHint, get: () => ({ id: lv && lv.id, moves, won, busy, sel, unlocked: save.unlocked, best: save.best[lv && lv.id], sheet: !$('sheet').hidden, msg: $('msg').textContent }) };
+  if (DEV) window.__cs = { load, move, tap: tapPiece, undo, restart, hint: doHint, mode: k => setMode(k), go: d => { tugStop(); tugGo(d); }, cell: c => tugTap(c), cellAt: (x, y) => board.cellAt(x, y),
+    get: () => ({ mode, id: lv && lv.id, moves, won, busy, sel, tsel: tSel, ts: tS && tS.slice(), best: PG().best[lv && lv.id], sheet: !$('sheet').hidden, msg: $('msg').textContent }) };
   // offline play and installing to the home screen
   if (!PF.portal && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* no offline copy then */ }));

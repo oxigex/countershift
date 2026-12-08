@@ -121,7 +121,7 @@
       for (const k of ['fittings', 'berths', 'fx', 'ropes', 'boats']) this.inner.appendChild(this.layers[k] = el('div', 'layer ' + k));
       this.gates = []; this.switches = []; this.berths = []; this.boats = []; this.vis = []; this.ropes = new Map(); this.treeCache = new Map(); this.dbridges = [];
       lv.grid.forEach((row, y) => [...row].forEach((c, x) => {
-        if (c === '.' || c === '#') return;
+        if (c === '.' || c === '#' || c === 'x') return;
         const t = el('div', 'tile');
         t.style.left = `calc(var(--c) * ${x})`; t.style.top = `calc(var(--c) * ${y})`;
         if (c === 'O') { t.classList.add('buoy'); t.innerHTML = '<i class="magnet"></i>'; }
@@ -298,6 +298,13 @@
       // the north quay's face dropping into the basin
       g.fillStyle = shade(P.stone, -0.3); g.fillRect(ox - 1, oy - d, bw + 2, d);
       g.fillStyle = 'rgba(0,0,0,.12)'; for (let x = ox; x < ox + bw; x += c * .6) g.fillRect(x, oy - d, 1.5, d);
+
+      // shore reaching into the basin (a basin that is not a plain rectangle)
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (grid[y][x] !== 'x') continue;
+        g.fillStyle = shade(P.stone, -0.3); g.fillRect(ox + x * c, oy + y * c, c + .5, c + .5);
+        g.fillStyle = shade(P.stone, -0.06); g.fillRect(ox + x * c, oy + y * c - d * .5, c + .5, c + .5);
+      }
 
       // piers: crates and barrels on stone blocks
       const isWall = (x, y) => y >= 0 && y < h && x >= 0 && x < w && grid[y][x] === '#';

@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execFile
 const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'apple');
 const OUT = path.join(os.homedir(), 'Desktop', 'Countershift-AppStore');
 const APP = path.join(OUT, 'Countershift'), WEB = path.join(APP, 'Web'), PROJ = path.join(OUT, 'Countershift.xcodeproj');
-const BUNDLE_ID = 'com.oxigex.countershift', VERSION = '1.0', BUILD = '2';
+const BUNDLE_ID = 'com.oxigex.countershift', VERSION = '1.0', BUILD = '3';
 
 const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
 const copy = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); };

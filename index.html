@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=8011">
+<link rel="stylesheet" href="style.css?v=9001">
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -51,8 +51,8 @@
     </div>
     <div class="demo-stage"><div id="demo"></div></div>
     <nav class="menu-buttons">
-      <button id="mPlay" class="btn primary"></button>
-      <button id="mLevels" class="btn"></button>
+      <button id="mPlay" class="btn primary mode"><b></b><span></span></button>
+      <button id="mTug" class="btn primary mode tugbtn"><b></b><span></span></button>
       <div class="pair">
         <button id="mRules" class="btn small"></button>
         <button id="mSettings" class="btn small"></button>
@@ -68,6 +68,7 @@
       <div class="sign"><i class="hang l"></i><i class="hang r"></i><b id="mapTitle"></b><span id="mapChap"></span></div>
       <div class="round count"><b id="mapStars">0</b><span class="star"></span></div>
     </header>
+    <nav class="map-tabs" id="mapTabs"><button id="tabClassic" data-mode="classic"></button><button id="tabTug" data-mode="tug"></button></nav>
     <div class="map-foot"><button id="mapPlay" class="btn primary"></button></div>
   </section>
 
@@ -87,6 +88,12 @@
       <p class="keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> <kbd>Z</kbd> <kbd>R</kbd> <kbd>H</kbd></p>
       <p id="msg" aria-live="polite"></p>
       <button id="bMag" class="mag" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 18h18v34a10 10 0 0 0 20 0V18h18v34a28 28 0 0 1-56 0z"/><path class="tip" d="M22 18h18v13H22zM60 18h18v13H60z"/></svg><span></span></button>
+      <div class="pad" id="tugPad" hidden>
+        <button class="u" data-d="0" aria-label="up"><svg viewBox="0 0 100 100"><path d="M50 22L82 66H18z"/></svg></button>
+        <button class="l" data-d="3" aria-label="left"><svg viewBox="0 0 100 100"><path d="M22 50L66 18v64z"/></svg></button>
+        <button class="r" data-d="1" aria-label="right"><svg viewBox="0 0 100 100"><path d="M78 50L34 82V18z"/></svg></button>
+        <button class="d" data-d="2" aria-label="down"><svg viewBox="0 0 100 100"><path d="M50 78L18 34h64z"/></svg></button>
+      </div>
       <button id="bBack" class="big"><svg viewBox="0 0 100 100"><path d="M62 20L30 50l32 30z"/></svg><span></span></button>
       <div class="mid">
         <button id="bUndo" class="round sm"><svg viewBox="0 0 100 100"><path d="M30 42h34a18 18 0 0 1 0 36H44" fill="none" stroke-width="11" stroke-linecap="round"/><path d="M40 22L18 42l22 20z"/></svg><span></span></button>
@@ -104,13 +111,16 @@
 <script src="i18n-1.js?v=8000"></script>
 <script src="i18n-2.js?v=8000"></script>
 <script src="i18n-3.js?v=8001"></script>
-<script src="engine.js?v=8000"></script>
-<script src="levels.js?v=8100"></script>
+<script src="i18n-4.js?v=1"></script>
+<script src="engine.js?v=9000"></script>
+<script src="levels.js?v=9001"></script>
+<script src="tug.js?v=8600"></script>
+<script src="tug-levels.js?v=9001"></script>
 <script src="audio.js?v=8000"></script>
 <script src="water.js?v=1003"></script>
-<script src="board.js?v=8000"></script>
+<script src="board.js?v=8500"></script>
 <script src="mapart.js?v=8000"></script>
-<script type="module" src="scene3d.js?v=8002"></script>
-<script defer src="game.js?v=8010"></script>
+<script type="module" src="scene3d.js?v=9000"></script>
+<script defer src="game.js?v=9002"></script>
 </body>
 </html>

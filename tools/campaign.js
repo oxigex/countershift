@@ -35,6 +35,9 @@ const DISTRICTS = {
   13: D('sharks', { tiles: ['G', 'K'], shark: 1, need: ['shark'], long: 1 }),
   14: D('shark waters', { tiles: ['*', ...CUR], shark: 1, need: ['shark'], long: 1 }),
   15: D('the last light', { tiles: ['G', 'K', '*', 'R', 'S', 'O', ...CUR], shark: 1, long: 2, boats: [3, 6], w: [6, 7], walls: 8 }),
+  // for the 100-level classic set (tools/classic-pick.js): plain ropes, and a harbour of every steady piece
+  16: D('ropes', { tiles: [], boats: [2, 4], walls: 5, w: [5, 6], h: [5, 7] }),
+  17: D('harbour', { tiles: ['G', 'K', 'R', 'S', ...CUR], long: 2, boats: [3, 5], w: [6, 7], h: [6, 7], walls: 7 }),
 };
 
 // What level n asks for: solution length and the fewest group changes any shortest solution needs.
@@ -408,5 +411,5 @@ async function main() {
   }
   build();
 }
-module.exports = { DISTRICTS, target, writeGameLevels, berthHidden };
+module.exports = { DISTRICTS, target, writeGameLevels, berthHidden, clean, maker, evaluate, rng };
 if (require.main === module) main().catch(e => { process.stderr.write(e.stack + '\n'); process.exit(1); });

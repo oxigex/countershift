@@ -25,22 +25,26 @@ A boat puzzle in a canal town
 ```
 **Promotional text** (170)
 ```
-300 harbour puzzles. Boats tied together move as one: find the order that brings every boat home.
+Two puzzles in one harbour: shift roped boats with two buttons, or steer a tug and push barges home. 200 levels, from gentle to fiendish.
 ```
 **Keywords** (100)
 ```
-puzzle,logic,boat,brain,canal,harbor,sliding,mind,strategy,offline,relaxing,3d,levels,sea
+puzzle,logic,boat,brain,sokoban,tugboat,push,harbor,canal,mind,strategy,offline,3d,levels
 ```
 **Description**
 ```
-Countershift is a logic puzzle set in a sunny canal town.
+Countershift is a logic puzzle set in a sunny canal town, with two ways to play.
 
-Boats tied together with rope move as one. Pick a group, send it forward or back, and bring every boat to its own berth. A boat that hits a wall stays put while the others keep going, and that is the key to every solution.
+CLASSIC: boats tied together with rope move as one. Pick a group, send it forward or back, and bring every boat to its own berth. A boat that hits the quay stays put while the others keep going, and that is the key to every solution.
 
-• 300 levels in 15 districts, each one proven solvable
-• Gates, whirlpools, long barges, rope cutters, currents, drawbridges, ferries, magnet buoys, sea mines and sharks
-• Three stars for the shortest solution
-• Hints when you are stuck, and unlimited undo
+TUGBOAT: steer a little tug and push roped barges home. You can push but never pull, and a tied barge that meets the quay stays put while its partner moves on.
+
+• 200 levels: 100 classic and 100 tugboat
+• Every level checked by computer: solvable, with a proven shortest solution
+• From gentle lessons to fiendish finales
+• Lock gates, whirlpools, rope cutters, currents and long barges
+• A move limit on every level: think before you press
+• Three stars for the shortest solution, hints when you are stuck
 • Plays fully offline
 • No ads, no accounts, no data collected
 • 25 languages
@@ -54,22 +58,26 @@ Kanalda tekne bulmacası
 ```
 **Tanıtım metni**
 ```
-300 liman bulmacası. Halatla bağlı tekneler birlikte hareket eder: hepsini yerine getiren sırayı bul.
+Bir limanda iki bulmaca: halatlı tekneleri iki düğmeyle kaydır ya da römorkörü sürüp mavnaları it. Kolaydan çok zora 200 bölüm.
 ```
 **Anahtar kelimeler**
 ```
-bulmaca,mantık,zeka,tekne,kanal,liman,strateji,çevrimdışı,3d,bölüm,deniz,akıl
+bulmaca,mantık,zeka,tekne,römorkör,sokoban,itme,kanal,liman,strateji,çevrimdışı,3d,bölüm
 ```
 **Açıklama**
 ```
-Countershift, güneşli bir kanal kasabasında geçen bir mantık bulmacası.
+Countershift, güneşli bir kanal kasabasında geçen, iki ayrı oynanışı olan bir mantık bulmacası.
 
-Halatla bağlı tekneler birlikte hareket eder. Bir grup seç, ileri ya da geri gönder ve her tekneyi kendi yerine getir. Duvara dayanan tekne yerinde kalır, diğerleri yoluna devam eder; her çözümün anahtarı budur.
+KLASİK: Halatla bağlı tekneler birlikte hareket eder. Bir grup seç, ileri ya da geri gönder ve her tekneyi kendi yerine getir. Rıhtıma dayanan tekne yerinde kalır, diğerleri yoluna devam eder; her çözümün anahtarı budur.
 
-• 15 mahallede, her biri çözülebildiği doğrulanmış 300 bölüm
-• Kapaklar, girdaplar, mavnalar, halat kesiciler, akıntılar, asma köprüler, feribotlar, mıknatıslı dubalar, mayınlar ve köpek balıkları
-• En kısa çözüme üç yıldız
-• Takıldığında ipucu, sınırsız geri alma
+RÖMORKÖR: Küçük bir römorkörü sür ve halatlı mavnaları iterek yerlerine götür. İtebilirsin ama çekemezsin; rıhtıma dayanan bağlı mavna durur, eşi yoluna devam eder.
+
+• 200 bölüm: 100 klasik, 100 römorkör
+• Her bölüm bilgisayarla denetlendi: çözülebilir, en kısa çözümü kanıtlı
+• Kolay derslerden çok zor finallere
+• Kanal kapakları, girdaplar, halat kesiciler, akıntılar ve uzun mavnalar
+• Her bölümde hamle sınırı: basmadan önce düşün
+• En kısa çözüme üç yıldız, takıldığında ipucu
 • Tamamen çevrimdışı çalışır
 • Reklam yok, hesap yok, veri toplanmaz
 • 25 dil

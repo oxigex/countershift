@@ -3,6 +3,7 @@
  *
  * RULES
  * - Grid cells: '.' floor, '#' wall, 'R' rotate (clockwise), 'S' split, 'G' gate, 'K' switch.
+ *   'x' is shore: it gives the basin its shape; the rules treat it as a wall, the picture as quay.
  * - Every block has a position, a direction (U/R/D/L), a group and its own target cell.
  * - A move = (group, +1 forward | -1 backward | 0 magnet, only on levels with a buoy). Every block of the group tries to step one cell
  *   along +dir (forward) or -dir (backward). Other groups stay still.
@@ -58,7 +59,7 @@
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const DIRS = 'URDL';
   const FLOOR = 0, WALL = 1, ROT = 2, SPLIT = 3, GATE = 4, SWITCH = 5, CUR = 6, BRIDGE = 10, MINE = 11, BUOY = 12; // CUR..CUR+3 = currents U R D L
-  const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE, '*': MINE, 'O': BUOY };
+  const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE, '*': MINE, 'O': BUOY, 'x': WALL };
   const EV = { SLIP: 1, BLOCK: 2, GATE: 4, ROT: 8, SPLIT: 16, CURRENT: 32, BRIDGE: 64, FERRY: 128, LONG: 256, MAGNET: 512 };
   const isCur = t => t >= CUR && t < CUR + 4;
 
