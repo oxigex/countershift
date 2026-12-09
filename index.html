@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=9001">
+<link rel="stylesheet" href="style.css?v=9102">
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -48,11 +48,15 @@
         <h1 class="logo">Countershift</h1>
       </div>
       <p class="tagline" id="mTag"></p>
+      <div class="journey" id="mLanterns"></div>
     </div>
     <div class="demo-stage"><div id="demo"></div></div>
     <nav class="menu-buttons">
-      <button id="mPlay" class="btn primary mode"><b></b><span></span></button>
-      <button id="mTug" class="btn primary mode tugbtn"><b></b><span></span></button>
+      <button id="mNext" class="btn primary mode nextup"><b></b><span></span></button>
+      <div class="pair modes">
+        <button id="mPlay" class="btn mode"><b></b><span></span></button>
+        <button id="mTug" class="btn mode tugbtn"><b></b><span></span></button>
+      </div>
       <div class="pair">
         <button id="mRules" class="btn small"></button>
         <button id="mSettings" class="btn small"></button>
@@ -112,15 +116,16 @@
 <script src="i18n-2.js?v=8000"></script>
 <script src="i18n-3.js?v=8001"></script>
 <script src="i18n-4.js?v=1"></script>
+<script src="i18n-5.js?v=3"></script>
 <script src="engine.js?v=9000"></script>
-<script src="levels.js?v=9001"></script>
+<script src="levels.js?v=9100"></script>
 <script src="tug.js?v=8600"></script>
-<script src="tug-levels.js?v=9001"></script>
+<script src="tug-levels.js?v=9100"></script>
 <script src="audio.js?v=8000"></script>
 <script src="water.js?v=1003"></script>
 <script src="board.js?v=8500"></script>
 <script src="mapart.js?v=8000"></script>
-<script type="module" src="scene3d.js?v=9000"></script>
-<script defer src="game.js?v=9002"></script>
+<script type="module" src="scene3d.js?v=9102"></script>
+<script defer src="game.js?v=9101"></script>
 </body>
 </html>

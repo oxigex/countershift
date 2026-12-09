@@ -778,3 +778,60 @@ body.three .screen::before {
 
 #budget i.gauge { display: block; width: 100%; max-width: 220px; height: 9px; border-radius: 5px; background: rgba(255, 255, 255, .22); overflow: hidden; }
 #budget i.gauge em { display: block; height: 100%; border-radius: 5px; background: #ffd75e; transition: width .25s; }
+
+/* ---------- the journey (v9.1) ---------- */
+/* moves left: a small brass tag under the level sign, not a board */
+#budget { padding: 3px 12px 5px; border-width: 2px; border-radius: 12px; column-gap: 7px; row-gap: 2px; top: calc(100% + 4px); }
+#budget span { font-size: 11px; letter-spacing: .03em; }
+#budget b { font-size: 20px; min-width: 0; }
+#budget i { max-width: 120px; gap: 3px; }
+#budget u, #budget s { width: 5px; height: 5px; }
+#budget i.gauge { max-width: 120px; height: 5px; }
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) { #budget { width: 92%; } #budget b { font-size: 26px; width: auto; } #budget i, #budget i.gauge { max-width: 160px; } }
+/* undo: the tries left, on the button */
+#bUndo::after { content: attr(data-left); position: absolute; right: -4px; top: -4px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; color: #fff; background: var(--navy); box-shadow: 0 0 0 2px #fff3d6; }
+#bUndo:disabled::after { background: #8a8f96; }
+
+/* the ten festival lanterns: one for every district finished */
+.lanterns { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 6px auto 0; }
+.lanterns i { width: 13px; height: 18px; border-radius: 5px 5px 7px 7px; background: linear-gradient(180deg, #6e6656, #4b463c); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25), 0 -3px 0 -1px #3a3127; position: relative; }
+.lanterns i.on { background: radial-gradient(circle at 50% 45%, #fff6c8, #ffc24a 55%, #e07a1c); box-shadow: 0 0 10px 2px rgba(255, 190, 70, .75), 0 -3px 0 -1px #3a3127; }
+.lanterns i:nth-child(5) { margin-right: 6px; }
+.lanterns b { width: 100%; text-align: center; font-size: 12px; font-weight: 700; }
+.journey { text-align: center; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .65); }
+.journey .lanterns b { color: #ffe7a6; }
+.journey p { margin: 3px 0 0; font-size: 12px; opacity: .92; }
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) { #menu .journey { grid-column: 2; } }
+
+/* the title screen: the suggested level first, the two kinds side by side */
+.btn.mode.nextup { min-height: 60px; }
+.btn.mode.nextup b { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
+.btn.mode.nextup span { font-size: 18px; font-weight: 700; opacity: 1; }
+.pair.modes .btn.mode { padding: 8px 6px; }
+.pair.modes .btn.mode b { font-size: 17px; }
+.pair.modes .btn.mode span { font-size: 11.5px; }
+
+/* the page of the story that opens a district */
+.chapcard { text-align: center; }
+.chapcard .kicker { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--buoy); padding: 3px 10px; border-radius: 99px; }
+.chapcard.tugc .kicker { background: #e0a00e; color: #3a2405; }
+.chapcard h2 { margin: 10px 0 6px; font-size: 28px; }
+.chapcard .story { font-size: 17px; line-height: 1.45; margin: 0 0 10px; }
+.chapcard .lanterns b, .lantern-won .lanterns b { color: var(--ink-soft); }
+.lantern-won { text-align: center; margin: 10px 0 2px; padding: 8px; border-radius: 14px; background: rgba(255, 196, 80, .18); }
+.lantern-won > b { display: block; font-size: 17px; margin-top: 4px; color: #8a4f00; }
+.lantern-won > span { display: block; font-size: 13px; margin-top: 2px; }
+
+/* treasure levels on the map: a chest, locked until the other kind earns it */
+.node.treasure b { display: none; }
+.node.treasure::before { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 24px; margin: -12px 0 0 -15px; border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(180deg, #c8822e 0 38%, #8a5420 38% 46%, #b87526 46%); box-shadow: inset 0 0 0 2px #5a3410, 0 0 0 0 transparent; }
+.node.treasure.done::before { box-shadow: inset 0 0 0 2px #5a3410, 0 0 12px 3px rgba(255, 210, 90, .8); }
+.node.treasure.locked::before { filter: grayscale(.8) brightness(.8); }
+
+.journey { display: inline-block; margin: 8px auto 0; padding: 4px 12px 5px; border-radius: 99px; background: rgba(15, 36, 56, .55); }
+.journey .lanterns { margin: 0; gap: 4px; }
+.journey .lanterns i { width: 10px; height: 14px; }
+.journey .lanterns b { width: auto; margin-left: 6px; font-size: 12px; }
+
+.journey p { max-width: 300px; font-weight: 700; color: #ffe7a6; }

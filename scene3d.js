@@ -32,6 +32,20 @@ const PALETTES = [
     roofs: ['#e06e3e', '#d05a38', '#e88f55', '#c4683e'], walls: ['#fbefd9', '#f6dcb8', '#fae6d6', '#f1e6cd'], shutters: ['#3a86b8', '#52a070', '#c0603a', '#5a6fb0'] },
 ];
 
+// The weather of a district: light, haze and what falls from the sky. Every district has its own, so the
+// journey through the town is felt: morning, noon, sunset, rain, night; mist, clear, dusk, snow, storm.
+const WEATHER = {
+  clear: {},
+  morning: { sun: '#fff0d8', sunI: 2.5, hemiI: 1.65 },
+  golden: { sun: '#ffb469', sunI: 2.3, hemiI: 1.35, fog: '#f2bd8a', tint: '#ffcf9a', win: .6, lamp: .5 },
+  dusk: { sun: '#ff8f6a', sunI: 1.5, hemiI: 1.0, sky: '#c9a3c4', fog: '#9d86a6', tint: '#b9a0c8', water: .78, win: 1.1, lamp: .8 },
+  night: { sun: '#b4c4ff', sunI: .9, hemiI: .85, sky: '#3a4a74', ground: '#1c2436', fog: '#1b2540', tint: '#5d6fa8', water: .5, win: 1.5, lamp: 1 },
+  rain: { sun: '#e2e8ee', sunI: 1.25, hemiI: 1.15, fog: '#97a6b2', tint: '#b8c4cc', water: .82, fall: 'rain', win: .7, lamp: .6 },
+  storm: { sun: '#c7d0e0', sunI: 1, hemiI: .95, sky: '#6f7e94', fog: '#56647a', tint: '#8794a8', water: .62, fall: 'storm', win: 1, lamp: .85, bolt: true },
+  mist: { sun: '#f4f1ea', sunI: 1.9, hemiI: 1.5, fog: '#cdd6da', tint: '#dfe6e8', haze: .55 },
+  snow: { sun: '#f2f6ff', sunI: 2.1, hemiI: 1.55, fog: '#e6edf2', tint: '#eef3f7', fall: 'snow', haze: .8 },
+};
+
 // ---------- small helpers ----------
 function rng(seed) {
   let a = seed >>> 0;
@@ -378,6 +392,7 @@ class Board3D {
   }
 
   setPalette(k) { this.pal = PALETTES[k % PALETTES.length]; }
+  setWeather(name) { this.weather = WEATHER[name] ? name : 'clear'; }
 
   // ---------- building a level ----------
   setLevel(lv, L, s) {
@@ -385,15 +400,20 @@ class Board3D {
     this.clear();
     const P = this.pal, { w, h, n } = L;
     this.level = new THREE.Group(); this.scene.add(this.level);
-    this.scene.fog.color.set(P.fog); this.scene.background = new THREE.Color(P.fog);
-    this.hemi.color.set(P.sky); this.hemi.groundColor.set(P.ground); this.sun.color.set(P.sun);
+    const Wx = WEATHER[this.weather || 'clear'];
+    this.wx = Wx;
+    const fogCol = Wx.fog || P.fog;
+    this.scene.fog.color.set(fogCol); this.scene.background = new THREE.Color(fogCol);
+    this.hemi.color.set(Wx.sky || P.sky); this.hemi.groundColor.set(Wx.ground || P.ground); this.sun.color.set(Wx.sun || P.sun);
+    this.sun.intensity = Wx.sunI || 2.6; this.hemiBase = Wx.hemiI || 1.6;
     const cx = w / 2, cz = h / 2, span = Math.max(w, h) + 8;
     this.sun.position.set(cx - 6, 10, cz - 7); this.sun.target.position.set(cx, 0, cz);
     const sc = this.sun.shadow.camera; sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span; sc.near = 1; sc.far = 40; sc.updateProjectionMatrix();
     this.water.position.set(cx, 0, cz);
     const wu = this.wu;
     wu.uBasin.value.set(0, 0, w, h); wu.uQuay.value.set(-.45, -.45, w + .9, h + .9); wu.uLand.value.set(-1.3, -1.3, w + 2.6, h + 2.6);
-    wu.uWater.value.set(P.water); wu.uDeep.value.set(P.deep); wu.uSlab.value.set(P.slab); wu.uSky.value.set(P.sky);
+    wu.uWater.value.set(P.water); wu.uDeep.value.set(P.deep); wu.uSlab.value.set(P.slab); wu.uSky.value.set(Wx.tint || P.sky);
+    if (Wx.water) for (const u of [wu.uWater, wu.uDeep, wu.uSlab]) u.value.multiplyScalar(Wx.water);
     wu.uGrid.value.set(w, h);
     const mask = new Uint8Array(w * h * 4);
     lv.grid.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#' || c === 'x') mask.fill(255, (y * w + x) * 4, (y * w + x) * 4 + 4); }));
@@ -404,6 +424,7 @@ class Board3D {
     const rnd = rng(lv.id * 9973 + 17);
     this.buildTown(rnd);
     this.buildPieces(rnd);
+    this.buildWeather(rnd);
     this.refresh(false);
     this.place();
     this.fit();
@@ -1331,11 +1352,53 @@ class Board3D {
     let lo = 2, hi = 120;
     for (let k = 0; k < 28; k++) { const mid = (lo + hi) / 2; if (ok(mid)) hi = mid; else lo = mid; }
     ok(hi);
-    this.scene.fog.near = hi * .95; this.scene.fog.far = hi * 2.6;
+    const haze = (this.wx && this.wx.haze) || 1;
+    this.scene.fog.near = hi * .95 * haze; this.scene.fog.far = hi * 2.6 * (haze < 1 ? .75 + haze * .25 : 1);
     this.dist = hi;
     // resizing empties the canvas; draw straight away so the screen never blinks (phone toolbars sliding,
     // rotation, a lower resolution on a slow phone)
     if (!this.lost) this.renderer.render(this.scene, this.camera);
+  }
+
+  // ---------- weather: rain streaks or snowflakes over the basin, lightning in a storm ----------
+  buildWeather(rnd) {
+    this.fall = null; this.boltAt = 0; this.nextBolt = 0;
+    const kind = this.wx && this.wx.fall;
+    if (!kind) return;
+    const { w, h } = this.L, cx = w / 2, cz = h / 2, R = Math.max(w, h) / 2 + 5, n = kind === 'snow' ? 700 : kind === 'storm' ? 1000 : 700;
+    const pos = new Float32Array(n * (kind === 'snow' ? 3 : 6)), seed = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { seed[i * 3] = cx + (rnd() * 2 - 1) * R; seed[i * 3 + 1] = rnd() * 9; seed[i * 3 + 2] = cz + (rnd() * 2 - 1) * R; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    let obj;
+    if (kind === 'snow') {
+      const mat = new THREE.PointsMaterial({ color: 0xffffff, map: this.tex.glow, size: .26, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }); mat.userData.own = true;
+      obj = new THREE.Points(g, mat);
+    } else {
+      const mat = new THREE.LineBasicMaterial({ color: kind === 'storm' ? 0xc8d4e4 : 0xdfe8f2, transparent: true, opacity: kind === 'storm' ? .6 : .5, depthWrite: false }); mat.userData.own = true;
+      obj = new THREE.LineSegments(g, mat);
+    }
+    obj.frustumCulled = false; obj.renderOrder = 9;
+    this.level.add(obj);
+    this.fall = { kind, obj, pos, seed, n, R, cx, cz };
+  }
+  weatherStep(t, dt, now) {
+    const f = this.fall;
+    if (f) {
+      const snow = f.kind === 'snow', speed = snow ? .55 : f.kind === 'storm' ? 11 : 8, slant = f.kind === 'storm' ? .35 : .12;
+      for (let i = 0; i < f.n; i++) {
+        let y = f.seed[i * 3 + 1] - (this.reduce ? 0 : speed * dt);
+        if (y < 0) y += 9;
+        f.seed[i * 3 + 1] = y;
+        const x = f.seed[i * 3] + (snow ? Math.sin(t * .8 + i) * .25 : slant * y), z = f.seed[i * 3 + 2];
+        if (snow) { f.pos[i * 3] = x; f.pos[i * 3 + 1] = y; f.pos[i * 3 + 2] = z; }
+        else { const k = i * 6, len = f.kind === 'storm' ? .5 : .38; f.pos[k] = x; f.pos[k + 1] = y; f.pos[k + 2] = z; f.pos[k + 3] = x - slant * len; f.pos[k + 4] = y + len; f.pos[k + 5] = z; }
+      }
+      f.obj.geometry.attributes.position.needsUpdate = true;
+    }
+    if (this.wx && this.wx.bolt && !this.reduce) {
+      if (!this.nextBolt) this.nextBolt = now + 4000 + Math.random() * 6000;
+      if (now > this.nextBolt) { this.boltAt = now; this.nextBolt = now + 5000 + Math.random() * 9000; }
+    }
   }
 
   // ---------- motion ----------
@@ -1588,8 +1651,10 @@ class Board3D {
     for (const b of this.bridges) { b.k = lerp(b.k, b.up ? 1 : 0, this.ease(.16)); b.hinge.rotation.z = b.k * 1.35; b.lamp.color.set(b.up ? 0x56e08a : 0xff5a3c); b.lamp.emissive.copy(b.lamp.color); }
     // the solved moment: windows, lamps, beam, gulls, sparkles
     const sol = this.solvedAt ? (now - this.solvedAt) / 1000 : -1;
-    if (this.winMats) this.winMats.forEach((m, i) => { m.emissiveIntensity = sol < 0 ? .35 : lerp(.35, 1.6, Math.min(1, Math.max(0, (sol - i * .15) / .4))); });
-    if (this.lampSprites) this.lampSprites.forEach((sp, i) => { const a = sol < 0 ? 0 : Math.min(1, Math.max(0, (sol - i * .06) / .3)); sp.material.opacity = .35 + .6 * a; sp.scale.setScalar(.6 + .5 * a); });
+    const wx = this.wx || {}, winBase = wx.win || .35, lampBase = wx.lamp || .35;
+    if (this.winMats) this.winMats.forEach((m, i) => { m.emissiveIntensity = sol < 0 ? winBase : lerp(winBase, 1.6, Math.min(1, Math.max(0, (sol - i * .15) / .4))); });
+    if (this.lampSprites) this.lampSprites.forEach((sp, i) => { const a = sol < 0 ? 0 : Math.min(1, Math.max(0, (sol - i * .06) / .3)); sp.material.opacity = lampBase + (.95 - lampBase) * a; sp.scale.setScalar(.6 + .5 * a); });
+    this.weatherStep(t, dt, now);
     if (this.beam) { this.beam.pivot.rotation.y = t * .6; this.beam.mat.opacity = sol < 0 ? 0 : .2 * Math.min(1, sol / .5); this.beam.pivot.visible = sol >= 0; }
     if (this.gulls) this.gulls.forEach((g, i) => {
       const [w1, w2] = g.userData.wings;
@@ -1615,7 +1680,8 @@ class Board3D {
     this.debrisStep(now, dt);
     // the light of a burst, and the camera leaning in a little at the solved moment
     const since = this.flash ? now - this.flash : 1e9, fl = since < 120 ? since / 120 : Math.max(0, 1 - (since - 120) / 450);
-    this.hemi.intensity = 1.6 + fl * .25;
+    const bolt = this.boltAt ? Math.max(0, 1 - (now - this.boltAt) / 260) : 0;
+    this.hemi.intensity = (this.hemiBase || 1.6) + fl * .25 + bolt * bolt * 2.2;
     const zoom = sol >= 0 && sol < 2.4 && !this.reduce ? 1 + .055 * Math.sin(Math.min(1, sol / 2.4) * Math.PI) : 1;
     if (Math.abs(this.camera.zoom - zoom) > 1e-4) { this.camera.zoom = zoom; this.camera.updateProjectionMatrix(); }
     if (this.moored && !this.reduce) for (const m of this.moored) { m.position.y = Math.sin(t * 1.5 + m.userData.phase) * .015; m.rotation.z = Math.sin(t * 1.1 + m.userData.phase) * .035; }

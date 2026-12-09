@@ -41,7 +41,7 @@ window.CSPlatform.ready.then(function () {
   const districts = t('chapters').split('|');
   // the tugboat's five districts are other quarters of the town, with their own names and colours
   const CO = () => (mode === 'tug' ? 5 : 0);
-  const chapName = c => districts[(c + CO()) % districts.length];
+  const chapName = c => (c >= 5 ? t('treasureIsle') : districts[(c + CO()) % districts.length]);
 
   // ---------- save ----------
   const SAVE = TEST ? 'countershift.deneme.v4' : 'countershift.save.v1';
@@ -63,6 +63,32 @@ window.CSPlatform.ready.then(function () {
     return true;
   }
   setMode(save.mode || 'classic');
+  save.seenCh = save.seenCh || {};
+
+  // ---------- the journey ----------
+  // 100 levels of each kind in five districts; beyond them, a treasure level for every district of the
+  // other kind that is finished. A district is finished when its finale is solved, and lights one of the
+  // town's ten festival lanterns: the goal of the story (not its end).
+  const MAIN = 100, UNDOS = 3;
+  const other = k => (k === 'tug' ? 'classic' : 'tug');
+  const districtDone = (k, c) => !!prog(k).best[c * 20 + 20];
+  const lanternsLit = () => ['classic', 'tug'].reduce((n, k) => n + [0, 1, 2, 3, 4].filter(c => districtDone(k, c)).length, 0);
+  const canPlayIn = (k, id) => id <= MAIN || districtDone(other(k), id - MAIN - 1);
+  const canPlay = id => canPlayIn(mode, id);
+  // the light of each district: morning, noon, sunset, rain, night; mist, clear, dusk, snow, storm
+  const WEATHERS = ['morning', 'clear', 'golden', 'rain', 'night', 'mist', 'clear', 'dusk', 'snow', 'storm'];
+  const weatherOf = id => (id > MAIN ? 'golden' : WEATHERS[Math.floor((id - 1) / 20) + (mode === 'tug' ? 5 : 0)]);
+  // the next level to suggest: the other kind than the last one played, a treasure first if one waits
+  function nextUp() {
+    const last = save.lastMode || 'tug';
+    for (const k of [other(last), last]) {
+      if (!SETS[k].length || (k === 'tug' && !B3)) continue;
+      for (let id = MAIN + 1; id <= SETS[k].length; id++) if (canPlayIn(k, id) && !prog(k).best[id]) return [k, id];
+      for (let id = 1; id <= Math.min(MAIN, SETS[k].length); id++) if (!prog(k).best[id]) return [k, id];
+    }
+    return null;
+  }
+  const lanternRow = () => { const n = lanternsLit(); return `<div class="lanterns" aria-label="${t('lanterns', n)}">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<b>${t('lanterns', n)}</b></div>`; };
   AU.sound = save.sound; AU.music = save.music; AU.haptics = save.haptics;
   PF.onMute = m => AU.hush('platform', m);
   if (PF.muted) AU.hush('platform', true);
@@ -106,6 +132,10 @@ window.CSPlatform.ready.then(function () {
   let demo = null, demoTimer = 0, demoRun = 0;
   function renderMenu() {
     $('mTag').textContent = t('tagline');
+    const nu = nextUp();
+    $('mNext').hidden = !nu;
+    if (nu) { $('mNext').querySelector('b').textContent = t('nextUp'); $('mNext').querySelector('span').textContent = `${t('mode_' + nu[0])} · ${nu[1] > MAIN ? t('treasureIsle') : t('level', nu[1])}`; $('mNext').classList.toggle('tugbtn', nu[0] === 'tug'); }
+    $('mLanterns').innerHTML = lanternRow() + (lanternsLit() >= 10 ? `<p>${t('festival')}</p>` : '');
     const line = k => t('modeLine', Math.min(prog(k).current || 1, SETS[k].length), starsOf(k), SETS[k].length * 3);
     $('mPlay').querySelector('b').textContent = t('mode_classic');
     $('mPlay').querySelector('span').textContent = line('classic');
@@ -193,7 +223,7 @@ window.CSPlatform.ready.then(function () {
   const SAILER = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v24" stroke="#4a2f1c" stroke-width="2"/><path d="M21 5l12 20H21z" fill="#fbf4e6"/><path d="M19 9L9 25h10z" fill="#f0e2c8"/><path d="M6 28h28l-5 6H11z" fill="#b0603a"/></svg>';
   let revealChap = -1, freshId = 0, seenUnlock = null;
   function bandHTML(c, W) {
-    const cc = c + CO(), th = MA.theme(cc), prev = MA.theme(Math.max(0, cc - 1)), next = MA.theme(cc + 1), r = mrng(cc * 977 + 13);
+    const cc = c >= 5 ? 14 : c + CO(), th = MA.theme(cc), prev = MA.theme(Math.max(0, cc - 1)), next = MA.theme(cc + 1), r = mrng(cc * 977 + 13);
     const fog = fogged(c), [first, last0] = chapRange(c), last = fog ? Math.min(last0, mapLast) : last0, isTop = c === frontier();
     const top = nodeXY(last, W)[1] - STEP / 2 - (isTop ? PAD_TOP : 0), bottom = nodeXY(first, W)[1] + STEP / 2 + (c === 0 ? PAD_BOT : 0);
     const H = bottom - top, glowy = MA.glowy(th);
@@ -256,16 +286,16 @@ window.CSPlatform.ready.then(function () {
       return html + '</div>';
     }
     const done = chapStars(c), all = (last - first + 1) * 3;
-    html += `<div class="sign chap-sign${done === all ? ' full' : ''}" style="left:${signX}px;top:${sy - top + 8}px"><b>${t('chapter', c + 1)}</b><span>${chapName(c)}</span><em>★ ${done} / ${all}</em></div>`;
+    html += `<div class="sign chap-sign${done === all ? ' full' : ''}" style="left:${signX}px;top:${sy - top + 8}px"><b>${c >= 5 ? t('mode_' + mode) : t('chapter', c + 1)}</b><span>${chapName(c)}</span><em>★ ${done} / ${all}</em></div>`;
     for (let i = first; i <= last; i++) {
-      const [x, y] = nodeXY(i, W), ok = true, st = starsFor(i), l = LEVELS[i - 1];
+      const [x, y] = nodeXY(i, W), ok = canPlay(i), st = starsFor(i), l = LEVELS[i - 1];
       const boss = i % CH_LEN === 0, ic = MA.icon(l.tip || '');
-      const cls = ['node', st ? 'done' : '', i === PG().current ? 'cur' : '', ok ? '' : 'locked', boss ? 'boss' : '', l.hard ? 'hard' : '', ic ? 'nw' : '', i === freshId ? 'fresh' : ''].join(' ').replace(/\s+/g, ' ');
-      html += `<button class="${cls}" data-level="${i}" style="left:${x}px;top:${y - top}px" ${ok ? '' : 'disabled'} aria-label="${t('level', i)}"><b>${i}</b>`;
+      const cls = ['node', st ? 'done' : '', i === PG().current ? 'cur' : '', ok ? '' : 'locked', boss ? 'boss' : '', i > MAIN ? 'treasure' : '', l.hard ? 'hard' : '', ic ? 'nw' : '', i === freshId ? 'fresh' : ''].join(' ').replace(/\s+/g, ' ');
+      html += `<button class="${cls}" data-level="${i}" style="left:${x}px;top:${y - top}px" ${ok ? '' : 'data-locked="1"'} aria-label="${i > MAIN ? t('treasureIsle') : t('level', i)}"><b>${i > MAIN ? '' : i}</b>`;
       if (st) html += `<span class="nstars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}"></i>`).join('')}</span>`;
       if (ic) html += `<span class="nbadge">${t('newTag')}</span><span class="nicon ${x > W / 2 ? 'l' : 'r'}">${ic}</span>`;
       if (l.hard) html += `<span class="nstorm">${SVG_STORM}</span>`;
-      if (boss) html += `<span class="ncrown">${SVG_CROWN}</span>`;
+      if (boss && i <= MAIN) html += `<span class="ncrown">${SVG_CROWN}</span>`;
       html += '</button>';
     }
     if (c === revealChap) html += `<div class="fogcover lifting">${Array.from({ length: Math.ceil(H / 70) }, () => `<i class="puff" style="left:${(r() * 100 - 20).toFixed(0)}%;top:${(r() * (H - 60) + 40).toFixed(0)}px;width:${(160 + r() * 200).toFixed(0)}px;height:${(110 + r() * 110).toFixed(0)}px;--dx:${((r() - .5) * 400).toFixed(0)}px"></i>`).join('')}</div>`;
@@ -338,8 +368,10 @@ window.CSPlatform.ready.then(function () {
     if (setMode(b.dataset.mode)) showMap();
   });
   $('mapInner').addEventListener('click', e => {
-    const b = e.target.closest('.node'); if (!b || b.disabled) return;
-    AU.unlock(); AU.play('tap'); load(+b.dataset.level);
+    const b = e.target.closest('.node'); if (!b) return;
+    AU.unlock();
+    if (b.dataset.locked) { AU.play('stuck'); mapToast(t('treasureLocked', +b.dataset.level - MAIN, t('mode_' + other(mode)))); return; }
+    AU.play('tap'); load(+b.dataset.level);
   });
 
   function showSettings(resetArmed) {
@@ -357,7 +389,7 @@ window.CSPlatform.ready.then(function () {
   }
 
   // ---------- game ----------
-  let lv, L, s0, s, hist, moves, sel, hint, startedAt, won, busy = false, loadNo = 0;
+  let lv, L, s0, s, hist, moves, sel, hint, startedAt, won, busy = false, loadNo = 0, undos = 3;
   // the board's own taps and swipes are for the classic boats; the tugboat reads the water itself (below)
   const onTap = i => { if (mode !== 'tug') tapPiece(i); };
   const onSwipe = (i, sign) => { if (mode === 'tug' || won || busy) return; tapPiece(i); move(sign); };
@@ -365,13 +397,15 @@ window.CSPlatform.ready.then(function () {
 
   function load(id) {
     id = Math.max(1, Math.min(LEVELS.length, id | 0));
-    loadNo++;
+    if (!canPlay(id)) { showMap(); return; }
+    loadNo++; undos = UNDOS; save.lastMode = mode;
     lv = LEVELS[id - 1];
     hist = []; moves = 0; sel = -1; hint = null; won = false; busy = false; startedAt = Date.now();
     PG().current = id; stat(id).plays++; persist();
     closeSheet(); show('game');
     PF.gameplay(true);
     board.setPalette(chapterOf(id) + CO());
+    if (board.setWeather) board.setWeather(weatherOf(id));
     const tug = mode === 'tug', dock = document.querySelector('.dock');
     dock.classList.toggle('tugmode', tug); $('tugPad').hidden = !tug;
     const keys = dock.querySelector('.keys');
@@ -391,6 +425,15 @@ window.CSPlatform.ready.then(function () {
     showTip(!!lv.tip && !(save.tips && save.tips[lv.tip]));
     if (lv.limit) msg(tug ? (lv.id <= 8 ? t('tugAsk') : t('limitPushes', lv.limit)) : t('limitMoves', lv.limit), tug && lv.id <= 8 ? 15000 : 4200);
     hud();
+    // the first time in a district: its page of the story
+    const ck = mode + chapterOf(id);
+    if (!save.seenCh[ck]) { save.seenCh[ck] = 1; persist(); chapterCard(chapterOf(id)); }
+  }
+  function chapterCard(c) {
+    const story = c >= 5 ? t('story_x') : t('story_' + (mode === 'tug' ? 't' : 'c') + c);
+    openSheet(`<div class="chapcard${mode === 'tug' ? ' tugc' : ''}"><span class="kicker">${c >= 5 ? t('mode_' + mode) : t('mode_' + mode) + ' · ' + t('chapter', c + 1)}</span>
+      <h2>${chapName(c)}</h2><p class="story">${story}</p>${lanternRow()}<p class="fine">${t('goal')}</p></div>
+      <div class="sheet-actions"><button class="btn primary" data-act="close">${t('startChapter')}</button></div>`);
   }
 
   function showTip(on) {
@@ -440,7 +483,7 @@ window.CSPlatform.ready.then(function () {
     $('gMoves').textContent = moves;
     $('gMovesLbl').textContent = t(moves === 1 ? 'movesLblOne' : 'movesLbl');
     budgetHud();
-    $('bUndo').disabled = !hist.length || busy;
+    undoHud();
   }
 
   // A level with a move limit shows the moves (or pushes) left on a big board with one lamp for each,
@@ -461,6 +504,13 @@ window.CSPlatform.ready.then(function () {
     // a lamp for each move while they fit; a gauge for long levels
     const lamps = lv.limit <= 24 ? `<i>${'<u></u>'.repeat(left)}${'<s></s>'.repeat(lv.limit - left)}</i>` : `<i class="gauge"><em style="width:${(100 * left / lv.limit).toFixed(1)}%"></em></i>`;
     budget.innerHTML = `<span>${t(mode === 'tug' ? 'pushesLeft' : 'movesLeft')}</span><b>${left}</b>${lamps}`;
+  }
+
+  // undo: three per try, the number on the button
+  function undoHud() {
+    const b = $('bUndo');
+    b.disabled = !hist.length || busy || won || undos <= 0;
+    b.dataset.left = undos;
   }
 
   function tapPiece(i) {
@@ -538,6 +588,8 @@ window.CSPlatform.ready.then(function () {
   function undo() {
     if (mode === 'tug') { tugUndo(); return; }
     if (!hist.length || busy) return;
+    if (undos <= 0) { msg(t('noUndo')); AU.play('stuck'); return; }
+    undos--;
     const h = hist.pop();
     // under a move limit an undone move stays spent, or the limit would mean nothing
     s = h.s; if (!lv.limit) moves = h.moves; won = false; hint = null;
@@ -549,7 +601,7 @@ window.CSPlatform.ready.then(function () {
   function restart() {
     if (mode === 'tug') { tugRestart(); return; }
     if (busy) return;
-    s = s0; hist = []; moves = 0; won = false; hint = null;
+    s = s0; hist = []; moves = 0; won = false; hint = null; undos = UNDOS;
     board.clearCheer(); board.update(s, { kind: 'restart' });
     AU.play('restart'); AU.vibe(8);
     stat(lv.id).restarts++; persist(); closeSheet(); msg(''); hud();
@@ -566,7 +618,7 @@ window.CSPlatform.ready.then(function () {
     const id = lv.id, st = stat(id);
     if (!st.solves) st.firstSolveMs = Date.now() - startedAt;
     st.solves++;
-    const prevBest = PG().best[id], c = chapterOf(id);
+    const prevBest = PG().best[id], c = chapterOf(id), litBefore = lanternsLit();
     const chapBefore = chapStars(c);
     const lim = lv.limit || Math.ceil(lv.len * 1.5), perfect = moves <= lv.len;
     const stars = perfect ? 3 : moves <= lv.len + Math.ceil((lim - lv.len) / 2) ? 2 : 1;
@@ -577,7 +629,7 @@ window.CSPlatform.ready.then(function () {
     PF.completed(100 * (Object.keys(prog('classic').best).length + Object.keys(prog('tug').best).length) / (SETS.classic.length + SETS.tug.length));
     if (id % CH_LEN === 0) PF.happy();
     const finale = id % CH_LEN === 0, record = prevBest && moves < prevBest;
-    const newOpen = false, tugged = mode === 'tug';
+    const newOpen = false, tugged = mode === 'tug', lit = lanternsLit(), newLantern = lit > litBefore;
     if (!(DEV && window.__fast)) { // automated play-throughs skip the show
       await wait(230);
       await board.celebrate(k => { AU.play('cheer', k); AU.vibe(12); }, () => {
@@ -596,15 +648,17 @@ window.CSPlatform.ready.then(function () {
       <p class="result">${tugged ? tn('solvedPush', 'solvedPushOne', moves) : tn('solvedIn', 'solvedInOne', moves)}${perfect ? '' : '<br>' + (tugged ? tn('fewestPush', 'fewestPushOne', lv.len) : tn('shortest', 'shortestOne', lv.len))}</p>
       ${record ? `<div class="record">${t('newRecord')}</div>` : ''}
       <div class="cprog"><span>${chapName(c)}</span><b class="bar"><i style="--a:${(100 * chapBefore / all).toFixed(1)}%;--b:${(100 * chapAfter / all).toFixed(1)}%"></i></b><em>★ ${chapAfter} / ${all}</em></div>
+      ${newLantern ? `<div class="lantern-won">${lanternRow()}<b>${lit >= 10 ? t('festival') : t('lanternLit', lit)}</b><span>${t('treasureOpen', t('mode_' + other(mode)))}</span></div>` : ''}
       ${newOpen ? `<div class="unlock${finale ? ' big' : ''}">${SVG_KEY}<span>${finale ? t('newDistrict', chapName(c + 1)) : t('unlocked', id + 1)}</span></div>` : ''}
-      ${id === LEVELS.length ? `<p class="fine">${t('last')}</p>` : ''}
+      ${id === MAIN ? `<p class="fine">${t('last')}</p>` : ''}
       <div class="sheet-actions">
         <button class="btn small ghost" data-act="retry">${t('retry')}</button>
-        ${id < LEVELS.length ? `<button class="btn small primary pulse" data-act="next">${t('next')}</button>` : `<button class="btn" data-act="menu">${t('menu')}</button>`}
+        ${id < LEVELS.length && id !== MAIN && canPlay(id + 1) ? `<button class="btn small primary pulse" data-act="next">${t('next')}</button>` : `<button class="btn" data-act="menu">${t('menu')}</button>`}
       </div>`, 'card');
     for (let k = 0; k < stars; k++) setTimeout(() => { AU.play('star', k); AU.vibe(10 + k * 6); }, 520 + k * 230);
     if (record) setTimeout(() => AU.play('record'), 1250);
     if (newOpen) setTimeout(() => AU.play('unlock'), 1500);
+    if (newLantern) setTimeout(() => { AU.play('unlock'); AU.vibe([20, 40, 60]); }, 1500);
     if (stars === 3 || record || finale) confetti(finale ? 200 : 120);
   }
 
@@ -792,6 +846,8 @@ window.CSPlatform.ready.then(function () {
   function tugUndo() {
     tugStop();
     if (!hist.length || busy || won) return;
+    if (undos <= 0) { msg(t('noUndo')); AU.play('stuck'); return; }
+    undos--;
     const h = hist.pop();
     // back to just before the last push; the push stays spent, or the limit would mean nothing
     tS = h.s; tDir = h.dir; tDirs = h.dirs; hint = null;
@@ -803,7 +859,7 @@ window.CSPlatform.ready.then(function () {
   function tugRestart() {
     if (busy) return;
     tugStop();
-    tS = TG.init(lv); tDir = 0; tDirs = lv.barges.map(() => 0); tSel = -1; hist = []; moves = 0; won = false; hint = null;
+    tS = TG.init(lv); tDir = 0; tDirs = lv.barges.map(() => 0); tSel = -1; hist = []; moves = 0; won = false; hint = null; undos = UNDOS;
     board.clearCheer(); board.update(tugPicture(), { kind: 'restart' }); if (board.setMarks) board.setMarks([]);
     AU.play('restart'); AU.vibe(8);
     stat(lv.id).restarts++; persist(); closeSheet(); msg(''); hud();
@@ -816,7 +872,7 @@ window.CSPlatform.ready.then(function () {
     $('gLevel').textContent = t('level', lv.id);
     $('gMoves').textContent = moves;
     budgetHud();
-    $('bUndo').disabled = !hist.length || busy || won;
+    undoHud();
   }
   // hints: on the level's own solution the next push is known at once (positions compared by the barges
   // and the water the tug can reach); elsewhere a worker searches
@@ -926,7 +982,7 @@ window.CSPlatform.ready.then(function () {
     else if (act === 'pick') { PF.set('cs.lang', b.dataset.lang); persist(); location.reload(); }
     else if (act === 'reset') showSettings(true);
     else if (act === 'resetGo') {
-      save.m = {}; save.tips = {}; persist(); lastMarker = 0;
+      save.m = {}; save.tips = {}; save.seenCh = {}; delete save.lastMode; persist(); lastMarker = 0;
       closeSheet(); renderMenu(); startDemo();
     }
   });
@@ -934,6 +990,7 @@ window.CSPlatform.ready.then(function () {
   // between two levels the platform may show an advert; the game waits, silent and untouchable
   function nextLevel() {
     const id = lv.id + 1;
+    if (id > LEVELS.length || !canPlay(id)) { closeSheet(); showMap(); return; }
     if (id <= 10) { load(id); return; } // never in the first levels
     const wall = $('adwall');
     wall.hidden = false; busy = true;
@@ -966,8 +1023,9 @@ window.CSPlatform.ready.then(function () {
   press('bRestart', restart);
   press('bHint', doHint);
   press('bSkip', () => {
-    if (lv.id < LEVELS.length) load(lv.id + 1);
+    if (lv.id < LEVELS.length && canPlay(lv.id + 1)) load(lv.id + 1);
   });
+  press('mNext', () => { AU.play('tap'); const nu = nextUp(); if (nu && setMode(nu[0])) load(nu[1]); });
 
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || $('game').hidden) return;

@@ -39,7 +39,9 @@ CLASSIC: boats tied together with rope move as one. Pick a group, send it forwar
 
 TUGBOAT: steer a little tug and push roped barges home. You can push but never pull, and a tied barge that meets the quay stays put while its partner moves on.
 
-• 200 levels: 100 classic and 100 tugboat
+• 200 levels: 100 classic and 100 tugboat, plus 10 treasure levels
+• A light story: light the town’s ten lanterns for the harbour festival, district by district
+• Every district has its own weather: morning sun, sunset, rain, mist, snow, a night storm
 • Every level checked by computer: solvable, with a proven shortest solution
 • From gentle lessons to fiendish finales
 • Lock gates, whirlpools, rope cutters, currents and long barges
@@ -72,7 +74,9 @@ KLASİK: Halatla bağlı tekneler birlikte hareket eder. Bir grup seç, ileri ya
 
 RÖMORKÖR: Küçük bir römorkörü sür ve halatlı mavnaları iterek yerlerine götür. İtebilirsin ama çekemezsin; rıhtıma dayanan bağlı mavna durur, eşi yoluna devam eder.
 
-• 200 bölüm: 100 klasik, 100 römorkör
+• 200 bölüm: 100 klasik, 100 römorkör ve 10 hazine bölümü
+• Hafif bir hikâye: liman şenliği için kasabanın on fenerini mahalle mahalle yak
+• Her mahallenin kendi havası: sabah güneşi, gün batımı, yağmur, sis, kar, gece fırtınası
 • Her bölüm bilgisayarla denetlendi: çözülebilir, en kısa çözümü kanıtlı
 • Kolay derslerden çok zor finallere
 • Kanal kapakları, girdaplar, halat kesiciler, akıntılar ve uzun mavnalar

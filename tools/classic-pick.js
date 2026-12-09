@@ -143,4 +143,5 @@ function main() {
   fs.writeFileSync(path.join(__dirname, 'classic-report.txt'), report.join('\n') + '\n');
   process.stdout.write(report.filter((_, i) => i < 5 || i % 10 === 9).join('\n') + '\n');
 }
-main();
+module.exports = { judge, SEGMENTS, Dof, pieces, fits, limitOf };
+if (require.main === module) main();
