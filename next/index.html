@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24496c">
+<meta name="description" content="A boat puzzle in a canal town: 300 levels.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>COUNTERSHIFT</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=9210">
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <div class="in-sign"><i class="l"></i><i class="r"></i><b>COUNTERSHIFT</b></div>
+  <div class="in-sea">
+    <svg class="in-wave back" viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="M0 34 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 V 200 H 0 Z"/></svg>
+    <div class="in-boat"><svg viewBox="0 0 220 170">
+      <path d="M104 18 V118" stroke="#6b3f1e" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="104" cy="15" r="7" fill="#e7bb55"/>
+      <path class="in-flag" d="M108 24 C130 14 142 36 172 26 V66 C142 76 130 54 108 64 Z" fill="#c8281c"/>
+      <circle class="in-flag" cx="138" cy="45" r="8" fill="#f4ead8"/>
+      <rect x="58" y="92" width="34" height="28" rx="3" fill="#d9913a" stroke="#7a4a1c" stroke-width="4"/>
+      <path d="M62 96 L88 116 M88 96 L62 116" stroke="#7a4a1c" stroke-width="4"/>
+      <path d="M14 116 H178 Q204 116 214 102 Q206 148 164 158 H58 Q22 150 14 116 Z" fill="#d6301f"/>
+      <path d="M14 116 H178 Q204 116 214 102" fill="none" stroke="#f7ecd6" stroke-width="9" stroke-linecap="round"/>
+      <path d="M26 134 Q110 146 196 130" fill="none" stroke="#9e1d12" stroke-width="5"/>
+    </svg></div>
+    <svg class="in-wave front" viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="M0 40 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 q 50 -22 100 0 t 100 0 V 200 H 0 Z"/></svg>
+  </div>
+  <div class="buoy"></div>
+</div>
+<script src="intro.js?v=2"></script>
+<div id="adwall" hidden></div>
+<div id="app">
+
+  <section id="menu" class="screen">
+    <canvas class="scene3d" id="menu3d" aria-hidden="true"></canvas>
+    <canvas class="water" id="menuWater" aria-hidden="true"></canvas>
+    <canvas class="scene" id="menuScene" aria-hidden="true"></canvas>
+    <div class="menu-head">
+      <div class="sign title"><i class="hang l"></i><i class="hang r"></i>
+        <svg class="anchor" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="9" stroke-linecap="round"><circle cx="50" cy="20" r="9"/><path d="M50 29V84M33 42H67M20 60a30 28 0 0 0 60 0"/></g></svg>
+        <h1 class="logo">Countershift</h1>
+      </div>
+      <p class="tagline" id="mTag"></p>
+      <div class="journey" id="mLanterns"></div>
+    </div>
+    <div class="demo-stage"><div id="demo"></div></div>
+    <nav class="menu-buttons">
+      <button id="mNext" class="btn primary mode nextup"><b></b><span></span></button>
+      <div class="pair modes">
+        <button id="mPlay" class="btn mode"><b></b><span></span></button>
+        <button id="mTug" class="btn mode tugbtn"><b></b><span></span></button>
+      </div>
+      <div class="pair">
+        <button id="mRules" class="btn small"></button>
+        <button id="mSettings" class="btn small"></button>
+      </div>
+    </nav>
+    <p class="menu-foot" id="mFoot"></p>
+  </section>
+
+  <section id="map" class="screen" hidden>
+    <div class="map-scroll" id="mapScroll"><div class="map-inner" id="mapInner"></div></div>
+    <header class="bar map-bar">
+      <button id="mapHome" class="round" aria-label="menu"><svg viewBox="0 0 100 100"><path d="M60 24L34 50l26 26" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="sign"><i class="hang l"></i><i class="hang r"></i><b id="mapTitle"></b><span id="mapChap"></span></div>
+      <div class="round count"><b id="mapStars">0</b><span class="star"></span></div>
+    </header>
+    <nav class="map-tabs" id="mapTabs"><button id="tabClassic" data-mode="classic"></button><button id="tabTug" data-mode="tug"></button></nav>
+    <div class="map-foot"><button id="mapPlay" class="btn primary"></button></div>
+  </section>
+
+  <section id="game" class="screen" hidden>
+    <canvas class="scene3d" id="game3d" aria-hidden="true"></canvas>
+    <canvas class="water" id="gameWater" aria-hidden="true"></canvas>
+    <canvas class="scene" id="gameScene" aria-hidden="true"></canvas>
+    <header class="bar">
+      <button id="gHome" class="round" aria-label="menu"><svg viewBox="0 0 100 100"><path d="M60 24L34 50l26 26" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="sign"><i class="hang l"></i><i class="hang r"></i><b id="gLevel"></b><span id="gChap"></span></div>
+      <div class="round count"><b id="gMoves">0</b><span id="gMovesLbl"></span></div>
+      <div id="tip" class="note" role="note"><span id="tipText"></span><button id="tipClose" aria-label="kapat">✕</button></div>
+      <button id="tipOpen" class="tip-open" aria-label="bilgi" hidden>?</button>
+    </header>
+    <div id="stage"><div id="board"></div></div>
+    <div class="dock">
+      <p class="keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> <kbd>Z</kbd> <kbd>R</kbd> <kbd>H</kbd></p>
+      <p id="msg" aria-live="polite"></p>
+      <button id="bMag" class="mag" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 18h18v34a10 10 0 0 0 20 0V18h18v34a28 28 0 0 1-56 0z"/><path class="tip" d="M22 18h18v13H22zM60 18h18v13H60z"/></svg><span></span></button>
+      <div class="pad" id="tugPad" hidden>
+        <button class="u" data-d="0" aria-label="up"><svg viewBox="0 0 100 100"><path d="M50 22L82 66H18z"/></svg></button>
+        <button class="l" data-d="3" aria-label="left"><svg viewBox="0 0 100 100"><path d="M22 50L66 18v64z"/></svg></button>
+        <button class="r" data-d="1" aria-label="right"><svg viewBox="0 0 100 100"><path d="M78 50L34 82V18z"/></svg></button>
+        <button class="d" data-d="2" aria-label="down"><svg viewBox="0 0 100 100"><path d="M50 78L18 34h64z"/></svg></button>
+      </div>
+      <button id="bBack" class="big"><svg viewBox="0 0 100 100"><path d="M62 20L30 50l32 30z"/></svg><span></span></button>
+      <div class="mid">
+        <button id="bUndo" class="round sm"><svg viewBox="0 0 100 100"><path d="M30 42h34a18 18 0 0 1 0 36H44" fill="none" stroke-width="11" stroke-linecap="round"/><path d="M40 22L18 42l22 20z"/></svg><span></span></button>
+        <button id="bMenu" class="round sm"><svg viewBox="0 0 100 100"><path d="M50 18L16 48h10v32h18V58h12v22h18V48h10z"/></svg><span></span></button>
+        <button id="bRestart" class="round sm"><svg viewBox="0 0 100 100"><path d="M74 38a28 28 0 1 0 4 22" fill="none" stroke-width="11" stroke-linecap="round"/><path d="M84 18v30H54z"/></svg><span></span></button>
+        <button id="bHint" class="round sm"><svg viewBox="0 0 100 100"><path d="M50 12a25 25 0 0 0-15 45V68h30V57a25 25 0 0 0-15-45z"/><path d="M37 78h26M41 88h18" fill="none" stroke-width="8" stroke-linecap="round"/></svg><span></span></button>
+        <button id="bSkip" class="round sm" hidden><svg viewBox="0 0 100 100"><path d="M24 24l28 26-28 26zM52 24l28 26-28 26z"/></svg><span></span></button>
+      </div>
+      <button id="bFwd" class="big"><span></span><svg viewBox="0 0 100 100"><path d="M38 20l32 30-32 30z"/></svg></button>
+    </div>
+  </section>
+
+  <div id="sheet" hidden><div class="paper" id="sheetBody"></div></div>
+</div>
+<script src="platform.js?v=8000"></script>
+<script src="i18n-1.js?v=8000"></script>
+<script src="i18n-2.js?v=8000"></script>
+<script src="i18n-3.js?v=8001"></script>
+<script src="i18n-4.js?v=1"></script>
+<script src="i18n-5.js?v=3"></script>
+<script src="i18n-6.js?v=1"></script>
+<script src="engine.js?v=9400"></script>
+<script src="levels.js?v=9121"></script>
+<script src="tug.js?v=8700"></script>
+<script src="tug-levels.js?v=878084"></script>
+<script src="audio.js?v=8100"></script>
+<script src="water.js?v=1003"></script>
+<script src="board.js?v=8600"></script>
+<script src="mapart.js?v=8100"></script>
+<script type="module" src="scene3d.js?v=9205"></script>
+<script defer src="game.js?v=9400"></script>
+</body>
+</html>
