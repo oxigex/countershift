@@ -2,19 +2,12 @@
 
 Abstract mechanical logic puzzle. Plain HTML/CSS/JS, no dependencies, no build step.
 
-Two kinds of puzzle, 100 levels each, every level open from the start:
-- **Classic** (`engine.js`, `levels.js`): tied boats moved with Forward / Back; a blocked boat stays while its
-  group moves on. Lessons 1–4, then ropes (5–20), lock gates (21–40), whirlpools (41–50), rope cutters
-  (51–60), currents (61–70), long barges (71–80) and all of them (81–100). Picked by `tools/classic-pick.js`
-  from the pools of `tools/campaign.js`: a level is kept only if a player who always moves towards the
-  berths, one who looks four moves ahead and one who presses at random within the move limit all fail.
-- **Tugboat** (`tug.js`, `tug-levels.js`): steer a tug and push roped barges home (push, never pull); a tied
-  barge that is blocked stays while the others go on. Found by `tools/tug-gen.js` (every position searched;
-  difficulty from pushes, changes of barge, wrong-looking pushes, dead ends and the effort of a
-  look-what-seems-closest player) and ordered by `tools/tug-pick.js`; the rope is needed in every level
-  after the lessons. Controls: tap a barge for yellow arrows, tap an arrow to sail there, tap the barge to
-  push; arrow keys, swipes and the arrow pad work too.
-Every level has a move (push) limit; undo does not give it back. Progress is kept per kind (save v9).
+Each mode has 50 main levels and five treasure levels unlocked through the other mode.
+
+- **Classic** — move a group of tied boats forward or backward. A blocked boat stays while the rest of its group moves. After four lessons, the campaign introduces gates (11), whirlpools (21), rope cutters (26–30), currents (31), long boats (34) and mines (37).
+- **Tugboat** — steer a tug and push roped barges onto their berths. Tap a barge for approach arrows, or use the arrow keys, swipes or direction pad. Difficulty accounts for the minimum number of pushes, switches between barges, traps and search effort.
+
+Both modes have move limits and save progress separately.
 
 ## Play
 Play online: https://oxigex.github.io/countershift/ — or serve the folder (the 3D scene is an ES module, so `file://` falls back to 2D):
@@ -24,6 +17,17 @@ Play online: https://oxigex.github.io/countershift/ — or serve the folder (the
 `?dev=1` turns developer mode on (all levels open, Skip button, link to `debug.html`); `?dev=0` turns it off.
 The game opens in English; Settings → Language offers 25 languages (`i18n-1/2/3/4.js`), `?lang=xx` forces one.
 On CrazyGames the language the platform reports is used (their rule), English if there is none. Keys: ←/→ move, 1–6 or Tab pick a group, Z undo, R restart, H hint.
+
+## Worlds and board size
+Both campaigns use size bands. A board can stay the same size for several levels. Its width, height, number of obstacle/mechanic cells and minimum move count cannot fall. Each board has one connected basin. From Classic 11, the boats in the stored solution span at least two thirds of each board dimension. From Tugboat 11, a solid interior cell holds a roped barge during the optimal route. Classic walls must affect the optimal solution, and the picker checks the role of special tiles individually.
+
+Around the basin the 3D scene changes too (`THEMES` in `scene3d.js`, bands in `THEME_BANDS` of `game.js`):
+harbour town, a canal lock (concrete walls, steel mitre gates, cranes, mule locomotives on the wall), a reef
+(rocks and palms), a pirate cove (beached galleons, torches, skull rock, pirates on the beach), a container
+dock (cranes, stacks, tanks) and a stone fortress (curtain wall, towers, cannons). The blocked squares are
+built from the theme's things: crates and barrels, concrete blocks and containers, rocks, cannons, chests and
+skull flags, drums, battlements. In play the house button returns to the main menu (the arrow goes back to
+the map); undo is three per try on a short level, up to eight on the longest (the number on the button).
 
 ## Look and feel
 The game draws a 3D harbour with three.js (`scene3d.js`, library in `vendor/three/`, MIT): a tilted
@@ -42,7 +46,7 @@ visible front face. Each block is a boat whose bow is its direction; its flag ca
 A group is boats tied with rope; targets are glowing dashed berths. Walls are crates on stone, `G` a wooden
 lock barrier (red lamp shut, green open), `K` a brass anchor plate, `R` a purple turning tile, `S` a
 rope-cutting tile. The town around the basin (canal, quay blocks, bollards, tiled houses with flower boxes,
-lighthouse) is painted on a canvas from the level id; each 20-level district is a quarter with its own
+lighthouse) is painted on a canvas from the level id; each 10-level district is a quarter with its own
 colours. Solving is staged: every lantern flares with a small bell, lamps and windows light up, the
 lighthouse sweeps its beam, the gulls fly off, the water sparkles, then the card shows 1–3 stars.
 The interface is harbour gear: titles are navy harbour boards with brass rivets and a rope edge, round buttons
@@ -68,8 +72,7 @@ and piers with boats; islets sit in the wider water, cloud shadows drift over it
 props and a landmark that lights up when its last level is solved; a gate opens each district. Only the
 districts reached so far are shown, the next one lies under fog (name and "a new piece is waiting" when
 it brings one) and the fog lifts with a toast when it opens. Special stops: NEW (a level that introduces a
-piece, with its icon), storm (the three hardest of a district, `hard` in levels.js, chosen by
-tools/campaign.js) and the crowned district finale (every 20th level).
+piece, with its icon), storm (a hard level before each finale) and the crowned district finale (every tenth level).
 Only the districts near the view are drawn.
 Controls: tap a boat to pick its group, then Forward/Back, or swipe on a boat (along its bow = Forward).
 Keyboard: arrows or WASD move, Z/Backspace undo, R restart, H hint, Tab or 1-6 pick a group.
@@ -98,36 +101,29 @@ Pick a group, press Forward (each block steps along its arrow, the boat's bow) o
 stopped by a wall, the edge, a closed gate or a block that stays put remain; the rest of the group still
 moves. Moves are simultaneous and order-independent. Gate `G` is open while any block is on switch `K`.
 Arriving on `R` turns a block 90° clockwise for good; arriving on `S` detaches it into its own group. Win:
-every block on its target. Pieces and where the campaign introduces them:
-- gate and switch (21), whirlpool `R` (41)
-- barges (61): `"l": 2`, bow (x, y) and the cell behind; never turn; a berth of two cells
-- cutter `S` (81)
-- currents `^ > v <` (101): carry a boat that arrives on them one more square
-- drawbridges `B` (121): up at the start, flipping on every move
-- magnet buoys `O` (161): a third move, "magnet" (sign 0, `"0o"` in solutions): each boat of the group
-  steps one cell towards the nearest buoy in its row or column; walls and shut gates cut the pull
-- ferries (141): `"f": 1`, not the player's; step after every move, turn around when the way is shut
-- mines `*` (201): a boat that touches one is wrecked and the level starts over (the solver never makes
-  such a move)
-- sharks (241): `"sh": 1`, swim like ferries; driving into one, or being where it swims, wrecks the boat
+every block on its target. The classic campaign also uses directional currents, two-cell barges, mines and sharks.
 
-## Campaign
-300 levels in 15 districts of 20. Levels 1-30 are the playtested lessons (`tools/lessons.json`). Levels
-31-300 are found by evolution (`tools/campaign.js`): a board is changed a little at a time and a change is
-kept only if the puzzle does not get easier, which reaches far harder puzzles than random sampling. Each
-level is asked for a solution length and a least number of group changes that grow along the campaign
-(about 10 and 4 at 31, 31 and 15 at 220, 52 and 28 at the finale). Numbers are computer measurements;
-difficulty has to be confirmed by playing. `deneme.html` holds twelve earlier samples.
+## Campaign tools (Node, no packages)
 
-## Tools (Node, no packages)
-    node tools/test.js                    # engine rule tests
-    node tools/campaign.js --jobs 9       # harvest every district by evolution and build levels.json + levels.js
-    node tools/campaign.js --build        # rebuild from the last harvest (tools/pools/)
-    node tools/validate.js                # validation_report.json + report.js; exit 1 on any error
+    node tools/test.js          # engine rule tests
+    node tools/elite-pick.js     # classic campaign from the generated pools in tools/pools/
+    node tools/tug-trim.js       # tug campaign from the tug2 pools
+    node tools/validate.js      # validate the shipped boards and regenerate the classic debug report
+
+The classic picker fits procedural layouts to the required basin, tests the altered rules with the solver, then selects a complete sequence. Difficulty is a solver estimate. Player completion times and perceived difficulty require playtesting.
 
 The validator replays every stored solution with the real engine, re-proves optimal length by full BFS,
 checks that every special tile, mine, ferry, shark and long boat matters, and detects duplicates including
 rotated/mirrored copies.
+
+## New pieces for the redesign (engine, solver, pictures; no shipped level uses them yet)
+- **Silt channel `C`:** open water that silts up for good behind the last boat that leaves it. A sand bar with reeds
+  rises (3D), or the tile fills (2D). Help card `tip_silt`, tip name `silt`.
+- **Water levels and locks:** `1` is raised water (level 1; boats only cross between equal levels); `L`/`H` are lock
+  chambers that start low/high; `P`/`Q` are pumps (on low/high water): a boat arriving on one turns the chamber it
+  touches. The chamber and its boats rise with sinking gates, a gurgle and a hum. Help card `tip_lock`.
+- Rules and tests: `engine.js`, `tools/test.js`. Solver and measures: `tools/solver2.js`, `tools/metrics.js`,
+  `tools/test-solver2.js`. `?2d=1` shows the painted (non-WebGL) version for testing.
 
 ## CrazyGames
 `node tools/build-portal.js` builds `dist/countershift-crazygames.zip`. `platform.js` wraps their SDK:

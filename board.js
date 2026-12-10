@@ -119,7 +119,7 @@
       if (this.lights) this.lights.classList.remove('lit');
       this.layers = {};
       for (const k of ['fittings', 'berths', 'fx', 'ropes', 'boats']) this.inner.appendChild(this.layers[k] = el('div', 'layer ' + k));
-      this.gates = []; this.switches = []; this.berths = []; this.boats = []; this.vis = []; this.ropes = new Map(); this.treeCache = new Map(); this.dbridges = [];
+      this.gates = []; this.locks = []; this.silts = []; this.switches = []; this.berths = []; this.boats = []; this.vis = []; this.ropes = new Map(); this.treeCache = new Map(); this.dbridges = [];
       lv.grid.forEach((row, y) => [...row].forEach((c, x) => {
         if (c === '.' || c === '#' || c === 'x') return;
         const t = el('div', 'tile');
@@ -128,6 +128,10 @@
         else if (c === '*') { t.classList.add('mine'); t.innerHTML = '<i class="ball"></i>'; }
         else if (c === 'R') { t.classList.add('whirl'); t.innerHTML = `<i class="pad">${svg(ICON_ROT, 'ico')}</i>`; }
         else if (c === 'S') { t.classList.add('cut'); t.innerHTML = `<i class="pad">${svg(ICON_CUT, 'ico')}</i>`; }
+        else if (c === '1' || c === 'Q') { t.classList.add('hi'); if (c === 'Q') { t.classList.add('pump'); t.innerHTML = '<i class="knob">⇅</i>'; } }
+        else if (c === 'L' || c === 'H') { t.classList.add('lock'); t.dataset.q = y * w + x; this.locks.push(t); }
+        else if (c === 'P') { t.classList.add('pump'); t.innerHTML = '<i class="knob">⇅</i>'; }
+        else if (c === 'C') { t.classList.add('silt'); t.dataset.q = y * w + x; t.innerHTML = '<i class="bar"></i>'; this.silts.push(t); }
         else if (c === 'G') { t.classList.add('gate'); t.innerHTML = '<i class="pit"></i><i class="barrier"></i><i class="sig"></i>'; this.gates.push(t); }
         else if (c === 'K') {
           t.classList.add('switch'); t.innerHTML = `<i class="pad"><i class="plate">${svg(ICON_ANCHOR, 'ico')}</i></i>`;
@@ -588,6 +592,11 @@
       const L = this.L, n = L.n, s = this.s;
       const open = E.gateOpen(L, s);
       for (const g of this.gates) g.classList.toggle('open', open);
+      if (L.hasLevels) {
+        for (const t of this.locks) t.classList.toggle('up', E.levelOf(L, s, +t.dataset.q) === 1);
+        for (let i = 0; i < n; i++) this.boats[i].el.classList.toggle('hi', E.levelOf(L, s, s[i]) === 1);
+      }
+      for (const t of this.silts) t.classList.toggle('closed', E.silted(L, s, +t.dataset.q));
       for (const b of this.dbridges) b.classList.toggle('up', E.bridgeUp(L, s));
       const occ = new Set();
       for (let i = 0; i < n; i++) { if (!L.shark[i]) occ.add(s[i]); if (L.long[i]) occ.add(E.rear(L, s, i)); }

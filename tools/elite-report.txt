@@ -1,0 +1,55 @@
+  1  5x3  moves   1 (limit 4)  changes 0  effort       2  states 5  D 1.2    [l1]
+  2  5x5  moves   2 (limit 5)  changes 0  effort       3  states 8  D 3.1    [l2]
+  3  5x5  moves   5 (limit 8)  changes 0  effort       7  states 11  D 6.0    [slip]
+  4  6x6  moves   7 (limit 10)  changes 3  effort      38  states 186  D 12.9    [groups]
+  5  6x6  moves  10 (limit 12)  changes 1  effort     100  states 131  D 13.6  
+  6  6x6  moves  10 (limit 12)  changes 1  effort     106  states 392  D 13.6  
+  7  6x6  moves  10 (limit 12)  changes 4  effort      61  states 344  D 14.9  
+  8  6x6  moves  10 (limit 12)  changes 3  effort      95  states 194  D 15.0  
+  9  6x6  moves  12 (limit 14)  changes 2  effort     108  states 396  D 15.3  
+ 10  6x6  moves  13 (limit 15)  changes 2  effort     151  states 359  D 15.5  
+ 11  6x7  moves  13 (limit 15)  changes 3  effort     128  states 784  D 15.9  gate  [gate]
+ 12  6x7  moves  15 (limit 18)  changes 3  effort     168  states 874  D 16.2  gate
+ 13  6x7  moves  15 (limit 18)  changes 3  effort      75  states 193  D 16.4  gate
+ 14  6x7  moves  15 (limit 18)  changes 4  effort      93  states 331  D 16.6  gate
+ 15  6x7  moves  15 (limit 18)  changes 6  effort     182  states 924  D 18.1  gate
+ 16  6x7  moves  15 (limit 18)  changes 3  effort     188  states 234  D 18.1  gate
+ 17  6x7  moves  19 (limit 22)  changes 5  effort     157  states 415  D 18.3  gate
+ 18  6x7  moves  19 (limit 22)  changes 4  effort     176  states 348  D 18.6  gate
+ 19  6x7  moves  19 (limit 22)  changes 7  effort     101  states 193  D 19.1  gate
+ 20  6x7  moves  19 (limit 22)  changes 7  effort     291  states 919  D 19.5  gate
+ 21  7x7  moves  20 (limit 23)  changes 6  effort     806  states 2224  D 20.3  gate rot  [rot]
+ 22  7x7  moves  21 (limit 25)  changes 3  effort     561  states 931  D 20.4  gate
+ 23  7x7  moves  21 (limit 25)  changes 6  effort     472  states 866  D 21.3  gate
+ 24  7x7  moves  21 (limit 25)  changes 7  effort     451  states 1232  D 21.6  gate
+ 25  7x7  moves  21 (limit 25)  changes 8  effort     234  states 531  D 21.7  gate
+ 26  7x8  moves  21 (limit 25)  changes 6  effort     459  states 723  D 21.9  gate
+ 27  7x8  moves  21 (limit 25)  changes 6  effort     857  states 1551  D 22.3  gate
+ 28  7x8  moves  21 (limit 25)  changes 7  effort     504  states 983  D 22.5  gate
+ 29  7x8  moves  21 (limit 25)  changes 8  effort     204  states 317  D 22.6  gate
+ 30  7x8  moves  21 (limit 25)  changes 6  effort    2637  states 4533  D 22.8  split  [split]
+ 31  8x8  moves  21 (limit 25)  changes 10  effort     785  states 982  D 22.9  gate current  [current]
+ 32  8x8  moves  22 (limit 26)  changes 10  effort     677  states 779  D 23.5  gate
+ 33  8x8  moves  22 (limit 26)  changes 9  effort     612  states 948  D 23.8  gate
+ 34  8x8  moves  24 (limit 28)  changes 11  effort    3992  states 9307  D 24.2  gate long  [long]
+ 35  8x8  moves  26 (limit 30)  changes 4  effort    3936  states 10315  D 24.4  long
+ 36  8x8  moves  26 (limit 30)  changes 7  effort    4302  states 4564  D 24.6  long
+ 37  8x9  moves  27 (limit 32)  changes 13  effort     421  states 775  D 24.6  mine long  [mine]
+ 38  8x9  moves  29 (limit 34)  changes 14  effort    1566  states 2414  D 24.7  mine
+ 39  8x9  moves  29 (limit 34)  changes 18  effort     881  states 938  D 25.2  mine long
+ 40  8x9  moves  29 (limit 34)  changes 13  effort    1012  states 1306  D 25.4  mine long
+ 41  9x9  moves  29 (limit 34)  changes 14  effort    1348  states 2696  D 25.6  gate long
+ 42  9x9  moves  29 (limit 34)  changes 12  effort    1628  states 2174  D 25.7  gate long
+ 43  9x9  moves  33 (limit 38)  changes 11  effort    3129  states 8226  D 26.4  gate long
+ 44  9x9  moves  36 (limit 42)  changes 10  effort    2136  states 3284  D 26.6  gate long
+ 45  9x9  moves  36 (limit 42)  changes 12  effort    2126  states 2374  D 27.5  gate long
+ 46  9x9  moves  36 (limit 42)  changes 17  effort    2200  states 3647  D 27.5  gate long
+ 47  9x9  moves  40 (limit 46)  changes 10  effort    7043  states 7665  D 28.2  gate long
+ 48  9x9  moves  40 (limit 46)  changes 21  effort    1460  states 1655  D 28.3  gate long
+ 49  9x9  moves  44 (limit 51)  changes 9  effort    9102  states 10325  D 28.7  gate long
+ 50  9x9  moves  47 (limit 55)  changes 20  effort    5291  states 7428  D 28.9  shark long
+ 51  9x10  moves  47 (limit 55)  changes 9  effort   15300  states 21033  D 29.4  gate long
+ 52  9x10  moves  47 (limit 55)  changes 15  effort    6556  states 7360  D 30.7  gate long
+ 53  9x10  moves  55 (limit 64)  changes 19  effort    7503  states 8520  D 31.6  gate long
+ 54  9x10  moves  57 (limit 66)  changes 23  effort    7522  states 8388  D 32.2  gate long
+ 55  10x10  moves  57 (limit 66)  changes 26  effort   35585  states 58154  D 34.6  rot long

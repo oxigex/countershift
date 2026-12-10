@@ -11,13 +11,13 @@ const ROOT = path.join(__dirname, '..'), POOLS = path.join(__dirname, 'pools');
 
 // [first, last level, pools, pieces allowed, piece needed, tip of the first level]
 const SEGMENTS = [
-  { from: 5, to: 20, pools: ['c16'], allow: '', need: null },
-  { from: 21, to: 40, pools: ['c2'], allow: 'GK', need: 'gate', tip: 'gate' },
-  { from: 41, to: 50, pools: ['c3'], allow: 'GKR', need: 'rot', tip: 'rot' },
-  { from: 51, to: 60, pools: ['c5'], allow: 'GKS', need: 'split', tip: 'split' },
-  { from: 61, to: 70, pools: ['c6'], allow: 'GK^>v<', need: 'current', tip: 'current' },
-  { from: 71, to: 80, pools: ['c4'], allow: 'GK^>v<', long: true, need: 'long', tip: 'long' },
-  { from: 81, to: 100, pools: ['c17', 'c15', 'c10'], allow: 'GKRS^>v<', long: true, need: 'two' },
+  { from: 5, to: 20, pools: ['c16', 'c18'], allow: '', need: null },
+  { from: 21, to: 40, pools: ['c2', 'c19'], allow: 'GK', need: 'gate', tip: 'gate' },
+  { from: 41, to: 50, pools: ['c3', 'c19'], allow: 'GKR', need: 'rot', tip: 'rot' },
+  { from: 51, to: 60, pools: ['c5', 'c20', 'c21'], allow: 'GKS', need: 'split', tip: 'split' },
+  { from: 61, to: 70, pools: ['c6', 'c20', 'c22'], allow: 'GK^>v<', need: 'current', tip: 'current' },
+  { from: 71, to: 80, pools: ['c4', 'c20', 'c23'], allow: 'GK^>v<', long: true, need: 'long', tip: 'long' },
+  { from: 81, to: 100, pools: ['c17', 'c15', 'c10', 'c20', 'c19', 'c18', 'c21', 'c22', 'c23'], allow: 'GKRS^>v<', long: true, need: 'two' },
 ];
 const LESSONS = [[0, 'l1'], [1, 'l2'], [2, 'slip'], [10, 'groups']]; // tools/lessons.json index, card
 
@@ -27,11 +27,16 @@ const pieces = lv => {
   if (g.includes('R')) got.add('rot');
   if (g.includes('S')) got.add('split');
   if (/[\^>v<]/.test(g)) got.add('current');
+  if (g.includes('*')) got.add('mine');
+  if (g.includes('B')) got.add('bridge');
+  if (g.includes('O')) got.add('buoy');
+  if (lv.blocks.some(b => b.sh)) got.add('shark');
+  if (lv.blocks.some(b => b.f)) got.add('ferry');
   if (lv.blocks.some(b => b.l === 2)) got.add('long');
   return got;
 };
 const fits = (lv, seg) => {
-  if (lv.blocks.some(b => b.f || b.sh)) return false;
+  if (lv.blocks.some(b => (b.f && !seg.ferry) || (b.sh && !seg.shark))) return false;
   if (!seg.long && lv.blocks.some(b => b.l === 2)) return false;
   const ok = new Set(('.#' + seg.allow).split(''));
   return lv.grid.every(r => [...r].every(c => ok.has(c)));
@@ -42,6 +47,11 @@ const needMet = (lv, seg) => {
   if (seg.need === 'two') return got.size >= 2;
   return got.has(seg.need);
 };
+// The basin grows with the journey: level 5 may be small, level 100 asks for a wide one (7x8 and more).
+const areaOf = lv => lv.grid.length * lv.grid[0].length;
+// From level 41 the basin is built of several chambers (tools/grand.js), so the single boards stay modest.
+const minAreaOf = n => (n < 5 ? 0 : n <= 40 ? Math.round(30 + (n - 5) * 0.25) : 0);
+const maxAreaOf = n => (n > 40 ? 49 : 99);
 const limitOf = len => len + Math.max(2, Math.ceil(len * 0.15));
 const Dof = (len, sw, effort, rise) => 1.6 * Math.log2(len) + 2.2 * Math.log2(1 + sw) + 0.75 * Math.log2(1 + effort) + 0.35 * Math.min(rise || 0, 10);
 
@@ -80,7 +90,7 @@ function main() {
   };
   // the difficulty curve over the whole set, from what the hardest pool holds
   const all = SEGMENTS.map(seg => seg.pools.flatMap(pool).filter(c => fits(c.level, seg)).map(c => ({ ...c, D0: Dof(c.len, c.sw, c.effort, c.rise) })));
-  const top = all[all.length - 1].map(c => c.D0).sort((a, b) => a - b);
+  const top = all[all.length - 1].filter(c => areaOf(c.level) <= 49).map(c => c.D0).sort((a, b) => a - b);
   const lo = 9.5, hi = top[Math.floor(top.length * 0.97)];
   const WAVE = [0, .3, -.2, .4, .1, -.3, .5, .2, -.1, .6];
   const want = n => lo + (hi - lo) * Math.pow((n - 5) / 95, 1.1) + WAVE[n % 10] * .5 + (n % 20 === 0 ? .8 : 0);
@@ -107,7 +117,7 @@ function main() {
     const chosen = [];
     for (const n of ids) {
       const T = want(n);
-      const ranked = cands.filter(c => !(lines.get(c.lin) >= 2)).map(c => [Math.abs(c.D0 - T), c]).sort((a, b) => a[0] - b[0]);
+      const ranked = cands.filter(c => !(lines.get(c.lin) >= 2) && areaOf(c.level) >= minAreaOf(n) && areaOf(c.level) <= maxAreaOf(n)).map(c => [Math.abs(c.D0 - T), c]).sort((a, b) => a[0] - b[0]);
       let best = null, tries = 0;
       for (const [, c] of ranked) {
         if (++tries > 60 && best) break;

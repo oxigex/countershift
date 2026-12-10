@@ -428,6 +428,7 @@ async function main() {
       p.on('exit', code => (code ? rej(new Error('worker failed')) : res()));
     })));
   }
-  require('./tug-pick.js').pick();
+  if (ARGS.includes('--legacy')) require('./tug-pick.js').pick();
+  else require('child_process').execFileSync(process.execPath,[path.join(__dirname,'tug-trim.js')],{stdio:'inherit'});
 }
 if (require.main === module) main().catch(e => { process.stderr.write(e.stack + '\n'); process.exit(1); });

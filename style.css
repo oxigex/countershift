@@ -306,6 +306,18 @@ body.three .screen::before {
 .tile.switch.on .plate { transform: translateY(calc(var(--c) * .04)); box-shadow: 0 calc(var(--c) * .01) 0 #7d5a16, 0 0 0 2px #7d5a16, 0 0 calc(var(--c) * .3) rgba(120, 255, 160, .9); }
 
 /* lock barrier: wooden planks standing in the water; sinks when open */
+/* water levels, lock chambers, pumps and silt (2D picture; the 3D scene draws its own) */
+.tile.hi, .tile.lock { background: linear-gradient(#86d6e8, #4cb3d0); border-radius: 8%; box-shadow: inset 0 0 0 calc(var(--c) * .05) rgba(255, 255, 255, .55), 0 calc(var(--c) * .07) 0 rgba(30, 80, 110, .45); }
+.tile.lock { box-shadow: inset 0 0 0 calc(var(--c) * .07) #8f8c86, 0 calc(var(--c) * .05) 0 rgba(30, 80, 110, .35); transition: filter .5s; }
+.tile.lock:not(.up) { background: linear-gradient(#5aa9c6, #2f86a6); }
+.tile.lock::after { content: '▼'; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--c) * .34); color: rgba(255, 255, 255, .75); }
+.tile.lock.up::after { content: '▲'; }
+.tile.pump .knob { position: absolute; left: 14%; top: 14%; width: 72%; height: 72%; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700;
+  font-size: calc(var(--c) * .42); color: #1f4f7a; background: radial-gradient(circle at 40% 35%, #fff5d0, #d9b45e 70%); box-shadow: 0 0 0 calc(var(--c) * .04) #7a5a1c, 0 calc(var(--c) * .05) 0 rgba(0, 0, 0, .3); }
+.tile.silt { background: repeating-linear-gradient(160deg, rgba(230, 211, 156, .78) 0 calc(var(--c) * .1), rgba(196, 166, 98, .5) calc(var(--c) * .1) calc(var(--c) * .2)); border-radius: 12%; }
+.tile.silt .bar { position: absolute; inset: 4%; border-radius: 24%; background: radial-gradient(circle at 35% 30%, #efe0aa, #d3b872 70%); box-shadow: 0 calc(var(--c) * .06) 0 #a8905a; opacity: 0; transform: scale(.4); transition: opacity .5s, transform .5s; }
+.tile.silt.closed .bar { opacity: 1; transform: scale(1); }
+.boat.hi .float { filter: drop-shadow(0 calc(var(--c) * .09) 0 rgba(20, 60, 90, .45)); }
 .tile.gate .pit { position: absolute; left: 6%; top: 8%; width: 88%; height: 84%; border-radius: 12%; background: rgba(0, 40, 70, .35); }
 .tile.gate .barrier {
   position: absolute; left: 6%; top: -4%; width: 88%; height: 82%; border-radius: 10%;

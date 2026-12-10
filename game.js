@@ -37,7 +37,8 @@ window.CSPlatform.ready.then(function () {
   const tn = (k, one, n) => (n === 1 ? t(one) : t(k, n));
 
   // One neighbourhood of the canal town per 20-level district; each has its own light and colours.
-  const chapterOf = id => Math.floor((id - 1) / 20);
+  const CH_LEN = 10; // levels per district: five districts of ten; fewer, and every one of them hard
+  const chapterOf = id => Math.floor((id - 1) / CH_LEN);
   const districts = t('chapters').split('|');
   // the tugboat's five districts are other quarters of the town, with their own names and colours
   const CO = () => (mode === 'tug' ? 5 : 0);
@@ -48,9 +49,9 @@ window.CSPlatform.ready.then(function () {
   let save = null;
   try { save = JSON.parse(PF.get(SAVE)); } catch (e) { save = null; }
   save = save || {};
-  // v9: two kinds of puzzle with 100 levels each. The old campaign's results do not fit them; the
-  // settings stay.
-  if (save.v !== 9) save = { sound: save.sound !== false, music: save.music !== false, haptics: save.haptics !== false, tips: {}, v: 9, mode: 'classic', m: {} };
+  // v10: two kinds of puzzle with fifty levels each (the hardest of the former hundred, and new ones). The
+  // old results do not fit them; the settings stay.
+  if (save.v !== 10) save = { sound: save.sound !== false, music: save.music !== false, haptics: save.haptics !== false, tips: {}, v: 10, mode: 'classic', m: {} };
   const persist = () => PF.set(SAVE, JSON.stringify(save));
   persist();
   const prog = k => save.m[k] || (save.m[k] = { current: 1, best: {}, hints: {}, stats: {} });
@@ -69,15 +70,21 @@ window.CSPlatform.ready.then(function () {
   // 100 levels of each kind in five districts; beyond them, a treasure level for every district of the
   // other kind that is finished. A district is finished when its finale is solved, and lights one of the
   // town's ten festival lanterns: the goal of the story (not its end).
-  const MAIN = 100, UNDOS = 3;
+  const MAIN = 5 * CH_LEN;
   const other = k => (k === 'tug' ? 'classic' : 'tug');
-  const districtDone = (k, c) => !!prog(k).best[c * 20 + 20];
+  const districtDone = (k, c) => !!prog(k).best[c * CH_LEN + CH_LEN];
   const lanternsLit = () => ['classic', 'tug'].reduce((n, k) => n + [0, 1, 2, 3, 4].filter(c => districtDone(k, c)).length, 0);
   const canPlayIn = (k, id) => id <= MAIN || districtDone(other(k), id - MAIN - 1);
   const canPlay = id => canPlayIn(mode, id);
   // the light of each district: morning, noon, sunset, rain, night; mist, clear, dusk, snow, storm
   const WEATHERS = ['morning', 'clear', 'golden', 'rain', 'night', 'mist', 'clear', 'dusk', 'snow', 'storm'];
-  const weatherOf = id => (id > MAIN ? 'golden' : WEATHERS[Math.floor((id - 1) / 20) + (mode === 'tug' ? 5 : 0)]);
+  // what lies around the basin: the world changes with the journey (scene3d.js THEMES)
+  const THEME_BY_DISTRICT = {
+    classic: ['harbour', 'canal', 'reef', 'pirate', 'fortress'],
+    tug: ['dock', 'harbour', 'pirate', 'reef', 'fortress'],
+  };
+  const themeOf = id => (id > MAIN ? 'pirate' : THEME_BY_DISTRICT[mode === 'tug' ? 'tug' : 'classic'][chapterOf(id)]);
+  const weatherOf = id => (id > MAIN ? 'golden' : WEATHERS[chapterOf(id) + (mode === 'tug' ? 5 : 0)]);
   // the next level to suggest: the other kind than the last one played, a treasure first if one waits
   function nextUp() {
     const last = save.lastMode || 'tug';
@@ -183,7 +190,7 @@ window.CSPlatform.ready.then(function () {
   // ---------- the map: a walk winding up through the town, one stop per level ----------
   // Level 1 is at the bottom. The map shows the neighbourhoods reached so far and the next one
   // under fog; the fog lifts when its first level opens. Only bands near the view are drawn.
-  const STEP = 96, PAD_TOP = 250, PAD_BOT = 250, CH_LEN = 20, MA = window.CSMapArt;
+  const STEP = 96, PAD_TOP = 250, PAD_BOT = 250, MA = window.CSMapArt;
   const NCH = () => Math.ceil(LEVELS.length / CH_LEN);
   // stars: the fewest moves (or pushes) for three, half the spare room for two, within the limit for one
   const starsIn = (k, id) => {
@@ -395,17 +402,21 @@ window.CSPlatform.ready.then(function () {
   const onSwipe = (i, sign) => { if (mode === 'tug' || won || busy) return; tapPiece(i); move(sign); };
   const board = new Board($('board'), B3 ? { onTap, onSwipe, canvas: $('game3d') } : { onTap, onSwipe, scene: $('gameScene'), water: $('gameWater') });
 
+  // undo steps per try: three on a short level, more on the grand harbours (the number on the button)
+  const undoMax = () => { const n = lv ? (lv.len || lv.pushes || 0) : 0; return n >= 80 ? 8 : n >= 50 ? 6 : n >= 25 ? 4 : 3; };
+
   function load(id) {
     id = Math.max(1, Math.min(LEVELS.length, id | 0));
     if (!canPlay(id)) { showMap(); return; }
-    loadNo++; undos = UNDOS; save.lastMode = mode;
-    lv = LEVELS[id - 1];
+    loadNo++; save.lastMode = mode;
+    lv = LEVELS[id - 1]; undos = undoMax();
     hist = []; moves = 0; sel = -1; hint = null; won = false; busy = false; startedAt = Date.now();
     PG().current = id; stat(id).plays++; persist();
     closeSheet(); show('game');
     PF.gameplay(true);
     board.setPalette(chapterOf(id) + CO());
     if (board.setWeather) board.setWeather(weatherOf(id));
+    if (board.setTheme) board.setTheme(themeOf(id));
     const tug = mode === 'tug', dock = document.querySelector('.dock');
     dock.classList.toggle('tugmode', tug); $('tugPad').hidden = !tug;
     const keys = dock.querySelector('.keys');
@@ -478,7 +489,7 @@ window.CSPlatform.ready.then(function () {
     $('bBack').classList.toggle('glow', hs === -1);
     $('bMag').classList.toggle('glow', hs === 0);
     $('bFwd').classList.toggle('nudge', lv.id === 1 && !lv.limit && moves === 0 && !won);
-    $('gChap').textContent = lv.tier ? `Deneme · ${lv.tier}` : chapName(chapterOf(lv.id)) + (lv.id % 20 === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
+    $('gChap').textContent = lv.tier ? `Deneme · ${lv.tier}` : chapName(chapterOf(lv.id)) + (lv.id % CH_LEN === 0 ? ' · ' + t('boss') : lv.hard ? ' · ' + t('storm') : '');
     $('gLevel').textContent = t('level', lv.id);
     $('gMoves').textContent = moves;
     $('gMovesLbl').textContent = t(moves === 1 ? 'movesLblOne' : 'movesLbl');
@@ -545,6 +556,10 @@ window.CSPlatform.ready.then(function () {
     if (r.ev & E.EV.CURRENT) AU.play('current', 0, 0.14);
     if (L.hasBridge) AU.play('bridge', E.bridgeUp(L, r.s) ? 1 : 0, 0.24);
     if (L.ferry.some((f, i) => f && !L.shark[i])) { let turned = false; for (let i = 0; i < L.n; i++) if (L.ferry[i] && prev[L.n + i] !== r.s[L.n + i]) turned = true; AU.play(turned ? 'ferryTurn' : 'ferry', 0, 0.22); }
+    if (r.ev & E.EV.LOCK) { // the gates close, the chamber fills or empties, the gates open again
+      AU.play('gateClose', 0, 0.1); AU.play('pump', s[L.lockAt] & ~prev[L.lockAt] ? 1 : 0, 0.3); AU.play('gateOpen', 0, 1.5); AU.vibe([10, 60, 14]);
+    }
+    if (r.ev & E.EV.SILT) { AU.play('silt', 0, 0.25); AU.vibe(12); }
     const g0 = E.gateOpen(L, prev), g1 = E.gateOpen(L, s);
     if (g0 !== g1) AU.play(g1 ? 'gateOpen' : 'gateClose', 0, 0.2);
     const before = seatedSet(prev), after = seatedSet(s);
@@ -601,7 +616,7 @@ window.CSPlatform.ready.then(function () {
   function restart() {
     if (mode === 'tug') { tugRestart(); return; }
     if (busy) return;
-    s = s0; hist = []; moves = 0; won = false; hint = null; undos = UNDOS;
+    s = s0; hist = []; moves = 0; won = false; hint = null; undos = undoMax();
     board.clearCheer(); board.update(s, { kind: 'restart' });
     AU.play('restart'); AU.vibe(8);
     stat(lv.id).restarts++; persist(); closeSheet(); msg(''); hud();
@@ -702,7 +717,7 @@ window.CSPlatform.ready.then(function () {
     const done = r => { if (ask === hintAsk && L && E.key(s) === k) cb(r); };
     try {
       if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; } // a search for an old position: drop it
-      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=9000');
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=9400');
       hintBusy = true;
       hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
       hintWorker.onerror = () => { hintWorker = null; done(E.solve(L, s, 200000)); };
@@ -738,14 +753,17 @@ window.CSPlatform.ready.then(function () {
   }
 
   // ---------- the tugboat (rules: tug.js): steer the tug, push the roped barges home ----------
-  let TL = null, tS = null, tDir = 0, tDirs = [], tSel = -1, tWalk = 0, tWit = null;
+  let TL = null, TP = null, tS = null, tDir = 0, tDirs = [], tSel = -1, tWalk = 0, tWit = null;
   const READY = ['tugReadyU', 'tugReadyR', 'tugReadyD', 'tugReadyL'];
   // the picture: the barges are boats that turn the way they are pushed; the tug is a boat of its own
   const tugBlocks = l => l.barges.map(b => ({ x: b.x, y: b.y, d: 'U', g: b.g, tx: b.tx, ty: b.ty })).concat({ x: l.tug.x, y: l.tug.y, d: 'U', g: l.barges.length, f: 1, tug: true });
   function tugPicture() {
-    const n = TL.n + 1, st = new Int16Array(3 * n);
+    const n = TL.n + 1, st = new Int16Array(TP.len);
     for (let i = 0; i < TL.n; i++) { st[i] = tS[i + 1]; st[n + i] = tDirs[i]; st[2 * n + i] = TL.group.indexOf(TL.group[i]); }
     st[TL.n] = tS[0]; st[n + TL.n] = tDir; st[2 * n + TL.n] = TL.n;
+    // silt that has closed and the levels of the lock chambers go to the picture too
+    for (let k = 0; k < Math.ceil(TL.siltCells.length / 15); k++) st[TP.siltAt + k] = tS[TL.siltAt + k];
+    if (TL.hasLocks) st[TP.lockAt] = tS[TL.lockAt];
     return st;
   }
   function tugStop() { clearInterval(tWalk); tWalk = 0; }
@@ -753,10 +771,11 @@ window.CSPlatform.ready.then(function () {
     tugStop();
     TL = TG.parse(lv); tS = TG.init(lv); tDir = 0; tSel = -1; tDirs = lv.barges.map(() => 0);
     const pic = { id: lv.id, grid: lv.grid, blocks: tugBlocks(lv) };
-    board.setLevel(pic, E.parse(pic), tugPicture());
+    TP = E.parse(pic);
+    board.setLevel(pic, TP, tugPicture());
     if (board.setMarks) board.setMarks([]);
   }
-  const bargeAt = c => tS.slice(1).indexOf(c);
+  const bargeAt = c => tS.slice(1, TL.n + 1).indexOf(c);
   const tugSeated = st => TL.tgt.filter((c, i) => st[i + 1] === c).length;
   // the way the tug pushes barge i from where it is now (touching it, and the push works), or -1
   function tugReady(i) {
@@ -765,10 +784,10 @@ window.CSPlatform.ready.then(function () {
   }
   // the shortest way for the tug to a cell without touching a barge, as directions; null if there is none
   function tugRoute(to) {
-    const busy = new Set(tS.slice(1)), seen = new Map([[tS[0], []]]), q = [tS[0]];
+    const busy = new Set(tS.slice(1, TL.n + 1)), seen = new Map([[tS[0], []]]), q = [tS[0]];
     for (let k = 0; k < q.length; k++) {
       if (q[k] === to) return seen.get(to);
-      for (let d = 0; d < 4; d++) { const c = TG.ahead(TL, q[k], d); if (c >= 0 && !busy.has(c) && !seen.has(c)) { seen.set(c, seen.get(q[k]).concat(d)); q.push(c); } }
+      for (let d = 0; d < 4; d++) { const c = TG.open(TL, tS, q[k], d); if (c >= 0 && !busy.has(c) && !seen.has(c)) { seen.set(c, seen.get(q[k]).concat(d)); q.push(c); } }
     }
     return null;
   }
@@ -834,6 +853,8 @@ window.CSPlatform.ready.then(function () {
     if (r.pushed >= 0) {
       tugStop();
       AU.play('move', r.pushed); AU.vibe(8);
+      if (r.lock) { AU.play('gateClose', 0, 0.1); AU.play('pump', tS[TL.lockAt] & ~hist[hist.length - 1].s[TL.lockAt] ? 1 : 0, 0.3); AU.play('gateOpen', 0, 1.5); AU.vibe([10, 60, 14]); }
+      if (r.silt) { AU.play('silt', 0, 0.25); AU.vibe(12); }
       if (r.held.length) { AU.play('bump', 0, 0.07); for (const i of r.held) board.ripple(tS[i + 1] % TL.w + .5, ((tS[i + 1] / TL.w) | 0) + .5); }
       const after = tugSeated(tS);
       if (after > before) { AU.play('seat', after - 1, 0.2); setTimeout(() => AU.vibe(16), 220); } else if (after < before) AU.play('unseat', 0, 0.1);
@@ -859,7 +880,7 @@ window.CSPlatform.ready.then(function () {
   function tugRestart() {
     if (busy) return;
     tugStop();
-    tS = TG.init(lv); tDir = 0; tDirs = lv.barges.map(() => 0); tSel = -1; hist = []; moves = 0; won = false; hint = null; undos = UNDOS;
+    tS = TG.init(lv); tDir = 0; tDirs = lv.barges.map(() => 0); tSel = -1; hist = []; moves = 0; won = false; hint = null; undos = undoMax();
     board.clearCheer(); board.update(tugPicture(), { kind: 'restart' }); if (board.setMarks) board.setMarks([]);
     AU.play('restart'); AU.vibe(8);
     stat(lv.id).restarts++; persist(); closeSheet(); msg(''); hud();
@@ -898,7 +919,7 @@ window.CSPlatform.ready.then(function () {
     const done = r => { if (ask === hintAsk && TL && tugKey(tS) === k) cb(r); };
     try {
       if (hintBusy && hintWorker) { hintWorker.terminate(); hintWorker = null; }
-      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=9000');
+      if (!hintWorker) hintWorker = new Worker('hintworker.js?v=9400');
       hintBusy = true;
       hintWorker.onmessage = e => { hintBusy = false; if (e.data.id === ask) done(e.data.r); };
       hintWorker.onerror = () => { hintWorker = null; done(TG.solve(TL, from, 300000)); };
@@ -1002,7 +1023,7 @@ window.CSPlatform.ready.then(function () {
   press('mTug', () => { AU.play('tap'); if (setMode('tug')) showMap(); });
   press('mapHome', () => { AU.play('tap'); show('menu'); });
   press('mapPlay', () => { AU.play('tap'); load(resume()); });
-  const RULES = ['r_goal', 'r_move', 'r_group', 'tip_slip', 'tip_gate', 'tip_rot', 'tip_split', 'tip_current', 'tip_long', 'r_swipe', 'r_limit'];
+  const RULES = ['r_goal', 'r_move', 'r_group', 'tip_slip', 'tip_gate', 'tip_rot', 'tip_split', 'tip_current', 'tip_long', 'tip_silt', 'tip_lock', 'r_swipe', 'r_limit'];
   const RULES_TUG = ['r_tug_goal', 'r_tug_push', 'r_tug_tap', 'r_tug_rope', 'r_tug_free'];
   press('mRules', () => {
     AU.play('tap');
@@ -1012,6 +1033,7 @@ window.CSPlatform.ready.then(function () {
   });
   press('mSettings', () => { AU.play('tap'); showSettings(); });
   press('gHome', () => { AU.play('tap'); closeSheet(); showMap(); });
+  press('bMenu', () => { AU.play('tap'); closeSheet(); tugStop(); show('menu'); });
   press('tipClose', () => { AU.play('tap'); closeTip(); });
   $('tip').addEventListener('click', closeTip);
   press('tipOpen', () => { AU.play('page'); showTip(true); });
@@ -1068,6 +1090,7 @@ window.CSPlatform.ready.then(function () {
   $('bBack').querySelector('span').textContent = t('back');
   $('bMag').querySelector('span').textContent = t('magnet');
   $('bUndo').querySelector('span').textContent = t('undo');
+  $('bMenu').querySelector('span').textContent = t('menu');
   $('bRestart').querySelector('span').textContent = t('restart');
   $('bHint').querySelector('span').textContent = t('hint');
   $('bSkip').querySelector('span').textContent = 'Skip';

@@ -258,4 +258,160 @@ test('magnet: draws a barge sideways whole, and a mine in the way wrecks it', ()
   assert.strictEqual(E.step(L2, s2, 0, 0), null);
   assert.deepStrictEqual(L2.boom, { kind: 'mine', cell: 1, who: 0 }); // the pull passes over the mine and drags the boat onto it
 });
+// ---------- silt channels ----------
+test('silt: a boat sails over it, and it closes behind the boat for good', () => {
+  const [L, s] = setup(['.C..'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  const a = E.step(L, s, 0, 1);
+  assert.deepStrictEqual(pos(L, a.s, 0), [1, 0]);
+  assert.ok(!(a.ev & E.EV.SILT) && !E.silted(L, a.s, 1)); // still on it: open
+  const b = E.step(L, a.s, 0, 1);
+  assert.deepStrictEqual(pos(L, b.s, 0), [2, 0]);
+  assert.ok(b.ev & E.EV.SILT && E.silted(L, b.s, 1) && b.silt.length === 1);
+  assert.strictEqual(E.step(L, b.s, 0, -1), null); // the way back is a wall now
+});
+test('silt: a boat that follows into the cell in the same move keeps it open', () => {
+  const [L, s] = setup(['..C..'], [{ x: 1, y: 0, d: 'R', g: 0 }, { x: 0, y: 0, d: 'R', g: 0 }]);
+  const a = E.step(L, s, 0, 1); // front boat onto C
+  const b = E.step(L, a.s, 0, 1); // front leaves, the second boat enters in the same move
+  assert.deepStrictEqual([pos(L, b.s, 0), pos(L, b.s, 1)], [[3, 0], [2, 0]]);
+  assert.ok(!(b.ev & E.EV.SILT) && !E.silted(L, b.s, 2));
+  const c = E.step(L, b.s, 0, 1); // the second one leaves: now it closes
+  assert.ok(c.ev & E.EV.SILT && E.silted(L, c.s, 2));
+});
+test('silt: the closed cells are part of the state, and are shut for every boat', () => {
+  const [L, s] = setup(['.C.', '...'], [{ x: 0, y: 0, d: 'R', g: 0 }, { x: 1, y: 1, d: 'U', g: 1 }]);
+  const a = E.step(L, E.step(L, s, 0, 1).s, 0, 1);
+  assert.strictEqual(E.step(L, a.s, 1, 1), null); // the other boat cannot sail up into the closed cell
+  const [L2, t] = setup(['.C.', '...'], [{ x: 2, y: 0, d: 'R', g: 0 }, { x: 1, y: 1, d: 'U', g: 1 }]);
+  assert.notStrictEqual(E.key(a.s), E.key(t)); // same places, other water
+  assert.strictEqual(a.s.length, L.len);
+});
+test('silt: many silt cells fit the state (more than one word)', () => {
+  const row = '.' + 'C'.repeat(20) + '.';
+  const [L, s] = setup([row], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  let st = s;
+  for (let k = 0; k < 21; k++) st = E.step(L, st, 0, 1).s;
+  for (let q = 1; q <= 20; q++) assert.ok(E.silted(L, st, q), 'cell ' + q);
+  assert.strictEqual(L.len, 3 + 2);
+});
+// random boards: solver2's A* must find the breadth-first length (or agree there is no solution)
+function agreeOnRandom(seed0, makeGrid, count) {
+  const S = require('./solver2.js');
+  let seed = seed0; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
+  let solved = 0, unsolved = 0;
+  for (let t = 0; t < count; t++) {
+    const g = makeGrid(rnd), h = g.length, w = g[0].length, free = [];
+    g.forEach((r, y) => r.forEach((c, x) => { if (c === '.') free.push([x, y]); }));
+    if (free.length < 6) continue;
+    free.sort(() => rnd() - .5);
+    const boats = [0, 1, 2].slice(0, 2 + (rnd() < .4 ? 1 : 0)).map(i => ({ x: free[i][0], y: free[i][1], d: 'URDL'[rnd() * 4 | 0], g: i < 2 && rnd() < .4 ? 0 : i, tx: free[3 + i][0], ty: free[3 + i][1] }));
+    const lab = new Map(); boats.forEach((b, i) => { if (!lab.has(b.g)) lab.set(b.g, i); b.g = lab.get(b.g); });
+    const level = { grid: g.map(r => r.join('')), blocks: boats };
+    let L = E.parse(level), s0 = E.initState(L);
+    // targets: where a random walk of the real engine ends (so most boards can be solved), and sometimes one
+    // berth is moved elsewhere (then a trap may have closed the only way)
+    let st = s0;
+    for (let k = 0; k < 4 + (rnd() * 10 | 0); k++) { const rs = E.reps(L, st), r = rs[rnd() * rs.length | 0], res = E.step(L, st, r, rnd() < .5 ? 1 : -1); if (res) st = res.s; }
+    const taken = new Set();
+    boats.forEach((bt, i) => { bt.tx = st[i] % L.w; bt.ty = (st[i] / L.w) | 0; taken.add(st[i]); });
+    if (rnd() < .5) { const f2 = free.filter(([x, y]) => !taken.has(y * L.w + x)); if (f2.length) { const bt = boats[rnd() * boats.length | 0], [x, y] = f2[rnd() * f2.length | 0]; bt.tx = x; bt.ty = y; } }
+    L = E.parse(level); s0 = E.initState(L);
+    if (E.isWin(L, s0)) continue;
+    const b = E.solve(L, s0, 200000), a = S.astar(L, s0, 400000);
+    if (b.status === 'cap') continue;
+    if (b.status === 'solved') { solved++; assert.ok(a.status === 'solved' && a.path.length === b.path.length, `board ${t}: bfs ${b.path.length}, astar ${a.status} ${a.path && a.path.length}`); }
+    else { unsolved++; assert.strictEqual(a.status, 'unsolvable', `board ${t}: bfs unsolvable, astar ${a.status}`); }
+  }
+  return [solved, unsolved];
+}
+test('silt: solver2 agrees with breadth-first search on random boards with silt', () => {
+  const [solved, unsolved] = agreeOnRandom(99, rnd => {
+    const w = 4 + (rnd() * 3 | 0), h = 3 + (rnd() * 3 | 0), g = Array.from({ length: h }, () => Array(w).fill('.'));
+    for (let k = 0; k < 3 + (rnd() * 4 | 0); k++) g[rnd() * h | 0][rnd() * w | 0] = rnd() < .6 ? 'C' : '#';
+    return g;
+  }, 300);
+  assert.ok(solved > 20 && unsolved > 5, `solved ${solved}, unsolved ${unsolved}`); // the boards do contain traps
+});
+
+// ---------- water levels ----------
+test('levels: raised water is a wall to the low canal, both ways', () => {
+  const [L, s] = setup(['.1'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  assert.strictEqual(E.step(L, s, 0, 1), null);
+  const [L2, s2] = setup(['.1'], [{ x: 1, y: 0, d: 'L', g: 0 }]);
+  assert.strictEqual(E.step(L2, s2, 0, 1), null);
+});
+test('levels: a pump turns the chamber and the boat in it rises', () => {
+  const [L, s] = setup(['.L1', '.P.'], [{ x: 0, y: 0, d: 'R', g: 0 }, { x: 0, y: 1, d: 'R', g: 1 }]);
+  const a = E.step(L, s, 0, 1); // into the chamber (low, like the canal)
+  assert.deepStrictEqual(pos(L, a.s, 0), [1, 0]);
+  assert.strictEqual(E.step(L, a.s, 0, 1), null); // the raised basin is shut to a low chamber
+  const b = E.step(L, a.s, 1, 1); // the other boat arrives on the pump
+  assert.deepStrictEqual(pos(L, b.s, 1), [1, 1]);
+  assert.ok(b.ev & E.EV.LOCK && E.levelOf(L, b.s, 1) === 1);
+  const c = E.step(L, b.s, 0, 1); // the chamber is high now
+  assert.deepStrictEqual(pos(L, c.s, 0), [2, 0]);
+  assert.strictEqual(E.step(L, b.s, 0, -1), null); // ...and the low canal is out of reach
+  const back = E.step(L, E.step(L, b.s, 1, -1).s, 1, 1); // off the pump and on again: down
+  assert.strictEqual(E.levelOf(L, back.s, 1), 0);
+});
+test('levels: a chamber that starts high, and two pumps arriving at once cancel', () => {
+  const [L, s] = setup(['.H1'], [{ x: 1, y: 0, d: 'R', g: 0 }]);
+  assert.strictEqual(E.step(L, s, 0, -1), null); // high chamber, low canal
+  assert.ok(E.step(L, s, 0, 1));
+  const [L2, s2] = setup(['LL', 'PP', '..'], [{ x: 0, y: 2, d: 'U', g: 0 }, { x: 1, y: 2, d: 'U', g: 0 }]);
+  const r = E.step(L2, s2, 0, 1);
+  assert.deepStrictEqual([pos(L2, r.s, 0), pos(L2, r.s, 1)], [[0, 1], [1, 1]]);
+  assert.ok(!(r.ev & E.EV.LOCK) && E.levelOf(L2, r.s, 0) === 0); // two arrivals: no change
+});
+test('levels: a pump with no chamber, or a chamber that starts both ways, is refused', () => {
+  assert.throws(() => setup(['.P.'], [{ x: 0, y: 0, d: 'R', g: 0 }]), /touches no lock chamber/);
+  assert.throws(() => setup(['LH', '..'], [{ x: 0, y: 1, d: 'R', g: 0 }]), /both low and high/);
+});
+test('levels: the chamber level is part of the state', () => {
+  const [La, a] = setup(['.L1', '.P.'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  const [Lb, b] = setup(['.H1', '.P.'], [{ x: 0, y: 0, d: 'R', g: 0 }]);
+  assert.notStrictEqual(E.key(a), E.key(b));
+  assert.strictEqual(a.length, La.len);
+});
+test('levels: solver2 agrees with breadth-first search on random boards with locks', () => {
+  const [solved, unsolved] = agreeOnRandom(7, rnd => {
+    const w = 5 + (rnd() * 2 | 0), h = 3 + (rnd() * 2 | 0), g = Array.from({ length: h }, () => Array(w).fill('.'));
+    for (let k = 0; k < 2 + (rnd() * 3 | 0); k++) g[rnd() * h | 0][rnd() * w | 0] = rnd() < .7 ? '1' : '#';
+    const cx = 1 + (rnd() * (w - 2) | 0), cy = rnd() * h | 0;
+    g[cy][cx] = rnd() < .8 ? 'L' : 'H';
+    const mark = g[cy][cx], px = cx, py = cy + (cy + 1 < h ? 1 : -1);
+    g[py][px] = rnd() < .8 ? 'P' : 'Q';
+    if (rnd() < .5 && g[cy][cx + 1] === '.') g[cy][cx + 1] = mark;
+    return g;
+  }, 400);
+  assert.ok(solved > 20 && unsolved > 5, `solved ${solved}, unsolved ${unsolved}`);
+});
+test('pred: complete on random boards with silt, locks, gates, whirlpools and currents (every forward edge is found)', () => {
+  const S = require('./solver2.js'), A = require('./analyze.js');
+  let seed = 4242; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
+  let checked = 0, boards = 0;
+  for (let t = 0; t < 80; t++) {
+    const w = 5 + (rnd() * 2 | 0), h = 4 + (rnd() * 2 | 0), g = Array.from({ length: h }, () => Array(w).fill('.'));
+    for (let k = 0; k < 2 + (rnd() * 3 | 0); k++) g[rnd() * h | 0][rnd() * w | 0] = ['#', 'C', 'C', '1', 'R', '>', 'K', 'G'][rnd() * 8 | 0];
+    const cx = rnd() * w | 0, cy = rnd() * h | 0;
+    if (rnd() < .6 && g[cy][cx] === '.') { g[cy][cx] = rnd() < .5 ? 'L' : 'H'; const py = cy + (cy + 1 < h ? 1 : -1); if (g[py][cx] === '.') g[py][cx] = 'P'; else g[cy][cx] = '.'; }
+    const free = []; g.forEach((r, y) => r.forEach((c, x) => { if (c === '.') free.push([x, y]); }));
+    if (free.length < 6) continue;
+    free.sort(() => rnd() - .5);
+    const boats = [0, 1, 2].map(i => ({ x: free[i][0], y: free[i][1], d: 'URDL'[rnd() * 4 | 0], g: i, tx: free[3 + i][0], ty: free[3 + i][1] }));
+    if (rnd() < .5) boats[1].g = 0;
+    let L; try { L = E.parse({ grid: g.map(r => r.join('')), blocks: boats }); } catch (e) { continue; }
+    const s0 = E.initState(L), G = A.explore(L, s0, 20000);
+    if (!G) continue;
+    boards++;
+    const fwd = new Map();
+    G.states.forEach((st, i) => { for (let k = 0; k < G.edges[i].length; k += 4) { const j = G.edges[i][k]; if (!fwd.has(j)) fwd.set(j, new Set()); fwd.get(j).add(E.key(st) + '|' + G.edges[i][k + 1] + '|' + G.edges[i][k + 2]); } });
+    for (let j = 0; j < G.states.length; j += Math.max(1, (G.states.length / 60) | 0)) {
+      const got = new Set(S.pred(L, G.states[j]).map(p => E.key(p.s) + '|' + p.rep + '|' + p.sign));
+      checked++;
+      for (const k of fwd.get(j) || []) assert.ok(got.has(k), `board ${t}: pred misses an edge into state ${j}`);
+    }
+  }
+  assert.ok(boards > 30 && checked > 500, `boards ${boards}, states ${checked}`);
+});
 console.log(`${passed} tests passed`);

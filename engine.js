@@ -44,11 +44,23 @@
  *   its bow points (it does not turn). The pull passes over boats but not through walls, closed gates or
  *   lowered bridges; two buoys equally near cancel out. A long boat feels it with either half and moves
  *   whole. Mines and sharks in the way wreck it as usual.
- * - Order of a move: the group moves, tile effects, currents carry, bridges flip, ferries and sharks step.
+ * - Silt channels 'C': open water that silts up behind the boats. A boat may sail onto a 'C' cell like onto any
+ *   water; when a move leaves such a cell with nobody on it (a boat that follows into it in the same move keeps it
+ *   open), it silts up for good and is a wall from then on. The silted cells are bits in the state. A silt
+ *   channel is never a start or a berth (a boat on it would hide it).
+ * - Water levels (the great canal): every water cell lies at level 0 or 1. '.' and everything else is level 0, '1'
+ *   is raised water (level 1). A boat can only sail from a cell into a neighbour of the same level, so a raised
+ *   basin is a wall to the low canal. 'L' and 'H' are lock chambers: all the chamber cells that touch form one
+ *   chamber, which stands low ('L', level 0) or high ('H', level 1) at the start and carries its boats up or down.
+ *   'P' (a pump, at level 0) and 'Q' (a pump at level 1) turn the chamber they touch: when a boat arrives on one,
+ *   that chamber changes level after the move (two arrivals at once cancel). A chamber's level is one bit of
+ *   the state. Levels are read at the start of a move, so no boat crosses with a chamber while it changes.
+ * - Order of a move: the group moves, tile effects, currents carry, bridges flip, ferries and sharks step, then
+ *   the pumps turn their chambers and the silt closes behind whoever left it.
  * - Win: every block (ferries excepted) is on its own target.
  *
  * STATE: Int16Array [pos 0..n-1, dir 0..n-1, group 0..n-1, (bridge phase, only if the level has
- * bridges)]; pos of a long boat is its bow; group label = smallest block index in it; a ferry is its
+ * bridges), (silt words: bit k = the k-th 'C' cell in reading order has silted up), (one word: bit c = lock chamber c is high)]; pos of a long boat is its bow; group label = smallest block index in it; a ferry is its
  * own group.
  */
 (function (root, factory) {
@@ -58,9 +70,9 @@
   'use strict';
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const DIRS = 'URDL';
-  const FLOOR = 0, WALL = 1, ROT = 2, SPLIT = 3, GATE = 4, SWITCH = 5, CUR = 6, BRIDGE = 10, MINE = 11, BUOY = 12; // CUR..CUR+3 = currents U R D L
-  const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE, '*': MINE, 'O': BUOY, 'x': WALL };
-  const EV = { SLIP: 1, BLOCK: 2, GATE: 4, ROT: 8, SPLIT: 16, CURRENT: 32, BRIDGE: 64, FERRY: 128, LONG: 256, MAGNET: 512 };
+  const FLOOR = 0, WALL = 1, ROT = 2, SPLIT = 3, GATE = 4, SWITCH = 5, CUR = 6, BRIDGE = 10, MINE = 11, BUOY = 12, SILT = 13, LOCK = 14, PUMP = 15; // CUR..CUR+3 = currents U R D L
+  const TILE = { '.': FLOOR, '#': WALL, 'R': ROT, 'S': SPLIT, 'G': GATE, 'K': SWITCH, '^': CUR, '>': CUR + 1, 'v': CUR + 2, '<': CUR + 3, 'B': BRIDGE, '*': MINE, 'O': BUOY, 'x': WALL, 'C': SILT, '1': FLOOR, 'L': LOCK, 'H': LOCK, 'P': PUMP, 'Q': PUMP };
+  const EV = { SLIP: 1, BLOCK: 2, GATE: 4, ROT: 8, SPLIT: 16, CURRENT: 32, BRIDGE: 64, FERRY: 128, LONG: 256, MAGNET: 512, SILT: 1024, LOCK: 2048 };
   const isCur = t => t >= CUR && t < CUR + 4;
 
   function parse(level) {
@@ -79,7 +91,40 @@
     level.blocks.forEach((b, i) => { if (b.f || b.sh) { ferry[i] = 1; tgt[i] = -1; } else tgt[i] = b.ty * w + b.tx; if (b.sh) shark[i] = 1; if (b.l === 2) long[i] = 1; });
     const hasBridge = cells.includes(BRIDGE), hasFerry = ferry.includes(1), hasCur = cells.some(t => t >= CUR && t < CUR + 4);
     const hasBuoy = cells.includes(BUOY);
-    return { w, h, n, cells, tgt, ferry, shark, hasBuoy, moves: hasBuoy ? [1, -1, 0] : [1, -1], boom: null, hasShark: shark.includes(1), long, hasLong: long.includes(1), hasBridge, hasFerry, hasCur, len: 3 * n + (hasBridge ? 1 : 0), occ: new Int16Array(w * h).fill(-1), level };
+    const siltIdx = new Int16Array(w * h).fill(-1), siltCells = [];
+    for (let q = 0; q < w * h; q++) if (cells[q] === SILT) { siltIdx[q] = siltCells.length; siltCells.push(q); }
+    const nC = siltCells.length, siltAt = 3 * n + (hasBridge ? 1 : 0), words = Math.ceil(nC / 15);
+    // water levels: fixed level of every cell, lock chambers (touching 'L'/'H' cells) and the chambers each pump turns
+    const lvl = new Uint8Array(w * h), comp = new Int8Array(w * h).fill(-1), pumpComps = new Map();
+    let lockStart = 0, nComp = 0;
+    for (let q = 0; q < w * h; q++) { const ch = grid[(q / w) | 0][q % w]; if (ch === '1' || ch === 'Q') lvl[q] = 1; }
+    for (let q = 0; q < w * h; q++) {
+      if (cells[q] !== LOCK || comp[q] >= 0) continue;
+      if (nComp >= 15) throw new Error('more than 15 lock chambers');
+      const high = grid[(q / w) | 0][q % w] === 'H', stack = [q]; comp[q] = nComp;
+      while (stack.length) {
+        const p = stack.pop(), x = p % w, y = (p / w) | 0;
+        for (let d = 0; d < 4; d++) {
+          const nx = x + DX[d], ny = y + DY[d];
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const r = ny * w + nx;
+          if (cells[r] !== LOCK || comp[r] >= 0) continue;
+          if ((grid[ny][nx] === 'H') !== high) throw new Error('a lock chamber starts both low and high');
+          comp[r] = nComp; stack.push(r);
+        }
+      }
+      if (high) lockStart |= 1 << nComp;
+      nComp++;
+    }
+    for (let q = 0; q < w * h; q++) {
+      if (cells[q] !== PUMP) continue;
+      const x = q % w, y = (q / w) | 0, set = new Set();
+      for (let d = 0; d < 4; d++) { const nx = x + DX[d], ny = y + DY[d]; if (nx >= 0 && ny >= 0 && nx < w && ny < h && comp[ny * w + nx] >= 0) set.add(comp[ny * w + nx]); }
+      if (!set.size) throw new Error('a pump touches no lock chamber');
+      pumpComps.set(q, [...set].reduce((m, c) => m | (1 << c), 0));
+    }
+    const hasLocks = nComp > 0, lockAt = siltAt + words, hasLevels = hasLocks || lvl.includes(1);
+    return { w, h, n, hasLocks, hasLevels, lvl, comp, pumpComps, lockAt, lockStart, hasSilt: nC > 0, siltIdx, siltCells, siltAt, cells, tgt, ferry, shark, hasBuoy, moves: hasBuoy ? [1, -1, 0] : [1, -1], boom: null, hasShark: shark.includes(1), long, hasLong: long.includes(1), hasBridge, hasFerry, hasCur, len: 3 * n + (hasBridge ? 1 : 0) + words + (hasLocks ? 1 : 0), occ: new Int16Array(w * h).fill(-1), level };
   }
 
   function canon(n, s) {
@@ -97,6 +142,7 @@
       s[i] = b.y * L.w + b.x; s[n + i] = DIRS.indexOf(b.d); s[2 * n + i] = b.g;
     });
     canon(n, s);
+    if (L.hasLocks) s[L.lockAt] = L.lockStart;
     return s;
   }
 
@@ -109,6 +155,12 @@
 
   // Bridges are up (passable) when the phase is 0.
   function bridgeUp(L, s) { return !L.hasBridge || s[3 * L.n] === 0; }
+
+  // Has the silt channel at cell q closed? (the state keeps 15 cells per word)
+  function silted(L, s, q) { const k = L.siltIdx[q]; return k >= 0 && (s[L.siltAt + ((k / 15) | 0)] >> (k % 15) & 1) === 1; }
+
+  // The water level of cell q (0 or 1): fixed, or that of its lock chamber
+  function levelOf(L, s, q) { const c = L.comp[q]; return c >= 0 ? (s[L.lockAt] >> c) & 1 : L.lvl[q]; }
 
   // The cell under the stern of block i (-1 for a short boat). A long boat never turns.
   function rear(L, s, i) {
@@ -135,7 +187,7 @@
             if (k < dist) { dist = k; best = d; tie = false; } else if (k === dist && d !== best) tie = true;
             break;
           }
-          if (t === WALL || (t === GATE && !open) || (t === BRIDGE && !up)) break;
+          if (t === WALL || (t === GATE && !open) || (t === BRIDGE && !up) || (L.hasSilt && silted(L, s, y * w + x))) break;
         }
       }
     }
@@ -190,7 +242,7 @@
       const x = p % w + dx, y = ((p / w) | 0) + dy;
       if (x < 0 || y < 0 || x >= w || y >= h) return -1;
       const q = y * w + x, t = c[q];
-      return t === WALL || t === BUOY || (t === GATE && !isOpen) || (t === BRIDGE && !isUp) ? -1 : q;
+      return t === WALL || t === BUOY || (t === GATE && !isOpen) || (t === BRIDGE && !isUp) || (t === SILT && silted(L, s, q)) || (L.hasLevels && levelOf(L, s, p) !== levelOf(L, s, q)) ? -1 : q;
     };
     const mv = new Uint8Array(n), dst = new Int16Array(n).fill(-1);
     const a1 = new Int16Array(n).fill(-1), a2 = new Int16Array(n).fill(-1), v1 = new Int16Array(n).fill(-1), v2 = new Int16Array(n).fill(-1);
@@ -227,7 +279,7 @@
     if (stuck && size > 1) ev |= EV.SLIP;
     if (sign === 0) ev |= EV.MAGNET;
     const ns = s.slice();
-    let split = false;
+    let split = false, lockFlip = 0;
     // block i's bow is now at p; e (and e2) are the cells it has just entered
     const arrive = (i, p, e, e2) => {
       ns[i] = p;
@@ -240,7 +292,8 @@
         else if (t === SPLIT) {
           let sz = 0; for (let j = 0; j < n; j++) if (ns[o + j] === ns[o + i]) sz++;
           if (sz > 1) { ns[o + i] = 64 + i; split = true; ev |= EV.SPLIT; }
-        } else if (t === GATE) ev |= EV.GATE;
+        } else if (t === PUMP) lockFlip ^= L.pumpComps.get(q) || 0;
+        else if (t === GATE) ev |= EV.GATE;
         else if (t === BRIDGE) ev |= EV.BRIDGE;
       }
     };
@@ -266,7 +319,7 @@
         const bx = back % w + dx, by = ((back / w) | 0) + dy, fx = front % w + dx, fy = ((front / w) | 0) + dy;
         if (bx < 0 || by < 0 || bx >= w || by >= h || fx < 0 || fy < 0 || fx >= w || fy >= h) continue;
         const nbp = back + dx + dy * w;
-        const shut = q => { const t = c[q]; return t === WALL || t === BUOY || (t === GATE && !openNow) || (t === BRIDGE && !up); };
+        const shut = q => { const t = c[q]; return t === WALL || t === BUOY || (t === GATE && !openNow) || (t === BRIDGE && !up) || (t === SILT && silted(L, s, q)) || (L.hasLevels && levelOf(L, s, q) !== levelOf(L, s, front)); };
         let blockedByTile = false;
         const enter = [];
         for (const q of [nfp, nbp]) if (q !== front && q !== back) { if (shut(q)) blockedByTile = true; enter.push(q); }
@@ -315,7 +368,22 @@
         if (fm[i]) ns[i] = fd[i]; else ns[n + i] = (ns[n + i] + 2) & 3;
       }
     }
-    return { s: ns, ev };
+    if (lockFlip) { ns[L.lockAt] ^= lockFlip; ev |= EV.LOCK; }
+    // the silt closes behind whoever left it
+    let closed = null;
+    if (L.hasSilt) {
+      const before = new Set(), after = new Set();
+      for (let i = 0; i < n; i++) {
+        before.add(s[i]); after.add(ns[i]);
+        if (long[i]) { before.add(rear(L, s, i)); after.add(rear(L, ns, i)); }
+      }
+      for (let k = 0; k < L.siltCells.length; k++) {
+        const q = L.siltCells[k], wd = L.siltAt + ((k / 15) | 0);
+        if (!(ns[wd] >> (k % 15) & 1) && before.has(q) && !after.has(q)) { ns[wd] |= 1 << (k % 15); (closed = closed || []).push(q); }
+      }
+      if (closed) ev |= EV.SILT;
+    }
+    return { s: ns, ev, silt: closed };
   }
 
   function isWin(L, s) {
@@ -354,5 +422,5 @@
   function parseMove(m) { const c = m[m.length - 1]; return [parseInt(m, 10), c === '-' ? -1 : c === 'o' ? 0 : 1]; }
 
   return { DX, DY, DIRS, FLOOR, WALL, ROT, SPLIT, GATE, SWITCH, CUR, BRIDGE, MINE, BUOY, EV, isCur, pull,
-    parse, initState, canon, reps, rear, gateOpen, bridgeUp, step, isWin, key, solve, parseMove };
+    parse, initState, canon, reps, rear, gateOpen, bridgeUp, silted, levelOf, SILT, LOCK, PUMP, step, isWin, key, solve, parseMove };
 }));

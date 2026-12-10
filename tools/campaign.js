@@ -37,6 +37,20 @@ const DISTRICTS = {
   15: D('the last light', { tiles: ['G', 'K', '*', 'R', 'S', 'O', ...CUR], shark: 1, long: 2, boats: [3, 6], w: [6, 7], walls: 8 }),
   // for the 100-level classic set (tools/classic-pick.js): plain ropes, and a harbour of every steady piece
   16: D('ropes', { tiles: [], boats: [2, 4], walls: 5, w: [5, 6], h: [5, 7] }),
+  // wider basins for the 100-level classic set: the board grows with the journey (tools/classic-pick.js)
+  18: D('open ropes', { tiles: [], boats: [3, 5], walls: 9, w: [7, 8], h: [7, 8] }),
+  19: D('wide locks', { tiles: ['G', 'K', 'R'], boats: [3, 5], walls: 10, w: [7, 8], h: [7, 9] }),
+  20: D('grand harbour', { tiles: ['G', 'K', 'R', 'S', ...CUR], long: 2, boats: [3, 5], w: [7, 9], h: [8, 9], walls: 13 }),
+  21: D('wide cutters', { tiles: ['S', 'G', 'K'], need: ['S'], boats: [3, 5], walls: 10, w: [7, 8], h: [7, 9] }),
+  22: D('wide currents', { tiles: CUR, need: ['cur'], long: 1, boats: [3, 5], walls: 10, w: [7, 8], h: [7, 9] }),
+  23: D('wide barges', { tiles: ['G', 'K'], long: 2, need: ['long'], boats: [3, 5], walls: 10, w: [7, 8], h: [7, 9] }),
+  // deep boards for the 50-level classic set (tools/elite-pick.js): wide, many boats, every piece, searched
+  // far beyond what the lighter districts reach (deep: bigger caps in the score and in the search)
+  30: D('deep locks', { tiles: ['G', 'K', 'R', 'S'], boats: [4, 6], long: 2, walls: 14, w: [8, 10], h: [8, 10], deep: 1 }),
+  31: D('deep currents', { tiles: ['G', 'K', 'R', 'S', ...CUR], boats: [4, 6], long: 2, walls: 13, w: [8, 10], h: [8, 10], deep: 1 }),
+  32: D('deep minefield', { tiles: ['*', 'G', 'K', 'R', 'S', ...CUR], boats: [4, 6], long: 2, need: ['mine'], walls: 12, w: [8, 9], h: [8, 9], deep: 1 }),
+  33: D('deep sharks', { tiles: ['*', 'G', 'K', ...CUR], boats: [4, 5], long: 1, shark: 1, need: ['shark'], walls: 12, w: [8, 9], h: [8, 9], deep: 1 }),
+  34: D('deep bridges', { tiles: ['B', 'O', 'G', 'K', 'R'], boats: [4, 5], long: 1, ferry: 1, need: ['B'], walls: 12, w: [8, 9], h: [8, 9], deep: 1 }),
   17: D('harbour', { tiles: ['G', 'K', 'R', 'S', ...CUR], long: 2, boats: [3, 5], w: [6, 7], h: [6, 7], walls: 7 }),
 };
 
@@ -148,10 +162,11 @@ function maker(S, R) {
 }
 
 const levelOf = B => ({ grid: B.grid.map(r => r.join('')), blocks: B.blocks.map(b => (b.f || b.sh ? { ...b } : { ...b, tx: b.x, ty: b.y })) });
-const scoreOf = (an, specials) => Math.min(an.len, 55) - 1.5 * Math.max(0, an.len - 65) + 2 * Math.min(an.features.switches, 30)
+let DEEP = false; // set by harvest() for the deep districts: the score keeps rewarding length and group changes much further
+const scoreOf = (an, specials) => Math.min(an.len, DEEP ? 130 : 55) - 1.5 * Math.max(0, an.len - (DEEP ? 150 : 65)) + 2 * Math.min(an.features.switches, DEEP ? 60 : 30)
   + 16 * Math.log10(an.features.effort + 1) + 5 * Math.log10(an.features.states) + 4 * Math.min(4, an.features.groups)
   - specials - (an.greedy ? 25 : 0) - Math.min(25, an.random40 * 500)
-  + 9 * Math.min(an.features.rise, 6) + 2 * Math.min(an.features.regress, 8);
+  + 9 * Math.min(an.features.rise, DEEP ? 9 : 6) + 2 * Math.min(an.features.regress, 8);
 
 // the best target arrangement of a board, with its analysis
 let TRY = 3; // target arrangements tried per board
@@ -197,9 +212,10 @@ const rec = (lin, e) => ({ lin, level: e.level, len: e.an.len, sw: e.an.features
   states: e.an.features.states, groups: e.an.features.groups, rise: e.an.features.rise, regress: e.an.features.regress, greedy: e.an.greedy, random40: +e.an.random40.toFixed(4) });
 
 function harvest(ch, seed, minutes) {
-  const S = DISTRICTS[ch], R = rng(seed * 7919 + ch * 104729), M = maker(S, R), t0 = Date.now(), out = [], cap = ch >= 14 ? 60000 : 36000;
+  const S = DISTRICTS[ch], R = rng(seed * 7919 + ch * 104729), M = maker(S, R), t0 = Date.now(), out = [], cap = S.deep ? 600000 : ch >= 18 ? 80000 : ch >= 14 ? 60000 : 36000;
   const file = path.join(POOLS, `c${ch}-${seed}.json`), left = () => Date.now() - t0 < minutes * 60000;
   fs.mkdirSync(POOLS, { recursive: true });
+  DEEP = !!S.deep;
   let lin = 0;
   while (left()) {
     lin++;
@@ -212,7 +228,7 @@ function harvest(ch, seed, minutes) {
     }
     if (!cur) continue;
     let since = 0, lastKept = 0;
-    while (since < 160 && left()) {
+    while (since < (DEEP ? 260 : 160) && left()) {
       const C = M.mutate(B); if (!C) { since++; continue; }
       const e = evaluate(C, cap);
       if (e && e.score >= cur.score) {
@@ -281,7 +297,7 @@ function introduce(ch, S, used) {
 // The harvest has no level close to what was asked: climb from fresh boards and stop on the way up, as
 // soon as the solution is the asked length.
 function find(ch, S, used, T, seconds) {
-  const R = rng(7777 * ch + 31 * T.len + T.sw), M = maker(S, R), t0 = Date.now(), cap = ch >= 14 ? 60000 : 36000;
+  const R = rng(7777 * ch + 31 * T.len + T.sw), M = maker(S, R), t0 = Date.now(), cap = ch >= 18 ? 80000 : ch >= 14 ? 60000 : 36000;
   let best = null;
   const cost = (len, sw, rise) => Math.abs(len - T.len) / 4 + Math.abs(sw - T.sw) / 2 + 1.5 * Math.max(0, T.rise - rise);
   while (Date.now() - t0 < seconds * 1000 && !(best && best.cost <= 0.8)) {
@@ -406,10 +422,11 @@ async function main() {
   if (hi >= 0) return harvest(+ARGS[hi + 1], +ARGS[hi + 2], +ARGS[hi + 3]);
   if (!ARGS.includes('--build')) {
     // a fresh harvest replaces the old files of the districts it covers
-    for (const f of fs.existsSync(POOLS) ? fs.readdirSync(POOLS) : []) if (!ONLY || ONLY.includes(+(f.match(/^c(\d+)-/) || [])[1])) fs.rmSync(path.join(POOLS, f), { force: true });
+    for (const f of fs.existsSync(POOLS) ? fs.readdirSync(POOLS) : []) if (/^c\d+-\d+\.json$/.test(f) && (!ONLY || ONLY.includes(+(f.match(/^c(\d+)-/) || [])[1]))) fs.rmSync(path.join(POOLS, f), { force: true });
     await harvestAll(flag('--jobs', 9), flag('--minutes', 9));
   }
-  build();
+  if (ARGS.includes('--legacy')) build();
+  else require('child_process').execFileSync(process.execPath,[path.join(__dirname,'elite-pick.js')],{stdio:'inherit'});
 }
 module.exports = { DISTRICTS, target, writeGameLevels, berthHidden, clean, maker, evaluate, rng };
 if (require.main === module) main().catch(e => { process.stderr.write(e.stack + '\n'); process.exit(1); });

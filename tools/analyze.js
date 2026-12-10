@@ -308,6 +308,14 @@ function tileProblems(level, len, cap = 80000) {
     const r = solveLen(withGrid(level, (cc, xx, yy) => (xx === x && yy === y ? '.' : cc)), cap);
     if (r === len || r === -2) bad.push(`${c}@${x},${y} decorative`);
   }));
+  if (level.grid.some(r => /[1LHPQ]/.test(r))) { // water levels must change the puzzle: on one flat level it is easier or different
+    const flat = solveLen(withGrid(level, c => ('1LHPQ'.includes(c) ? '.' : c)), cap);
+    if (flat === len || flat === -2) bad.push('levels: on flat water it changes nothing');
+  }
+  if (level.grid.some(r => r.includes('C'))) { // a silt channel must change the puzzle: as plain water it is easier or different
+    const plain = solveLen(withGrid(level, c => (c === 'C' ? '.' : c)), cap);
+    if (plain === len || plain === -2) bad.push('silt: as open water it changes nothing');
+  }
   if (level.grid.some(r => r.includes('G'))) {
     const open = solveLen(withGrid(level, c => (c === 'G' ? '.' : c)), cap);
     const shut = solveLen(withGrid(level, c => (c === 'G' ? '#' : c)), cap);

@@ -32,7 +32,7 @@ function verify(level) {
   let rope = false;
   if (new Set(level.barges.map(b => b.g)).size < level.barges.length) {
     const free = G2.explore(P, start, 4e6, true);
-    rope = true;
+    rope = !!free;
     if (free) for (let i = 0; i < free.N; i++) if (G2.config(free, i) === gc) { rope = false; break; }
   }
   const { path: _, ...rest } = m;

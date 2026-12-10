@@ -3,21 +3,21 @@
   3  moves  5 (limit 8)  groups changes -  effort      -  rise -  states -  random -  D 0.0    [slip]
   4  moves  7 (limit 10)  groups changes -  effort      -  rise -  states -  random -  D 0.0    [groups]
   5  moves  8 (limit 10)  groups changes 1  effort     37  rise 0  states 55  random 2.9%  D 10.9  
-  6  moves  9 (limit 11)  groups changes 1  effort     42  rise 0  states 76  random 1.5%  D 11.3  
-  7  moves  8 (limit 10)  groups changes 1  effort     29  rise 2  states 44  random 2.1%  D 11.4  
-  8  moves 10 (limit 12)  groups changes 1  effort     38  rise 0  states 42  random 0.9%  D 11.5  
-  9  moves  8 (limit 10)  groups changes 1  effort     39  rise 2  states 65  random 0.2%  D 11.7  
- 10  moves  7 (limit 9)  groups changes 2  effort     30  rise 0  states 55  random 0.3%  D 11.7  
- 11  moves 11 (limit 13)  groups changes 1  effort     43  rise 0  states 105  random 0.7%  D 11.8  
- 12  moves  7 (limit 9)  groups changes 2  effort     26  rise 1  states 42  random 0.7%  D 11.9  
- 13  moves  9 (limit 11)  groups changes 1  effort     28  rise 3  states 49  random 2.1%  D 12.0  
- 14  moves  8 (limit 10)  groups changes 1  effort     40  rise 3  states 60  random 0.3%  D 12.1  
- 15  moves  8 (limit 10)  groups changes 1  effort     40  rise 3  states 51  random 0.2%  D 12.1  
- 16  moves  8 (limit 10)  groups changes 1  effort     58  rise 2  states 80  random 0.7%  D 12.1  
- 17  moves  9 (limit 11)  groups changes 1  effort     34  rise 3  states 60  random 0.1%  D 12.2  
- 18  moves  9 (limit 11)  groups changes 2  effort     33  rise 0  states 60  random 0.0%  D 12.4  
- 19  moves  8 (limit 10)  groups changes 2  effort     48  rise 0  states 79  random 0.5%  D 12.5  
- 20  moves 12 (limit 14)  groups changes 1  effort     69  rise 2  states 91  random 0.3%  D 13.2  
+  6  moves  8 (limit 10)  groups changes 1  effort     36  rise 1  states 40  random 1.9%  D 11.3  
+  7  moves  9 (limit 11)  groups changes 1  effort     42  rise 0  states 76  random 1.5%  D 11.3  
+  8  moves  8 (limit 10)  groups changes 1  effort     29  rise 2  states 44  random 2.1%  D 11.4  
+  9  moves 10 (limit 12)  groups changes 1  effort     38  rise 0  states 42  random 0.9%  D 11.5  
+ 10  moves  8 (limit 10)  groups changes 1  effort     37  rise 2  states 45  random 1.7%  D 11.6  
+ 11  moves  8 (limit 10)  groups changes 1  effort     39  rise 2  states 65  random 0.2%  D 11.7  
+ 12  moves  7 (limit 9)  groups changes 2  effort     30  rise 0  states 55  random 0.3%  D 11.7  
+ 13  moves 10 (limit 12)  groups changes 1  effort     48  rise 0  states 91  random 0.6%  D 11.7  
+ 14  moves 11 (limit 13)  groups changes 1  effort     43  rise 0  states 105  random 0.7%  D 11.8  
+ 15  moves  9 (limit 11)  groups changes 1  effort     49  rise 1  states 80  random 0.9%  D 11.9  
+ 16  moves  7 (limit 9)  groups changes 2  effort     26  rise 1  states 42  random 0.7%  D 11.9  
+ 17  moves  9 (limit 11)  groups changes 1  effort     28  rise 3  states 49  random 2.1%  D 12.0  
+ 18  moves  8 (limit 10)  groups changes 1  effort     40  rise 3  states 60  random 0.3%  D 12.1  
+ 19  moves 10 (limit 12)  groups changes 1  effort     66  rise 1  states 101  random 0.7%  D 12.4  
+ 20  moves 10 (limit 12)  groups changes 1  effort     47  rise 4  states 50  random 0.5%  D 13.1  
  21  moves  9 (limit 11)  groups changes 6  effort     59  rise 1  states 162  random 0.1%  D 16.0  gate  [gate]
  22  moves 10 (limit 12)  groups changes 3  effort     27  rise 2  states 46  random 0.1%  D 14.0  gate
  23  moves 17 (limit 20)  groups changes 1  effort    167  rise 0  states 355  random 0.0%  D 14.3  gate
@@ -28,16 +28,16 @@
  28  moves 16 (limit 19)  groups changes 3  effort     71  rise 0  states 199  random 0.0%  D 15.4  gate
  29  moves 10 (limit 12)  groups changes 5  effort     71  rise 0  states 300  random 0.1%  D 15.6  gate
  30  moves 15 (limit 18)  groups changes 4  effort     56  rise 0  states 396  random 0.0%  D 15.7  gate
- 31  moves 14 (limit 17)  groups changes 3  effort     68  rise 2  states 200  random 0.0%  D 15.8  gate
- 32  moves 19 (limit 22)  groups changes 2  effort    160  rise 0  states 613  random 0.0%  D 15.8  gate
- 33  moves 14 (limit 17)  groups changes 4  effort     75  rise 0  states 665  random 0.0%  D 15.9  gate
- 34  moves 13 (limit 15)  groups changes 4  effort     47  rise 2  states 148  random 0.0%  D 15.9  gate
- 35  moves 13 (limit 15)  groups changes 5  effort     53  rise 0  states 671  random 0.0%  D 15.9  gate
- 36  moves 13 (limit 15)  groups changes 4  effort     63  rise 2  states 182  random 0.0%  D 16.2  gate
- 37  moves 21 (limit 25)  groups changes 2  effort    213  rise 0  states 480  random 0.0%  D 16.3  gate
- 38  moves 15 (limit 18)  groups changes 3  effort     75  rise 3  states 193  random 0.0%  D 16.4  gate
- 39  moves 15 (limit 18)  groups changes 3  effort    338  rise 0  states 679  random 0.0%  D 17.0  gate
- 40  moves 19 (limit 22)  groups changes 3  effort    402  rise 0  states 735  random 0.0%  D 17.7  gate
+ 31  moves 19 (limit 22)  groups changes 2  effort    160  rise 0  states 613  random 0.0%  D 15.8  gate
+ 32  moves 14 (limit 17)  groups changes 4  effort     75  rise 0  states 665  random 0.0%  D 15.9  gate
+ 33  moves 13 (limit 15)  groups changes 5  effort     53  rise 0  states 671  random 0.0%  D 15.9  gate
+ 34  moves 17 (limit 20)  groups changes 4  effort     52  rise 0  states 222  random 0.0%  D 15.9  gate
+ 35  moves 17 (limit 20)  groups changes 4  effort     59  rise 0  states 781  random 0.0%  D 16.1  gate
+ 36  moves 18 (limit 21)  groups changes 3  effort     76  rise 1  states 240  random 0.0%  D 16.1  gate
+ 37  moves 15 (limit 18)  groups changes 4  effort     88  rise 0  states 291  random 0.0%  D 16.2  gate
+ 38  moves 13 (limit 15)  groups changes 4  effort     63  rise 2  states 182  random 0.0%  D 16.2  gate
+ 39  moves 15 (limit 18)  groups changes 4  effort     99  rise 1  states 240  random 0.0%  D 16.7  gate
+ 40  moves 18 (limit 21)  groups changes 5  effort     97  rise 0  states 247  random 0.0%  D 17.3  gate
  41  moves  8 (limit 10)  groups changes 2  effort      9  rise 0  states 200  random 0.5%  D 10.8  rot  [rot]
  42  moves  9 (limit 11)  groups changes 3  effort    205  rise 0  states 422  random 0.0%  D 15.2  rot
  43  moves 21 (limit 25)  groups changes 4  effort    147  rise 4  states 538  random 0.0%  D 18.9  gate rot
@@ -49,52 +49,52 @@
  49  moves 18 (limit 21)  groups changes 5  effort    895  rise 1  states 2074  random 0.0%  D 20.1  rot
  50  moves 22 (limit 26)  groups changes 6  effort    539  rise 0  states 938  random 0.0%  D 20.1  gate rot
  51  moves  7 (limit 9)  groups changes 2  effort      9  rise 0  states 40  random 4.1%  D 10.5  split  [split]
- 52  moves 17 (limit 20)  groups changes 7  effort    385  rise 0  states 4088  random 0.0%  D 19.6  split
- 53  moves 19 (limit 22)  groups changes 4  effort    774  rise 3  states 906  random 0.0%  D 20.2  split
- 54  moves 21 (limit 25)  groups changes 5  effort    392  rise 3  states 580  random 0.0%  D 20.2  split
- 55  moves 18 (limit 21)  groups changes 7  effort    761  rise 0  states 4244  random 0.0%  D 20.5  split
- 56  moves 19 (limit 22)  groups changes 6  effort    396  rise 4  states 562  random 0.0%  D 20.8  split
- 57  moves 24 (limit 28)  groups changes 5  effort    551  rise 3  states 1014  random 0.0%  D 20.9  split
- 58  moves 18 (limit 21)  groups changes 9  effort    901  rise 0  states 4068  random 0.0%  D 21.3  split
- 59  moves 20 (limit 23)  groups changes 8  effort   1340  rise 0  states 4284  random 0.0%  D 21.7  split
- 60  moves 29 (limit 34)  groups changes 9  effort    942  rise 0  states 3946  random 0.0%  D 22.5  split
+ 52  moves 23 (limit 27)  groups changes 4  effort    388  rise 0  states 6068  random 0.0%  D 18.8  gate split
+ 53  moves 20 (limit 23)  groups changes 8  effort    219  rise 0  states 1434  random 0.0%  D 19.7  split
+ 54  moves 16 (limit 19)  groups changes 7  effort    325  rise 2  states 722  random 0.0%  D 20.0  split
+ 55  moves 19 (limit 22)  groups changes 4  effort    250  rise 6  states 450  random 0.0%  D 20.0  split
+ 56  moves 21 (limit 25)  groups changes 9  effort    357  rise 0  states 6795  random 0.0%  D 20.7  split
+ 57  moves 17 (limit 20)  groups changes 6  effort    608  rise 3  states 843  random 0.0%  D 20.7  split
+ 58  moves 23 (limit 27)  groups changes 6  effort    855  rise 0  states 1544  random 0.0%  D 20.7  split
+ 59  moves 18 (limit 21)  groups changes 9  effort    901  rise 0  states 4068  random 0.0%  D 21.3  split
+ 60  moves 18 (limit 21)  groups changes 9  effort   1780  rise 0  states 3050  random 0.0%  D 22.1  split
  61  moves  8 (limit 10)  groups changes 4  effort     52  rise 0  states 105  random 0.4%  D 14.2  current  [current]
- 62  moves 19 (limit 22)  groups changes 13  effort    193  rise 0  states 1985  random 0.0%  D 20.9  current
- 63  moves 22 (limit 26)  groups changes 7  effort    795  rise 0  states 2062  random 0.0%  D 21.0  current
- 64  moves 23 (limit 27)  groups changes 5  effort    545  rise 4  states 1900  random 0.0%  D 21.1  current
- 65  moves 22 (limit 26)  groups changes 10  effort   1134  rise 0  states 3245  random 0.0%  D 22.4  current
- 66  moves 21 (limit 25)  groups changes 5  effort   1249  rise 6  states 1472  random 0.0%  D 22.5  current
- 67  moves 25 (limit 29)  groups changes 7  effort   2310  rise 3  states 4870  random 0.0%  D 23.5  current
- 68  moves 28 (limit 33)  groups changes 11  effort    390  rise 5  states 408  random 0.0%  D 23.8  current
- 69  moves 30 (limit 35)  groups changes 11  effort   2077  rise 0  states 9887  random 0.0%  D 24.0  current
- 70  moves 28 (limit 33)  groups changes 17  effort    938  rise 0  states 8159  random 0.0%  D 24.3  current
- 71  moves  7 (limit 9)  groups changes 2  effort     11  rise 0  states 146  random 1.8%  D 10.7  long  [long]
- 72  moves 40 (limit 46)  groups changes 8  effort    604  rise 6  states 776  random 0.0%  D 24.5  long
- 73  moves 27 (limit 32)  groups changes 10  effort    947  rise 7  states 1821  random 0.0%  D 25.1  gate long
- 74  moves 40 (limit 46)  groups changes 18  effort    858  rise 0  states 1892  random 0.0%  D 25.2  long
- 75  moves 30 (limit 35)  groups changes 9  effort   1561  rise 6  states 2531  random 0.0%  D 25.2  gate long
- 76  moves 31 (limit 36)  groups changes 14  effort   1552  rise 4  states 2193  random 0.0%  D 25.9  long
- 77  moves 28 (limit 33)  groups changes 12  effort   1651  rise 6  states 1835  random 0.0%  D 26.0  long
- 78  moves 37 (limit 43)  groups changes 13  effort    845  rise 6  states 922  random 0.0%  D 26.1  long
- 79  moves 35 (limit 41)  groups changes 13  effort   1628  rise 6  states 2174  random 0.0%  D 26.7  gate long
- 80  moves 49 (limit 57)  groups changes 22  effort   1249  rise 2  states 1656  random 0.0%  D 27.4  long
- 81  moves 30 (limit 35)  groups changes 7  effort  11725  rise 6  states 50112  random 0.0%  D 26.7  rot long
- 82  moves 36 (limit 42)  groups changes 16  effort   4632  rise 1  states 9838  random 0.0%  D 26.7  gate rot long
- 83  moves 32 (limit 37)  groups changes 8  effort   9579  rise 6  states 11044  random 0.0%  D 27.0  rot split current
- 84  moves 35 (limit 41)  groups changes 11  effort   5033  rise 5  states 7437  random 0.0%  D 27.1  gate current long
+ 62  moves 24 (limit 28)  groups changes 7  effort    399  rise 0  states 1774  random 0.0%  D 20.4  current
+ 63  moves 19 (limit 22)  groups changes 13  effort    193  rise 0  states 1985  random 0.0%  D 20.9  current
+ 64  moves 22 (limit 26)  groups changes 7  effort    795  rise 0  states 2062  random 0.0%  D 21.0  current
+ 65  moves 23 (limit 27)  groups changes 5  effort    545  rise 4  states 1900  random 0.0%  D 21.1  current
+ 66  moves 22 (limit 26)  groups changes 10  effort   1134  rise 0  states 3245  random 0.0%  D 22.4  current
+ 67  moves 21 (limit 25)  groups changes 5  effort   1249  rise 6  states 1472  random 0.0%  D 22.5  current
+ 68  moves 25 (limit 29)  groups changes 7  effort   2310  rise 3  states 4870  random 0.0%  D 23.5  current
+ 69  moves 28 (limit 33)  groups changes 11  effort    390  rise 5  states 408  random 0.0%  D 23.8  current
+ 70  moves 30 (limit 35)  groups changes 11  effort   2077  rise 0  states 9887  random 0.0%  D 24.0  current
+ 71  moves  7 (limit 9)  groups changes 1  effort      8  rise 0  states 61  random 1.5%  D 9.1  long  [long]
+ 72  moves 18 (limit 21)  groups changes 6  effort    984  rise 10  states 1077  random 0.0%  D 23.8  long
+ 73  moves 25 (limit 29)  groups changes 12  effort   1523  rise 3  states 2296  random 0.0%  D 24.6  long
+ 74  moves 38 (limit 44)  groups changes 8  effort   1047  rise 5  states 1071  random 0.0%  D 24.6  long
+ 75  moves 38 (limit 44)  groups changes 21  effort    397  rise 0  states 1094  random 0.0%  D 24.7  long
+ 76  moves 23 (limit 27)  groups changes 9  effort   1614  rise 7  states 1909  random 0.0%  D 25.0  long
+ 77  moves 26 (limit 30)  groups changes 11  effort   1366  rise 6  states 1976  random 0.0%  D 25.3  gate long
+ 78  moves 31 (limit 36)  groups changes 9  effort   1940  rise 6  states 2027  random 0.0%  D 25.5  gate long
+ 79  moves 37 (limit 43)  groups changes 13  effort    845  rise 6  states 922  random 0.0%  D 26.1  long
+ 80  moves 33 (limit 38)  groups changes 12  effort   3572  rise 5  states 4653  random 0.0%  D 26.8  gate long
+ 81  moves 31 (limit 36)  groups changes 11  effort   3762  rise 5  states 6129  random 0.0%  D 26.5  current long
+ 82  moves 30 (limit 35)  groups changes 7  effort  11725  rise 6  states 50112  random 0.0%  D 26.7  rot long
+ 83  moves 36 (limit 42)  groups changes 16  effort   4632  rise 1  states 9838  random 0.0%  D 26.7  gate rot long
+ 84  moves 32 (limit 37)  groups changes 8  effort   9579  rise 6  states 11044  random 0.0%  D 27.0  rot split current
  85  moves 39 (limit 45)  groups changes 7  effort  10363  rise 6  states 11208  random 0.0%  D 27.2  gate rot long
- 86  moves 43 (limit 50)  groups changes 13  effort   5744  rise 5  states 10861  random 0.0%  D 28.2  gate current long
- 87  moves 39 (limit 45)  groups changes 7  effort  33082  rise 7  states 38099  random 0.0%  D 28.8  rot current
- 88  moves 37 (limit 43)  groups changes 17  effort   7787  rise 5  states 22304  random 0.0%  D 29.0  rot current long
- 89  moves 37 (limit 43)  groups changes 12  effort  15230  rise 6  states 17092  random 0.0%  D 29.0  current long
- 90  moves 41 (limit 48)  groups changes 8  effort  36486  rise 6  states 46410  random 0.0%  D 29.0  rot current
- 91  moves 41 (limit 48)  groups changes 15  effort  10290  rise 5  states 49208  random 0.0%  D 29.1  rot long
- 92  moves 44 (limit 51)  groups changes 12  effort  20253  rise 6  states 40035  random 0.0%  D 29.7  rot current
- 93  moves 46 (limit 53)  groups changes 15  effort  23120  rise 4  states 36368  random 0.0%  D 29.9  rot long
- 94  moves 44 (limit 51)  groups changes 20  effort  11750  rise 4  states 23322  random 0.0%  D 29.9  gate current long
- 95  moves 35 (limit 41)  groups changes 19  effort  10469  rise 7  states 13773  random 0.0%  D 30.2  current long
- 96  moves 39 (limit 45)  groups changes 19  effort  15609  rise 7  states 17989  random 0.0%  D 30.9  gate current
- 97  moves 41 (limit 48)  groups changes 21  effort  15470  rise 6  states 17852  random 0.0%  D 30.9  gate current
- 98  moves 60 (limit 69)  groups changes 22  effort   9539  rise 5  states 14196  random 0.0%  D 31.1  gate current long
- 99  moves 44 (limit 51)  groups changes 21  effort  13449  rise 7  states 25069  random 0.0%  D 31.3  rot current long
-100  moves 45 (limit 52)  groups changes 25  effort  13406  rise 8  states 25048  random 0.0%  D 32.2  rot current long
+ 86  moves 35 (limit 41)  groups changes 10  effort   4981  rise 7  states 5243  random 0.0%  D 27.5  gate current
+ 87  moves 45 (limit 52)  groups changes 27  effort   2810  rise 0  states 13213  random 0.0%  D 28.0  current long
+ 88  moves 43 (limit 50)  groups changes 13  effort  12564  rise 2  states 40122  random 0.0%  D 28.0  rot current
+ 89  moves 42 (limit 49)  groups changes 12  effort   7479  rise 6  states 8849  random 0.0%  D 28.5  gate current long
+ 90  moves 58 (limit 67)  groups changes 25  effort   4061  rise 0  states 7651  random 0.0%  D 28.7  current long
+ 91  moves 39 (limit 45)  groups changes 7  effort  33082  rise 7  states 38099  random 0.0%  D 28.8  rot current
+ 92  moves 35 (limit 41)  groups changes 12  effort  21406  rise 5  states 25248  random 0.0%  D 28.9  rot current long
+ 93  moves 41 (limit 48)  groups changes 8  effort  36486  rise 6  states 46410  random 0.0%  D 29.0  rot current
+ 94  moves 41 (limit 48)  groups changes 15  effort  10290  rise 5  states 49208  random 0.0%  D 29.1  rot long
+ 95  moves 47 (limit 55)  groups changes 15  effort   7891  rise 7  states 12670  random 0.0%  D 29.8  rot current long
+ 96  moves 46 (limit 53)  groups changes 15  effort  23120  rise 4  states 36368  random 0.0%  D 29.9  rot long
+ 97  moves 35 (limit 41)  groups changes 19  effort  10469  rise 7  states 13773  random 0.0%  D 30.2  current long
+ 98  moves 56 (limit 65)  groups changes 16  effort  17825  rise 5  states 32983  random 0.0%  D 30.6  rot current long
+ 99  moves 52 (limit 60)  groups changes 16  effort  13542  rise 7  states 23542  random 0.0%  D 30.9  current long
+100  moves 61 (limit 71)  groups changes 24  effort  14168  rise 5  states 42696  random 0.0%  D 31.8  rot current long

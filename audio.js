@@ -229,6 +229,14 @@
     hint(t) { bell(1318.5, t, 0.35); },
     current(t) { swish(t, 500, 2200, 900, 0.32, 0.5, 2.5); drop(t + 0.3, 900, 0.4); },
     bridge(t, up) { for (let i = 0; i < 5; i++) burst(t + i * 0.035, 2600 + i * 120, 4, 0.06, 0.02, 'bandpass', 0.3); tone(up ? 300 : 220, t + 0.2, 0.22, 0.1, 'triangle', up ? 220 : 300, 0.4); },
+    // a lock chamber filling or emptying: water rushing and gurgling, a low hum rising or falling
+    pump(t, up) {
+      swish(t, up ? 320 : 1100, up ? 1100 : 320, 600, 0.34, 1.3, 1);
+      tone(up ? 96 : 150, t, 1.1, 0.05, 'sine', up ? 150 : 96, 0.4);
+      for (let i = 0; i < 6; i++) drop(t + 0.15 + i * 0.17, 520 + Math.random() * 500, 0.22);
+    },
+    // sand settling over the channel
+    silt(t) { swish(t, 2600, 700, 500, 0.2, 0.55, 1); burst(t + 0.05, 1500, 1.2, 0.3, 0.05, 'bandpass', 0.3); tone(110, t + 0.12, 0.3, 0.07, 'sine', 80, 0.3); },
     ferry(t) { for (let i = 0; i < 3; i++) tone(240, t + i * 0.09, 0.05, 0.06, 'triangle', 300, 0.2); },
     ferryTurn(t) { const o = [[220, 0], [277, 0]]; for (const [f] of o) tone(f, t, 0.07, 0.35, 'sawtooth', null, 0.5); SOUNDS.ferry(t + 0.05); },
     page(t) { burst(t, 1500, 0.6, 0.09, 0.14, 'bandpass', 0.2); },

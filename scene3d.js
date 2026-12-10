@@ -38,12 +38,22 @@ const WEATHER = {
   clear: {},
   morning: { sun: '#fff0d8', sunI: 2.5, hemiI: 1.65 },
   golden: { sun: '#ffb469', sunI: 2.3, hemiI: 1.35, fog: '#f2bd8a', tint: '#ffcf9a', win: .6, lamp: .5 },
-  dusk: { sun: '#ff8f6a', sunI: 1.5, hemiI: 1.0, sky: '#c9a3c4', fog: '#9d86a6', tint: '#b9a0c8', water: .78, win: 1.1, lamp: .8 },
-  night: { sun: '#b4c4ff', sunI: .9, hemiI: .85, sky: '#3a4a74', ground: '#1c2436', fog: '#1b2540', tint: '#5d6fa8', water: .5, win: 1.5, lamp: 1 },
-  rain: { sun: '#e2e8ee', sunI: 1.25, hemiI: 1.15, fog: '#97a6b2', tint: '#b8c4cc', water: .82, fall: 'rain', win: .7, lamp: .6 },
-  storm: { sun: '#c7d0e0', sunI: 1, hemiI: .95, sky: '#6f7e94', fog: '#56647a', tint: '#8794a8', water: .62, fall: 'storm', win: 1, lamp: .85, bolt: true },
+  dusk: { sun: '#ffa079', sunI: 1.9, hemiI: 1.45, sky: '#e0b8d0', fog: '#c0a6c4', tint: '#d4bce0', water: .92, win: 1.0, lamp: .7 },
+  night: { sun: '#c4d2ff', sunI: 1.9, hemiI: 1.7, sky: '#8394bc', ground: '#5d6a88', fog: '#62729c', tint: '#9eb0dc', water: .95, win: 1.4, lamp: .9 },
+  rain: { sun: '#eef2f6', sunI: 1.7, hemiI: 1.45, fog: '#b3c0ca', tint: '#ccd6dc', water: .93, fall: 'rain', win: .6, lamp: .5 },
+  storm: { sun: '#dde4f0', sunI: 1.5, hemiI: 1.3, sky: '#8a98ae', fog: '#74829a', tint: '#a4b0c2', water: .85, fall: 'storm', win: .9, lamp: .8, bolt: true },
   mist: { sun: '#f4f1ea', sunI: 1.9, hemiI: 1.5, fog: '#cdd6da', tint: '#dfe6e8', haze: .55 },
   snow: { sun: '#f2f6ff', sunI: 2.1, hemiI: 1.55, fog: '#e6edf2', tint: '#eef3f7', fall: 'snow', haze: .8 },
+};
+
+// What lies around the basin in each theme (the colours override the district's palette); see scenery().
+const THEMES = {
+  harbour: {},
+  canal: { land: '#a9aeab', stone: '#c3c7c4', fog: '#dfe6e3', ground: '#4f6a62', water: '#2f8f8a', deep: '#17606a', slab: '#6cb8b0' },
+  reef: { land: '#e0cfa4', stone: '#bdb7a8', fog: '#d6ecea', water: '#2fb3b0', deep: '#14788a', slab: '#6cd0c4' },
+  pirate: { land: '#dcc592', stone: '#8c8272', fog: '#f0d3a8', water: '#2a8aa8', deep: '#12566f', slab: '#62b4c8' },
+  dock: { land: '#9e9d98', stone: '#b8b4ac', fog: '#d8dde0', ground: '#59656e', water: '#3a7fa0', deep: '#1c4f6e', slab: '#68a2bc' },
+  fortress: { land: '#b4ad9d', stone: '#b0aa9c', fog: '#cdd3da', water: '#3a86b4', deep: '#1c5f8c', slab: '#6ca6c8' },
 };
 
 // ---------- small helpers ----------
@@ -125,6 +135,24 @@ function textures() {
   });
   TEX.rope = canvasTex(64, (g, w) => { for (let i = -w; i < w * 2; i += 10) { g.fillStyle = '#f0d9a2'; g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 6, 0); g.lineTo(i + 6 - w, w); g.lineTo(i - w, w); g.fill(); g.fillStyle = '#b08850'; g.beginPath(); g.moveTo(i + 6, 0); g.lineTo(i + 10, 0); g.lineTo(i + 10 - w, w); g.lineTo(i + 6 - w, w); g.fill(); } });
   TEX.awning = canvasTex(128, (g, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f7f1e6' : '#d6453a'; g.fillRect(i * w / 8, 0, w / 8, w); } });
+  TEX.sand = canvasTex(128, (g, w) => {
+    g.fillStyle = '#e6d39c'; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 7; i++) { g.strokeStyle = i % 2 ? 'rgba(196,166,98,.55)' : 'rgba(255,244,214,.6)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 12 + i * 17); g.bezierCurveTo(w * .3, 2 + i * 17, w * .6, 24 + i * 17, w, 10 + i * 17); g.stroke(); }
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(150,120,70,.35)'; g.fillRect((i * 37) % w, (i * 53) % w, 2, 2); }
+  }, { repeat: false });
+  TEX.lvlRipple = canvasTex(128, (g, w) => { // tileable ripples for raised water and lock chambers
+    g.fillStyle = '#dff2f8'; g.fillRect(0, 0, w, w); // opaque: the colour of the material tints it
+    for (let i = 0; i < 5; i++) {
+      g.strokeStyle = i % 2 ? 'rgba(255,255,255,.9)' : 'rgba(40,120,170,.28)'; g.lineWidth = 2.6; g.beginPath();
+      for (let x = 0; x <= w; x += 4) { const y = (i + .5) * w / 5 + Math.sin(x / w * Math.PI * 4 + i * 1.3) * 5; if (x) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke();
+    }
+  });
+  TEX.iconPump = canvasTex(128, (g, w) => {
+    g.clearRect(0, 0, w, w); g.fillStyle = '#ffffff'; g.strokeStyle = '#1f4f7a'; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(w * .36, w * .46); g.lineTo(w * .36, w * .2); g.lineTo(w * .22, w * .36); g.moveTo(w * .36, w * .2); g.lineTo(w * .5, w * .36);
+    g.moveTo(w * .64, w * .54); g.lineTo(w * .64, w * .8); g.lineTo(w * .5, w * .64); g.moveTo(w * .64, w * .8); g.lineTo(w * .78, w * .64); g.stroke();
+  }, { repeat: false });
   TEX.stripes = canvasTex(128, (g, w) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#f5efe6' : '#d2453a'; g.fillRect(0, i * w / 6, w, w / 6); } });
   TEX.glow = canvasTex(128, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(.25, 'rgba(255,200,120,.6)'); gr.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }, { repeat: false });
   TEX.spark = canvasTex(64, (g, w) => { g.fillStyle = '#fff'; g.beginPath(); const c = w / 2; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = k % 2 ? 6 : 30; g.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } g.fill(); }, { repeat: false });
@@ -302,6 +330,7 @@ vec3 waterCol(vec2 q, out vec3 n, out float foam){
 // ---------- the board ----------
 class Board3D {
   static supported() {
+    if (/[?&]2d=1/.test(location.search)) return false; // for testing the painted version
     try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
   }
   static palette(k) { return PALETTES[k % PALETTES.length]; }
@@ -382,22 +411,27 @@ class Board3D {
       roof: std({ vertexColors: true, map: T.roof, roughness: .75 }), wall: std({ vertexColors: true, map: T.plaster }),
       paint: std({ vertexColors: true, roughness: .55 }), plant: std({ vertexColors: true, roughness: .9 }),
       metal: std({ vertexColors: true, roughness: .45, metalness: .3 }), awning: std({ vertexColors: true, map: T.awning, side: THREE.DoubleSide }),
-      stripes: std({ vertexColors: true, map: T.stripes }),
+      stripes: std({ vertexColors: true, map: T.stripes }), sail: std({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }),
       woodPlain: std({ map: T.wood, color: 0xb07a48, roughness: .8 }),
       glass: new THREE.MeshStandardMaterial({ color: 0x5a4a3a, emissive: 0xffb357, emissiveIntensity: .35, roughness: .3 }),
       lampGlass: new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffc870, emissiveIntensity: .6, roughness: .3 }),
+      // raised water, lock chambers and their gates
+      lvlWater: new THREE.MeshStandardMaterial({ color: 0x4cb3d0, map: T.lvlRipple, transparent: true, opacity: .9, roughness: .18, metalness: .05, depthWrite: false }),
+      lvlStone: new THREE.MeshStandardMaterial({ color: 0xd8d0c2, map: T.stone, roughness: .85 }),
+      lvlGate: new THREE.MeshStandardMaterial({ color: 0x4f6f84, roughness: .45, metalness: .35 }),
     };
     m.glass.userData.noShadow = true; m.lampGlass.userData.noShadow = true;
     return m;
   }
 
-  setPalette(k) { this.pal = PALETTES[k % PALETTES.length]; }
+  setPalette(k) { this.pal = this.palBase = PALETTES[k % PALETTES.length]; }
   setWeather(name) { this.weather = WEATHER[name] ? name : 'clear'; }
 
   // ---------- building a level ----------
   setLevel(lv, L, s) {
     this.lv = lv; this.L = L; this.s = s;
     this.clear();
+    this.pal = Object.assign({}, this.palBase || this.pal, THEMES[this.theme || 'harbour']);
     const P = this.pal, { w, h, n } = L;
     this.level = new THREE.Group(); this.scene.add(this.level);
     const Wx = WEATHER[this.weather || 'clear'];
@@ -445,6 +479,7 @@ class Board3D {
 
   buildTown(rnd) {
     const { w, h } = this.L, P = this.pal, M = this.mats, B = new Batch(), grid = this.lv.grid;
+    const town = (this.theme || 'harbour') === 'harbour'; this.moored = []; this.mules = false;
     const pick = a => a[Math.floor(rnd() * a.length)];
     const shade = (hex, k) => '#' + col(hex).offsetHSL(0, 0, k).getHexString();
     const land = .5, quay = .38, pier = .28;
@@ -467,16 +502,16 @@ class Board3D {
     tile(M.cobble, -40, -1.3, -1.3, h + 1.3, land + .003, P.land, 1.5); tile(M.cobble, w + 1.3, -1.3, w + 40, h + 1.3, land + .003, P.land, 1.5);
     tile(M.slab, -RO, -RO, w + RO, -1.3, land + .007, prom, 1.2); tile(M.slab, -RO, h + 1.3, w + RO, h + RO, land + .007, prom, 1.2);
     tile(M.slab, -RO, -1.3, -1.3, h + 1.3, land + .007, prom, 1.2); tile(M.slab, w + 1.3, -1.3, w + RO, h + 1.3, land + .007, prom, 1.2);
-    tile(M.cobble, -40, -RI, w + 40, -RO, land + .009, road, .9); tile(M.cobble, -40, h + RO, w + 40, h + RI, land + .009, road, .9);
-    tile(M.cobble, -RI, -RO, -RO, h + RO, land + .009, road, .9); tile(M.cobble, w + RO, -RO, w + RI, h + RO, land + .009, road, .9);
-    tile(M.slab, -40, -SW, w + 40, -RI, land + .011, walk, .6); tile(M.slab, -40, h + RI, w + 40, h + SW, land + .011, walk, .6);
-    tile(M.slab, -SW, -RO, -RI, h + RO, land + .011, walk, .6); tile(M.slab, w + RI, -RO, w + SW, h + RO, land + .011, walk, .6);
+    if (town) { tile(M.cobble, -40, -RI, w + 40, -RO, land + .009, road, .9); tile(M.cobble, -40, h + RO, w + 40, h + RI, land + .009, road, .9); }
+    if (town) { tile(M.cobble, -RI, -RO, -RO, h + RO, land + .009, road, .9); tile(M.cobble, w + RO, -RO, w + RI, h + RO, land + .009, road, .9); }
+    if (town) { tile(M.slab, -40, -SW, w + 40, -RI, land + .011, walk, .6); tile(M.slab, -40, h + RI, w + 40, h + SW, land + .011, walk, .6); }
+    if (town) { tile(M.slab, -SW, -RO, -RI, h + RO, land + .011, walk, .6); tile(M.slab, w + RI, -RO, w + SW, h + RO, land + .011, walk, .6); }
     // kerbs along the streets and zebra crossings
     const kerb = (x0, z0, x1, z1) => B.add(M.stone, BOX(), [(x0 + x1) / 2, land + .02, (z0 + z1) / 2], null, [Math.max(.05, x1 - x0), .04, Math.max(.05, z1 - z0)], shade(P.stone, -.12));
-    for (const [zo, zi] of [[-RI, -RO], [h + RI, h + RO]]) { kerb(-40, zo, w + 40, zo); kerb(-40, zi, -RI, zi); kerb(-RO, zi, w + RO, zi); kerb(w + RI, zi, w + 40, zi); }
-    for (const [xo, xi] of [[-RI, -RO], [w + RI, w + RO]]) { kerb(xo, -RO, xo, h + RO); kerb(xi, -RO, xi, h + RO); }
+    if (town) { for (const [zo, zi] of [[-RI, -RO], [h + RI, h + RO]]) { kerb(-40, zo, w + 40, zo); kerb(-40, zi, -RI, zi); kerb(-RO, zi, w + RO, zi); kerb(w + RI, zi, w + 40, zi); } }
+    if (town) { for (const [xo, xi] of [[-RI, -RO], [w + RI, w + RO]]) { kerb(xo, -RO, xo, h + RO); kerb(xi, -RO, xi, h + RO); } }
     const zebra = (x, z, alongX) => { for (let k = 0; k < 5; k++) { const o = -.32 + k * .16; B.add(M.paint, BOX(), alongX ? [x, land + .012, z + o] : [x + o, land + .012, z], null, alongX ? [.46, .004, .08] : [.08, .004, .46], '#f4f1ea'); } };
-    zebra(w / 2, -(RO + RI) / 2, true); zebra(w / 2 + .5, h + (RO + RI) / 2, true); zebra(-(RO + RI) / 2, h / 2, false); zebra(w + (RO + RI) / 2, h / 2, false);
+    if (town) { zebra(w / 2, -(RO + RI) / 2, true); zebra(w / 2 + .5, h + (RO + RI) / 2, true); zebra(-(RO + RI) / 2, h / 2, false); zebra(w + (RO + RI) / 2, h / 2, false); }
     // stone curb along the water's edge
     const curb = (x, z, sx, sz) => B.add(M.stone, rbox(sx, .16, sz, .04), [x, land + .02, z], null, null, shade(P.stone, -.02));
     curb((w) / 2, -1.38, w + 2.9, .22); curb(w / 2, h + 1.38, w + 2.9, .22); curb(-1.38, h / 2, .22, h + 2.6); curb(w + 1.38, h / 2, .22, h + 2.6);
@@ -520,6 +555,7 @@ class Board3D {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (grid[y][x] !== '#') continue;
       const px = x + .5, pz = y + .5;
+      if (!town) { this.obstacle(B, px, pz, rnd, pier); continue; }
       B.add(M.stone, rbox(.94, pier + .5, .94, .08), [px, (pier - .5) / 2, pz], null, null, shade(P.stone, .03 + (rnd() - .5) * .05));
       const r = rnd();
       if (r < .55) {
@@ -619,6 +655,7 @@ class Board3D {
     };
     // A real waterfront: a wide promenade along the canal, the street behind it and houses along the
     // street, with alleys between them (some with washing hung across).
+    if (town) {
     const gap = () => (rnd() < .45 ? .45 + rnd() * .7 : .06);
     for (let row = 0; row < 4; row++) {
       let x = -9 - rnd() * 2, prev = null; const z0 = -SW - row * 1.75;
@@ -716,6 +753,7 @@ class Board3D {
     for (let x = .3; x < w - .3; x += 1.3 + rnd() * 1.2) spots.push([x, -.88, Math.PI / 2 * (rnd() < .5 ? 1 : -1)]);
     for (let z = .6; z < h - .3; z += 1.5 + rnd() * 1.5) spots.push([rnd() < .5 ? -.88 : w + .88, z, rnd() < .5 ? 0 : Math.PI]);
     for (const [x, z, ry] of spots) if (rnd() < .6 && !nearLighthouse(x, z)) this.moored.push(this.fishingBoat(x, z, ry + (rnd() - .5) * .2, rnd));
+    }
     // the lighthouse on rocks at the far corner
     {
       const lx = w + 1.15, lz = -1.1, g = new THREE.Group(); g.position.set(lx, 0, lz);
@@ -733,6 +771,7 @@ class Board3D {
       this.beam = { pivot, mat: beam.material };
       this.level.add(g);
     }
+    if (!town) this.scenery(B, rnd, { land, chimneys });
     B.build(this.level);
     // windows: lit softly now, brighter when the puzzle is solved; grouped so they light up in a sweep
     const groups = 6, cx = w / 2, cz = h / 2;
@@ -757,8 +796,8 @@ class Board3D {
 
   // ---------- the town's life: people walking, vans and bikes in the streets, smoke, washing, gulls ----------
   person(rnd, seated) {
-    const g = new THREE.Group(), B = new Batch(), M = this.mats, pick = a => a[Math.floor(rnd() * a.length)];
-    const skin = pick(['#f3d2b3', '#e8b98f', '#c68a5e', '#8d5a3a']), top = pick(['#d9543a', '#3a7fc0', '#f2c14a', '#4f9a6a', '#f6efe2', '#7a5aa0', '#e88aa8', '#2f4f6f', '#e07a3a']);
+    const g = new THREE.Group(), B = new Batch(), M = this.mats, pick = a => a[Math.floor(rnd() * a.length)], pk = this.pkind;
+    const skin = pick(['#f3d2b3', '#e8b98f', '#c68a5e', '#8d5a3a']), top = pk === 'pirate' ? pick(['#2a2a30', '#8a2a2a', '#e8dcc0', '#3a4a6a']) : pk === 'worker' ? pick(['#f08a1c', '#f2d02c']) : pick(['#d9543a', '#3a7fc0', '#f2c14a', '#4f9a6a', '#f6efe2', '#7a5aa0', '#e88aa8', '#2f4f6f', '#e07a3a']);
     const legs = pick(['#2f3a4a', '#4a3a2a', '#3a5a8a', '#6a6a6a', '#c8b89a']), hair = pick(['#3a2a1c', '#6a4426', '#c89a4a', '#1c1c1c', '#9a9a9a']);
     const y0 = seated ? .1 : 0;
     if (seated) {
@@ -771,7 +810,9 @@ class Board3D {
     B.add(M.paint, SPH0(), [0, y0 + .235, 0], null, [.1, .045, .07], top);
     for (const sx of [-1, 1]) { B.add(M.paint, BOX(), [sx * .06, y0 + .17, 0], [0, 0, sx * .12], [.024, .11, .03], top); B.add(M.paint, SPH0(), [sx * .068, y0 + .11, 0], null, [.026, .026, .026], skin); }
     B.add(M.paint, SPH(), [0, y0 + .29, 0], null, [.075, .08, .075], skin);
-    if (rnd() < .3) { const hc = pick(['#2d2a28', '#f2e6c8', '#a0483a', '#2f5f7a']); B.add(M.paint, CYL(10), [0, y0 + .325, 0], null, [.11, .012, .11], hc); B.add(M.paint, CYL(10), [0, y0 + .345, 0], null, [.07, .04, .07], hc); }
+    if (pk === 'pirate') { B.add(M.paint, CYL(10), [0, y0 + .33, 0], null, [.15, .012, .15], '#1c1c1e'); B.add(M.paint, CYL(10), [0, y0 + .35, 0], null, [.08, .04, .08], '#1c1c1e'); B.add(M.paint, CYL(10), [0, y0 + .335, 0], null, [.085, .01, .085], '#c03a30'); }
+    else if (pk === 'worker') { B.add(M.paint, SPH(), [0, y0 + .32, -.004], null, [.1, .07, .1], '#f2d02c'); }
+    else if (rnd() < .3) { const hc = pick(['#2d2a28', '#f2e6c8', '#a0483a', '#2f5f7a']); B.add(M.paint, CYL(10), [0, y0 + .325, 0], null, [.11, .012, .11], hc); B.add(M.paint, CYL(10), [0, y0 + .345, 0], null, [.07, .04, .07], hc); }
     else B.add(M.paint, SPH(), [0, y0 + .31, -.008], null, [.08, .055, .08], hair);
     B.build(g);
     return g;
@@ -788,6 +829,12 @@ class Board3D {
       B.add(M.metal, BOX(), [0, .1, .31], null, [.3, .04, .03], '#8a8a8a');
       for (const sx of [-1, 1]) B.add(M.lampGlass, BOX(), [sx * .1, .14, .3], null, [.05, .035, .01]);
       for (const [sx, sz] of [[-.14, .19], [.14, .19], [-.14, -.17], [.14, -.17]]) B.add(M.metal, CYL(10), [sx, .065, sz], [0, 0, Math.PI / 2], [.13, .05, .13], '#262626');
+    } else if (kind === 'mule') {
+      B.add(M.paint, rbox(.26, .16, .46, .04), [0, .14, 0], null, null, '#2f7a4a');
+      B.add(M.paint, rbox(.22, .16, .2, .03), [0, .26, -.1], null, null, '#e8b82c');
+      B.add(M.paint, BOX(), [0, .29, -.0], null, [.18, .06, .02], '#2a3a48');
+      B.add(M.metal, BOX(), [0, .23, .26], null, [.1, .05, .06], '#2d2a28');
+      for (const sx of [-1, 1]) for (const sz of [-.15, .15]) B.add(M.metal, CYL(10), [sx * .1, .045, sz], [0, 0, Math.PI / 2], [.09, .03, .09], '#262626');
     } else {
       const wheel = cached('wheel', () => new THREE.TorusGeometry(.075, .012, 5, 16));
       for (const sz of [-.12, .12]) B.add(M.metal, wheel, [0, .075, sz], [0, Math.PI / 2, 0], null, '#262626');
@@ -810,7 +857,9 @@ class Board3D {
       ['x', -1.64, -2, w + 2, 6], ['x', -pave, -4, w + 4, 4], ['x', h + 1.62, -2, w + 2, 4], ['x', h + pave, -4, w + 4, 3],
       ['z', -1.66, -.6, h + .6, 1], ['z', w + 1.66, -.6, h + .6, 1], ['z', -pave, -RO + .2, h + RO - .2, 1], ['z', w + pave, -RO + .2, h + RO - .2, 1],
     ];
-    for (const [ax, c, a, b, n] of lanes) for (let k = 0; k < n; k++) {
+    const T = this.theme || 'harbour', town = T === 'harbour';
+    this.pkind = T === 'pirate' || T === 'fortress' ? 'pirate' : T === 'canal' || T === 'dock' ? 'worker' : null;
+    for (const [ax, c, a, b, n] of lanes) for (let k = 0; k < (T === 'reef' ? 0 : town ? n : Math.min(n, 3)); k++) {
       const p = this.person(rnd), u = a + rnd() * (b - a);
       p.scale.setScalar(1.3); this.level.add(p);
       this.walkers.push({ g: p, ax, c, a, b, u, dir: rnd() < .5 ? 1 : -1, v: .14 + rnd() * .14, wait: rnd() < .2 ? rnd() * 3 : 0, ph: rnd() * 6 });
@@ -823,12 +872,13 @@ class Board3D {
     }
     // vans and bikes along the far and near streets; they drive out of sight and come round again
     const fc = -(RO + RI) / 2, nc = h + (RO + RI) / 2;
-    for (const [kind, z, dir, v] of [['van', fc + .16, 1, .9], ['van', fc - .16, -1, .75], ['bike', fc + .32, 1, .45], ['van', nc - .16, -1, .8], ['bike', nc + .32, 1, .5]]) {
+    if (this.mules) { const g = this.vehicle('mule', rnd); this.level.add(g); this.cars.push({ g, z: -2.46, y0: land + .98, dir: 1, v: .3, a: -14, b: w + 14, u: -6 + rnd() * (w + 12), bike: false, ph: 0, mule: true }); }
+    for (const [kind, z, dir, v] of town ? [['van', fc + .16, 1, .9], ['van', fc - .16, -1, .75], ['bike', fc + .32, 1, .45], ['van', nc - .16, -1, .8], ['bike', nc + .32, 1, .5]] : []) {
       const g = this.vehicle(kind, rnd); this.level.add(g);
       this.cars.push({ g, z, dir, v, a: -14, b: w + 14, u: -14 + rnd() * (w + 28), bike: kind === 'bike', ph: rnd() * 6 });
     }
     // smoke from the chimneys in view
-    const ch = o.chimneys.filter(p => p.x > -3 && p.x < w + 3 && p.z > -SW - 2.2 && p.z < h + SW + 2).sort(() => rnd() - .5).slice(0, 7);
+    const ch = o.chimneys.filter(p => !town || (p.x > -3 && p.x < w + 3 && p.z > -SW - 2.2 && p.z < h + SW + 2)).sort(() => rnd() - .5).slice(0, 7);
     for (const p of ch) for (let k = 0; k < 3; k++) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.puffTex, color: 0xf2f0ec, transparent: true, opacity: 0, depthWrite: false }));
       sp.material.userData.own = true; sp.userData = { p, off: k / 3 + rnd() * .1 }; this.level.add(sp); this.smoke.push(sp);
@@ -871,7 +921,7 @@ class Board3D {
     for (const c of this.cars) {
       c.u += c.dir * c.v * dt;
       if (c.u > c.b) c.u = c.a; else if (c.u < c.a) c.u = c.b;
-      c.g.position.set(c.u, land + (c.bike ? 0 : Math.abs(Math.sin(t * 9 + c.ph)) * .004), c.z);
+      c.g.position.set(c.u, (c.y0 != null ? c.y0 : land) + (c.bike || c.mule ? 0 : Math.abs(Math.sin(t * 9 + c.ph)) * .004), c.z);
       c.g.rotation.y = c.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       if (c.bike) c.g.rotation.z = Math.sin(t * 3 + c.ph) * .04;
     }
@@ -887,6 +937,217 @@ class Board3D {
       g.rotation.y = -a + (o.sp > 0 ? Math.PI : 0); g.rotation.z = o.sp > 0 ? -.25 : .25;
       const flap = Math.sin(t * 1.3 + o.ph) > .55 ? Math.sin(t * 16) * .7 : .15;
       w1.rotation.z = flap; w2.rotation.z = -flap;
+    }
+  }
+
+  // ---------- themes: what lies around the basin, and what the blocked squares are made of ----------
+  // harbour (the town), canal (a lock of the great canal), reef (rocks and palms), pirate (a cove with a
+  // wrecked galleon), dock (a container yard with cranes), fortress (a stone fort with cannons)
+  setTheme(name) { this.theme = THEMES[name] ? name : 'harbour'; }
+  palm(B, x, y, z, s, rnd) {
+    const M = this.mats, lean = (rnd() - .5) * .6, a = rnd() * TAU;
+    let px = x, pz = z, py = y;
+    for (let k = 0; k < 4; k++) {
+      const dx = Math.cos(a) * lean * s * .1, dz = Math.sin(a) * lean * s * .1, r = s * (.11 - k * .012);
+      B.add(M.wood, CYL(7), [px + dx / 2, py + s * .14, pz + dz / 2], [dz * 2.2, 0, -dx * 2.2], [r, s * .3, r], k % 2 ? '#8a6038' : '#765030');
+      px += dx; pz += dz; py += s * .28;
+    }
+    for (let k = 0; k < 8; k++) {
+      const b = k / 8 * TAU + rnd() * .3, droop = .25 + rnd() * .5;
+      B.add(M.plant, SPH0(), [px + Math.cos(b) * s * .3, py - s * .04, pz + Math.sin(b) * s * .3], [0, -b, -droop], [s * .7, s * .035, s * .2], ['#3f8a3a', '#4f9a44', '#368032'][k % 3]);
+    }
+    B.add(M.wood, SPH0(), [px, py - s * .05, pz], null, [s * .12, s * .12, s * .12], '#5a3a1c');
+  }
+  rock(B, x, y, z, s, rnd, c) {
+    const M = this.mats, shade = (hex, k) => '#' + col(hex).offsetHSL(0, 0, k).getHexString();
+    for (let k = 0; k < 3; k++) B.add(M.stone, SPH(), [x + (rnd() - .5) * s * .6, y + s * (.18 + k * .06), z + (rnd() - .5) * s * .6], [rnd(), rnd() * 3, rnd()], [s * (.7 + rnd() * .5), s * (.5 + rnd() * .5), s * (.7 + rnd() * .5)], shade(c, (rnd() - .5) * .12));
+  }
+  container(B, x, y, z, ry, c) {
+    const M = this.mats, d = col(c).offsetHSL(0, 0, -.1).getStyle();
+    B.add(M.paint, BOX(), [x, y + .14, z], [0, ry, 0], [.78, .28, .3], c);
+    for (let k = -3; k <= 3; k++) B.add(M.paint, BOX(), [x + Math.cos(ry) * k * .11, y + .14, z - Math.sin(ry) * k * .11], [0, ry, 0], [.03, .3, .31], d);
+  }
+  crane(B, x, y, z, s, ry) {
+    if (B.sq) z = B.sq(z);
+    const M = this.mats, yel = '#e8b82c', base = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
+    const A = (mat, geo, pos, rot, sc, c) => B.addM(mat, geo, base, pos, rot, sc, c);
+    for (const [px, pz] of [[-.6, -.5], [.6, -.5], [-.6, .5], [.6, .5]]) A(M.paint, BOX(), [px * s, 1.1 * s, pz * s], null, [.1 * s, 2.2 * s, .1 * s], yel);
+    for (const hgt of [.5, 1.2, 1.9]) { A(M.paint, BOX(), [0, hgt * s, -.5 * s], null, [1.3 * s, .06 * s, .06 * s], yel); A(M.paint, BOX(), [0, hgt * s, .5 * s], null, [1.3 * s, .06 * s, .06 * s], yel); }
+    A(M.paint, BOX(), [0, 2.25 * s, 0], null, [1.5 * s, .14 * s, 1.3 * s], '#d8a21e');
+    A(M.paint, BOX(), [0, 2.35 * s, -1.6 * s], null, [.12 * s, .12 * s, 3.4 * s], yel);
+    A(M.paint, BOX(), [0, 2.45 * s, 1.0 * s], null, [.3 * s, .3 * s, .6 * s], '#444a50');
+    A(M.metal, BOX(), [0, 1.8 * s, -1.9 * s], null, [.015 * s, 1.0 * s, .015 * s], '#2d2a28');
+    A(M.paint, BOX(), [0, 1.3 * s, -1.9 * s], null, [.3 * s, .2 * s, .2 * s], '#c8402c');
+  }
+  galleon(B, x, y, z, ry, s, sails) {
+    if (B.sq) z = B.sq(z);
+    const M = this.mats, base = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z).scale(new THREE.Vector3(s, s, s));
+    const A = (mat, geo, pos, rot, sc, c) => B.addM(mat, geo, base, pos, rot, sc, c);
+    A(M.wood, rbox(3.0, .5, .9, .12), [0, .3, 0], null, null, '#6a4426');
+    A(M.wood, rbox(2.5, .1, .8, .04), [-.1, .6, 0], null, null, '#8a6038');
+    A(M.wood, rbox(.8, .5, .85, .08), [-1.1, .78, 0], null, null, '#5a381c');
+    A(M.wood, rbox(.5, .25, .8, .06), [1.1, .7, 0], null, null, '#5a381c');
+    A(M.paint, BOX(), [0, .42, .455], null, [2.8, .06, .02], '#d8b24a'); A(M.paint, BOX(), [0, .42, -.455], null, [2.8, .06, .02], '#d8b24a');
+    A(M.wood, CYL(6), [1.7, .75, 0], [0, 0, Math.PI / 2 - .35], [.05, .9, .05], '#5a381c');
+    for (let k = 0; k < 6; k++) for (const sz of [-1, 1]) A(M.metal, CYL(6), [-.7 + k * .42, .36, sz * .47], [Math.PI / 2, 0, 0], [.07, .1, .07], '#1c1c1e');
+    for (const [mx, mh] of [[.65, 2.0], [-.15, 2.3], [-.95, 1.5]]) {
+      A(M.wood, CYL(6), [mx, .6 + mh / 2, 0], null, [.06, mh, .06], '#5a381c');
+      const rows = mh > 2 ? 2 : 1;
+      for (let r = 0; r < rows; r++) {
+        const yy = .95 + r * .8, wd = .85 - r * .22, black = sails === 'black', c = black ? '#2a2a30' : '#efe3c8';
+        A(M.wood, CYL(6), [mx, yy + .5, 0], [Math.PI / 2, 0, 0], [.035, wd + .2, .035], '#5a381c');
+        A(M.sail, BOX(), [mx + .05, yy + .15, 0], [0, 0, -.12], [.025, .66, wd], c);
+        if (black && r === 0 && mx === -.15) A(M.paint, SPH0(), [mx + .075, yy + .22, 0], null, [.02, .22, .22], '#f4f1ea');
+      }
+    }
+    A(M.sail, BOX(), [-.15, 3.0, 0], null, [.02, .2, .38], sails === 'black' ? '#1c1c1e' : '#c03a30');
+  }
+  cannon(B, x, y, z, ry) {
+    if (B.sq) z = B.sq(z);
+    const M = this.mats, base = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
+    const A = (mat, geo, pos, rot, sc, c) => B.addM(mat, geo, base, pos, rot, sc, c);
+    A(M.wood, BOX(), [0, .07, 0], null, [.3, .06, .16], '#6a4426');
+    A(M.metal, CYL(10), [.05, .16, 0], [0, 0, Math.PI / 2 - .15], [.1, .38, .1], '#25272b');
+    for (const sz of [-1, 1]) A(M.wood, CYL(10), [-.05, .07, sz * .09], [Math.PI / 2, 0, 0], [.13, .03, .13], '#4a2c16');
+  }
+  torch(B, x, y, z) {
+    const M = this.mats;
+    B.add(M.wood, CYL(6), [x, y + .22, z], null, [.03, .44, .03], '#5a381c');
+    B.add(M.lampGlass, SPH0(), [x, y + .48, z], null, [.1, .14, .1]);
+    this.lamps.push([x, y + .48, B.sq ? B.sq(z) : z]);
+  }
+  // the far world of a non-town theme (the basin is 0..w by 0..h; the camera looks at it from z > h)
+  scenery(Bo, rnd, o) {
+    const { w, h } = this.L, T = this.theme, M = this.mats, land = o.land;
+    // the far world is drawn 40% closer than it was laid out, so the screen holds more of it
+    const sq = z => (z < -2 ? -2 + (z + 2) * .6 : z);
+    const B = { sq, add: (mat, geo, pos, rot, sc, c) => Bo.add(mat, geo, [pos[0], pos[1], sq(pos[2])], rot, sc, c), addM: (...a) => Bo.addM(...a) };
+    const shade = (hex, k) => '#' + col(hex).offsetHSL(0, 0, k).getHexString();
+    const R = (a, b) => a + rnd() * (b - a);
+    const inBasin = (x, z, m) => x > -m && x < w + m && z > -m && z < h + m;
+    const cone8 = cached('cone8', () => new THREE.ConeGeometry(.5, 1, 8, 1, true));
+    if (T === 'canal') {
+      const c = '#a7adaa', ct = '#c4c9c6', yel = '#e8b82c';
+      // the lock wall with its walkway, hand rails, bollards and lamps
+      B.add(M.stone, BOX(), [w / 2, land + .4, -3.1], null, [w + 30, 1.0, .7], c);
+      B.add(M.slab, BOX(), [w / 2, land + .92, -3.1], null, [w + 30, .04, .8], ct);
+      for (let x = -12; x < w + 12; x += .5) B.add(M.metal, CYL(6), [x, land + 1.1, -3.4], null, [.025, .3, .025], yel);
+      B.add(M.metal, BOX(), [w / 2, land + 1.22, -3.4], null, [w + 30, .025, .025], yel); B.add(M.metal, BOX(), [w / 2, land + 1.1, -3.4], null, [w + 30, .02, .02], yel);
+      for (let x = -11; x < w + 11; x += 2.2) { B.add(M.metal, CYL(8), [x, land + 1.05, -2.85], null, [.13, .16, .13], yel); }
+      for (let x = -10; x < w + 10; x += 4.4) { B.add(M.metal, CYL(8), [x, land + 1.5, -3.4], null, [.04, 1.1, .04], '#2d2a28'); B.add(M.lampGlass, BOX(), [x, land + 2.1, -3.4], null, [.14, .08, .14]); this.lamps.push([x, land + 2.1, sq(-3.4)]); }
+      // a rail on the wall for the mules (little locomotives that haul the ships)
+      B.add(M.metal, BOX(), [w / 2, land + .96, -2.7], null, [w + 30, .015, .03], '#52565a'); B.add(M.metal, BOX(), [w / 2, land + .96, -2.82], null, [w + 30, .015, .03], '#52565a');
+      // great steel mitre gates in concrete frames at both ends of the lock, with a signal lamp
+      for (const [gx, sgn] of [[-5.2, 1], [w + 5.2, -1]]) {
+        const zc = h / 2 - .2, len = 3 + h * .5;
+        B.add(M.stone, BOX(), [gx, land + .8, zc], null, [.9, 1.8, len + 2], c);
+        B.add(M.slab, BOX(), [gx, land + 1.72, zc], null, [.95, .05, len + 2.1], ct);
+        for (const k of [-1, 1]) {
+          B.add(M.metal, BOX(), [gx - sgn * .8, land + .7, zc + k * len * .24], [0, sgn * k * .6, 0], [.2, 1.5, len * .3], '#4f6a7a');
+          for (let r = 0; r < 4; r++) B.add(M.paint, BOX(), [gx - sgn * .9, land + .3 + r * .3, zc + k * len * .24], [0, sgn * k * .6, 0], [.22, .035, len * .3], '#3a525f');
+        }
+        B.add(M.metal, CYL(8), [gx, land + 2.1, zc], null, [.05, .8, .05], '#2d2a28');
+        B.add(M.lampGlass, SPH0(), [gx, land + 2.55, zc], null, [.14, .14, .14]); this.lamps.push([gx, land + 2.55, zc]);
+      }
+      // jungle hills behind, palms and cranes
+      for (let x = -14; x < w + 14; x += R(1.6, 2.6)) B.add(M.plant, SPH(), [x, land - .4, R(-9, -6.5)], [rnd(), rnd(), 0], [R(3, 5), R(2.2, 3.6), R(2.5, 4)], shade(['#2f6b3a', '#3f7d3a', '#2a5f3a'][Math.floor(rnd() * 3)], (rnd() - .5) * .08));
+      for (let x = -13; x < w + 13; x += R(1.3, 2.4)) this.palm(B, x, land, R(-6.4, -4.6), R(.9, 1.4), rnd);
+      this.crane(B, -3.5, land, -5.8, 1.1, 0); this.crane(B, w + 3.8, land, -6.2, 1.0, Math.PI);
+      for (let k = 0; k < 8; k++) {
+        const x = R(-12, w + 12); if (x > -6.5 && x < w + 6.5) continue;
+        for (let l = 0; l < 1 + Math.floor(rnd() * 3); l++) this.container(B, x, land + l * .28, R(-4.5, -4.0), 0, ['#c8553d', '#3a6fa8', '#2f8a6a', '#d9a02c', '#8a5a9a'][Math.floor(rnd() * 5)]);
+      }
+      this.mules = true;
+    } else if (T === 'reef') {
+      for (let x = -14; x < w + 14; x += R(1.1, 1.9)) this.rock(B, x, land - .2, R(-7.5, -3.6), R(1.0, 1.9), rnd, ['#a39a88', '#b0a794', '#948b7a'][Math.floor(rnd() * 3)]);
+      for (let z = -3; z < h + 3; z += R(1.3, 2.3)) { this.rock(B, R(-8, -3.6), land - .2, z, R(.7, 1.4), rnd, '#a39a88'); this.rock(B, w + R(3.6, 8), land - .2, z, R(.7, 1.4), rnd, '#a39a88'); }
+      for (let k = 0; k < 22; k++) { const x = R(-12, w + 12), z = R(-6.5, h + 6); if (inBasin(x, z, 3.2) || (z > h + 2 && rnd() < .5)) continue; this.palm(B, x, land, z, R(.9, 1.5), rnd); }
+      for (let k = 0; k < 14; k++) { const x = R(-9, w + 9), z = R(-3.4, h + 4.5); if (inBasin(x, z, 3.1)) continue; this.rock(B, x, land - .05, z, R(.3, .6), rnd, '#9a9282'); }
+      for (let k = 0; k < 16; k++) B.add(M.plant, SPH0(), [R(-8, w + 8), land + .05, R(h + 2.2, h + 5)], null, [.3, .12, .3], ['#e86a5a', '#e8a04a', '#b46ad8', '#4fbfb0'][k % 4]);
+    } else if (T === 'pirate') {
+      this.galleon(B, w / 2 + R(-2, 2), land - .1, -5.6, R(-.15, .15), 1.9, 'black');
+      this.galleon(B, -8.5, land - .05, R(1, Math.max(2, h - 1)), Math.PI / 2 + .25, 1.3, 'cream');
+      for (let k = 0; k < 24; k++) { const x = R(-12, w + 12), z = R(-8.5, h + 5.5); if (inBasin(x, z, 3.2) || (z > h + 2 && rnd() < .55)) continue; this.palm(B, x, land, z, R(.9, 1.5), rnd); }
+      for (let k = 0; k < 12; k++) { const x = R(-9, w + 9), z = R(-3.4, h + 4.5); if (inBasin(x, z, 3.1)) continue; this.rock(B, x, land - .05, z, R(.35, .8), rnd, '#8c8272'); }
+      // the skull rock
+      const sx0 = w + 5, sz0 = -4.3; this.rock(B, sx0, land - .2, sz0, 2.6, rnd, '#9a927e');
+      for (const sx of [-.28, .28]) B.add(M.paint, SPH0(), [sx0 + sx, land + 1.1, sz0 + 1.05], null, [.34, .36, .2], '#1c1c1e');
+      for (let x = -9; x < w + 9; x += R(2.2, 3.4)) if (x < -3 || x > w + 3) this.torch(B, x, land + .02, R(-2.4, -2.1));
+      for (let k = 0; k < 7; k++) {
+        const side = k % 2, x = side ? w + R(2.3, 3.2) : -R(2.3, 3.2), z = R(.5, h), kind = k % 3;
+        if (kind === 0) { B.add(M.wood, BOX(), [x, land + .12, z], [0, rnd(), 0], [.3, .22, .2], '#6a4426'); B.add(M.paint, BOX(), [x, land + .25, z], [0, rnd(), 0], [.31, .05, .21], '#d9a02c'); }
+        else if (kind === 1) for (let b = 0; b < 3; b++) B.add(M.wood, CYL(10), [x + b * .2, land + .12, z + (b % 2) * .12], null, [.18, .24, .18], '#a0683a');
+        else this.cannon(B, x, land, z, side ? Math.PI : 0);
+      }
+      for (let x = -12; x < w + 12; x += R(3, 5)) {
+        const z = R(-4.1, -3.6); if (x > -2 && x < w + 2 && rnd() < .3) continue;
+        B.add(M.sail, cone8, [x, land + .5, z], null, [1.3, 1.0, 1.3], ['#c8b48a', '#a89468'][Math.floor(rnd() * 2)]); B.add(M.wood, CYL(6), [x, land + 1.1, z], null, [.03, .5, .03], '#5a381c'); B.add(M.sail, BOX(), [x + .12, land + 1.25, z], null, [.22, .14, .02], '#1c1c1e');
+      }
+    } else if (T === 'dock') {
+      for (let x = -12; x < w + 12; x += .85) for (let z = -8; z < -3.4; z += .76) {
+        if (rnd() < .38) continue;
+        const n = 1 + Math.floor(rnd() * 3);
+        for (let l = 0; l < n; l++) this.container(B, x, land + l * .28, z, 0, ['#c8553d', '#3a6fa8', '#2f8a6a', '#d9a02c', '#8a5a9a', '#e8e4da', '#4a5a6a'][Math.floor(rnd() * 7)]);
+      }
+      for (const [x, z] of [[-4, -3.9], [w + 4, -3.9], [w / 2, -9.5]]) this.crane(B, x, land, z, 1.3, 0);
+      for (let k = 0; k < 4; k++) { const x = R(-12, w + 12), z = R(-12, -10), ww = R(2.2, 3.6); B.add(M.wall, BOX(), [x, land + .9, z], null, [ww, 1.8, 1.8], ['#8a98a0', '#a8a79a', '#7a8890'][k % 3]); B.add(M.roof, BOX(), [x, land + 1.95, z], null, [ww + .1, .2, 1.9], '#5a4a44'); }
+      for (let k = 0; k < 4; k++) {
+        const x = k % 2 ? w + R(3, 6) : -R(3, 6), z = R(h * .2, h + 3);
+        if (k > 1) { B.add(M.metal, CYL(14), [x, land + .7, z], null, [1.1, 1.4, 1.1], '#d8d4cc'); B.add(M.metal, CYL(14), [x, land + 1.42, z], null, [1.14, .04, 1.14], '#8a8a8a'); }
+        else { B.add(M.stone, CYL(10), [x, land + 1.6, z], null, [.5, 3.2, .5], '#8a4a3a'); o.chimneys.push({ x, y: land + 3.2, z }); }
+      }
+      for (let k = 0; k < 10; k++) { const x = k % 2 ? w + R(2.2, 3.4) : -R(2.2, 3.4); B.add(M.metal, CYL(10), [x, land + .17, R(0, h + 1)], null, [.2, .32, .2], ['#c8402c', '#3a6fa8', '#d9a02c'][k % 3]); }
+    } else if (T === 'fortress') {
+      const sc = '#a39d90', sd = shade(sc, -.1), cone12 = cached('cone12', () => new THREE.ConeGeometry(.5, 1, 12));
+      B.add(M.stone, BOX(), [w / 2, land + .9, -3.6], null, [w + 30, 2.0, .9], sc);
+      for (let x = -14; x < w + 14; x += .55) B.add(M.stone, BOX(), [x, land + 2.1, -3.2], null, [.34, .32, .16], sd);
+      for (const [tx, tz, fl] of [[-4.6, -3.6, 0], [w + 4.6, -3.6, 1], [-4.6, h * .55, 1], [w + 4.6, h * .55, 0]]) {
+        B.add(M.stone, CYL(14), [tx, land + 1.4, tz], null, [1.3, 3.0, 1.3], sc);
+        B.add(M.stone, CYL(14), [tx, land + 2.95, tz], null, [1.46, .16, 1.46], sd);
+        for (let a = 0; a < 10; a++) B.add(M.stone, BOX(), [tx + Math.cos(a / 10 * TAU) * .64, land + 3.15, tz + Math.sin(a / 10 * TAU) * .64], [0, -a / 10 * TAU, 0], [.2, .26, .2], sd);
+        B.add(M.paint, cone12, [tx, land + 3.7, tz], null, [1.1, 1.0, 1.1], '#a83a30');
+        B.add(M.wood, CYL(6), [tx, land + 4.5, tz], null, [.03, .7, .03], '#5a381c'); B.add(M.sail, BOX(), [tx + .2, land + 4.65, tz], null, [.4, .2, .02], fl ? '#2e5f9a' : '#c03a30');
+      }
+      B.add(M.stone, BOX(), [w / 2, land + .9, -3.6], null, [1.6, 2.0, .95], sd); B.add(M.wood, BOX(), [w / 2, land + .6, -3.12], null, [1.0, 1.3, .06], '#3a2a1c');
+      for (let x = -9; x < w + 9; x += 2.4) if (Math.abs(x - w / 2) > 1.5) this.cannon(B, x, land + 2.0, -3.0, -Math.PI / 2);
+      for (let x = -14; x < w + 14; x += R(1.8, 2.8)) B.add(M.stone, SPH(), [x, land - .6, R(-12, -9)], [rnd(), rnd(), 0], [R(4, 6), R(4, 7), R(3, 5)], shade('#7d8590', (rnd() - .5) * .1));
+      for (let k = 0; k < 14; k++) this.tree(B, R(-12, w + 12), land, R(-8.5, -5), R(.9, 1.4), rnd);
+      for (let k = 0; k < 8; k++) {
+        const side = k % 2, x = side ? w + R(2.2, 3.4) : -R(2.2, 3.4), z = R(0, h + 1);
+        if (k % 3) for (let l = 0; l < 3; l++) B.add(M.metal, SPH0(), [x + (l % 2) * .12 + (l > 1 ? .06 : 0), land + .08 + (l > 1 ? .14 : 0), z + (l % 2) * .1], null, [.16, .16, .16], '#2a2a2e');
+        else this.cannon(B, x, land, z, side ? Math.PI : 0);
+      }
+    }
+  }
+  // the blocked squares: each theme builds them from its own things
+  obstacle(B, px, pz, rnd, pier) {
+    const T = this.theme, M = this.mats, r = rnd();
+    const base = c => B.add(M.stone, rbox(.94, pier + .5, .94, .08), [px, (pier - .5) / 2, pz], null, null, c);
+    if (T === 'canal') {
+      base('#9aa09e');
+      if (r < .5) {
+        B.add(M.paint, BOX(), [px, pier + .17, pz], null, [.7, .34, .7], '#b8bdba');
+        for (let k = 0; k < 4; k++) B.add(M.paint, BOX(), [px - .26 + k * .17, pier + .17, pz + .351], [0, 0, .6], [.07, .3, .01], k % 2 ? '#1c1c1e' : '#e8b82c');
+        B.add(M.metal, CYL(8), [px, pier + .4, pz], null, [.18, .12, .18], '#e8b82c');
+      } else this.container(B, px - .02, pier, pz, (rnd() - .5) * .3, ['#c8553d', '#3a6fa8', '#2f8a6a', '#d9a02c'][Math.floor(rnd() * 4)]);
+    } else if (T === 'reef') {
+      base('#b3ab98'); this.rock(B, px, pier + .02, pz, .5 + rnd() * .12, rnd, ['#9a9282', '#a89f8c'][Math.floor(rnd() * 2)]);
+      if (r < .5) for (let k = 0; k < 5; k++) B.add(M.plant, SPH0(), [px + (rnd() - .5) * .6, pier + .06, pz + (rnd() - .5) * .6], null, [.12, .2, .12], ['#3f8a5a', '#2f7a50'][k % 2]);
+    } else if (T === 'pirate') {
+      base('#7a6f5c');
+      if (r < .3) for (const [dx, dz] of [[-.18, -.12], [.18, -.08], [0, .17]]) { B.add(M.wood, CYL(12), [px + dx, pier + .12, pz + dz], null, [.24, .24, .24], '#8a5a30'); B.add(M.metal, CYL(12), [px + dx, pier + .2, pz + dz], null, [.25, .02, .25], '#2a1c10'); }
+      else if (r < .55) this.cannon(B, px, pier, pz, rnd() * TAU);
+      else if (r < .8) { B.add(M.wood, BOX(), [px, pier + .13, pz], [0, (rnd() - .5) * .5, 0], [.5, .26, .34], '#6a4426'); B.add(M.paint, BOX(), [px, pier + .28, pz], null, [.52, .05, .36], '#d9a02c'); B.add(M.metal, BOX(), [px, pier + .13, pz + .171], null, [.08, .08, .01], '#e8d070'); }
+      else { B.add(M.wood, CYL(6), [px, pier + .4, pz], null, [.05, .8, .05], '#5a381c'); B.add(M.sail, BOX(), [px + .2, pier + .65, pz], null, [.36, .22, .02], '#1c1c1e'); B.add(M.paint, SPH0(), [px + .2, pier + .65, pz + .012], null, [.1, .1, .01], '#f4f1ea'); }
+    } else if (T === 'dock') {
+      base('#a8a49a');
+      if (r < .6) { const n = 1 + Math.floor(rnd() * 2); for (let l = 0; l < n; l++) this.container(B, px, pier + l * .28, pz, (rnd() - .5) * .25, ['#c8553d', '#3a6fa8', '#2f8a6a', '#d9a02c', '#8a5a9a', '#e8e4da'][Math.floor(rnd() * 6)]); }
+      else for (const [dx, dz] of [[-.18, -.12], [.18, -.08], [0, .17]]) { B.add(M.metal, CYL(12), [px + dx, pier + .14, pz + dz], null, [.24, .28, .24], ['#c8402c', '#3a6fa8', '#d9a02c'][Math.floor(rnd() * 3)]); B.add(M.metal, CYL(12), [px + dx, pier + .29, pz + dz], null, [.25, .02, .25], '#2a2a2e'); }
+    } else if (T === 'fortress') {
+      base('#8f8a7e');
+      if (r < .55) { B.add(M.stone, BOX(), [px, pier + .26, pz], null, [.72, .52, .72], '#a39d90'); for (const [dx, dz] of [[-.26, -.26], [.26, -.26], [-.26, .26], [.26, .26]]) B.add(M.stone, BOX(), [px + dx, pier + .58, pz + dz], null, [.18, .16, .18], '#8a8478'); }
+      else if (r < .8) this.cannon(B, px, pier, pz, rnd() * TAU);
+      else for (let l = 0; l < 3; l++) B.add(M.metal, SPH0(), [px + (l - 1) * .2, pier + .09, pz + (l % 2) * .1], null, [.18, .18, .18], '#2a2a2e');
     }
   }
 
@@ -929,6 +1190,145 @@ class Board3D {
     const wing = (sx) => { const wg = new THREE.Group(); const m = new THREE.Mesh(BOX(), new THREE.MeshStandardMaterial({ color: 0xb4bcc4, roughness: .8 })); m.material.userData.own = true; m.scale.set(.2, .015, .12); m.position.x = sx * .1; m.castShadow = true; wg.add(m); wg.position.set(sx * .05, .12, .02); g.add(wg); return wg; };
     g.userData.wings = [wing(-1), wing(1)];
     return g;
+  }
+
+  // ---------- water levels, lock chambers, pumps and silt channels ----------
+  // The height of the water at cell q right now: raised cells stand at one step, a lock chamber follows its own level.
+  cellY(q) {
+    const L = this.L;
+    if (!L || !L.hasLevels) return 0;
+    const c = L.comp[q];
+    return c >= 0 && this.lockVis && this.lockVis[c] ? this.lockVis[c].y : L.lvl[q] * (this.levelH || .34);
+  }
+  buildLevels() {
+    const L = this.L, lv = this.lv, { w, h } = L, M = this.mats, H = this.levelH = .34, grid = lv.grid;
+    this.lockVis = []; this.pumps = []; this.shoals = []; this.lockWord = L.hasLocks ? this.s[L.lockAt] : 0;
+    if (!L.hasLevels && !L.hasSilt) return;
+    const plane = cached('plane', () => new THREE.PlaneGeometry(1, 1)), B = new Batch(), top = H + .06;
+    const solid = (x, y) => x < 0 || y < 0 || x >= w || y >= h || grid[y][x] === '#' || grid[y][x] === 'x';
+    const wallAt = (x, y, d) => { // a retaining wall on side d of cell (x, y), from the sea bed up to a little above the raised water
+      const along = d % 2 === 0, cx = x + .5 + E.DX[d] * .5, cz = y + .5 + E.DY[d] * .5;
+      B.add(M.stone, rbox(along ? 1.04 : .12, top + .5, along ? .12 : 1.04, .03), [cx, (top - .5) / 2, cz], null, null, '#e2dacb');
+    };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const q = y * w + x, c = grid[y][x];
+      if (L.lvl[q] === 1 && L.comp[q] < 0) {
+        // raised water: a stone block with a water surface on it, walled in where the low canal or a chamber meets it
+        B.add(M.stone, rbox(1, H + .5, 1, .03), [x + .5, (H - .02 - .5) / 2, y + .5], null, null, '#cfc7b8');
+        const sur = new THREE.Mesh(plane, M.lvlWater); sur.rotation.x = -Math.PI / 2; sur.position.set(x + .5, H, y + .5); sur.renderOrder = 1; this.level.add(sur);
+        for (let d = 0; d < 4; d++) {
+          const nx = x + E.DX[d], ny = y + E.DY[d];
+          if (solid(nx, ny)) continue;
+          const nq = ny * w + nx;
+          if (L.comp[nq] >= 0 || L.lvl[nq] === 1) continue;
+          wallAt(x, y, d);
+        }
+      }
+    }
+    // lock chambers: a tub whose floor rises with the water, with sinking gates where it meets the canal
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const q = y * w + x, c = L.comp[q];
+      if (c < 0) continue;
+      const vis = this.lockVis[c] || (this.lockVis[c] = { y: 0, target: 0, cells: [], gates: [], pumps: [] });
+      const bm = new THREE.Mesh(cached('box', () => new THREE.BoxGeometry(1, 1, 1)), M.lvlStone); bm.receiveShadow = true;
+      const sur = new THREE.Mesh(plane, M.lvlWater); sur.rotation.x = -Math.PI / 2; sur.renderOrder = 1;
+      this.level.add(bm, sur); vis.cells.push({ bm, sur, x, y });
+      for (let d = 0; d < 4; d++) {
+        const nx = x + E.DX[d], ny = y + E.DY[d];
+        if (solid(nx, ny)) continue;
+        const nq = ny * w + nx;
+        if (L.comp[nq] === c) continue;
+        const along = d % 2 === 0, gh = H + .58, gm = new THREE.Mesh(cached('box', () => new THREE.BoxGeometry(1, 1, 1)), M.lvlGate);
+        gm.scale.set(along ? .96 : .1, gh, along ? .1 : .96); gm.castShadow = true;
+        gm.position.set(x + .5 + E.DX[d] * .5, 0, y + .5 + E.DY[d] * .5);
+        this.level.add(gm); vis.gates.push({ gm, gh, nq, k: 1, closed: 1 });
+      }
+    }
+    // pumps: a brass base, a blue cylinder with a lamp and a red valve wheel
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = grid[y][x]; if (c !== 'P' && c !== 'Q') continue;
+      const q = y * w + x, g = new THREE.Group(); g.position.set(x + .5, L.lvl[q] * H, y + .5);
+      const pb = new Batch();
+      pb.add(M.metal, rbox(.82, .08, .82, .03), [0, .02, 0], null, null, '#d9b45e');
+      pb.add(M.metal, CYL(16), [0, .22, 0], null, [.34, .32, .34], '#3a82c4');
+      pb.add(M.metal, CYL(16), [0, .4, 0], null, [.38, .05, .38], '#dfe6ee');
+      pb.add(M.paint, cached('torus', () => new THREE.TorusGeometry(.16, .035, 6, 16)), [0, .46, 0], [Math.PI / 2, 0, 0], null, '#d8402c');
+      pb.build(g);
+      const lm = new THREE.MeshStandardMaterial({ color: 0x56e08a, emissive: 0x56e08a, emissiveIntensity: 1 }); lm.userData.own = true;
+      const lamp = new THREE.Mesh(SPH(), lm); lamp.scale.setScalar(.1); lamp.position.set(0, .36, .17); g.add(lamp);
+      // arrows up and down on the cylinder say what it does
+      const ic = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: this.tex.iconPump, transparent: true, depthWrite: false })); ic.material.userData.own = true;
+      ic.rotation.x = -Math.PI / 2; ic.scale.set(.5, .5, 1); ic.position.y = .1; ic.renderOrder = 2; g.add(ic);
+      this.level.add(g); this.pumps.push({ g, lamp: lm, pop: 0, q });
+    }
+    // silt channels: a sand ripple patch on the water, and the bar that rises when the way has silted up
+    const sandTex = this.tex.sand;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (grid[y][x] !== 'C') continue;
+      const g = new THREE.Group(); g.position.set(x + .5, 0, y + .5);
+      const pm = new THREE.MeshBasicMaterial({ map: sandTex, transparent: true, opacity: .8, depthWrite: false }); pm.userData.own = true;
+      const patch = new THREE.Mesh(plane, pm); patch.rotation.x = -Math.PI / 2; patch.scale.set(.96, .96, 1); patch.position.y = .014; patch.renderOrder = 2; g.add(patch);
+      const bar = new THREE.Group(); bar.position.y = -.6;
+      const bb = new Batch();
+      bb.add(M.stone, rbox(.94, .5, .94, .16), [0, 0, 0], null, null, '#e0c98e');
+      for (let k = 0; k < 5; k++) bb.add(M.plant, SPH0(), [(Math.sin(k * 2.4 + x) * .28), .27, (Math.cos(k * 1.9 + y) * .28)], null, [.2, .12 + (k % 2) * .05, .2], ['#7a9a4a', '#8aa856', '#a6b86a'][k % 3]);
+      bb.build(bar); g.add(bar);
+      this.level.add(g); this.shoals.push({ bar, patch: pm, q: y * w + x, k: 0, target: 0 });
+    }
+    B.build(this.level);
+    this.levelRefresh(false);
+    // start where the level starts, without a slide
+    for (const v of this.lockVis) if (v) v.y = v.target;
+    for (const sh of this.shoals) sh.k = sh.target;
+    for (const v of this.lockVis) if (v) for (const g of v.gates) g.k = g.closed;
+    this.levelStep(1);
+  }
+  // what the state asks of the pieces: chamber heights, gates shut or sunk, silt bars
+  levelRefresh(animated) {
+    const L = this.L, s = this.s, H = this.levelH || .34;
+    if (!this.lockVis) return;
+    if (L.hasLocks) {
+      const word = s[L.lockAt];
+      if (animated && word !== this.lockWord) for (const p of this.pumps) p.pop = performance.now();
+      this.lockWord = word;
+      this.lockVis.forEach((v, c) => {
+        if (!v) return;
+        v.target = ((word >> c) & 1) * H;
+        for (const g of v.gates) { const nl = E.levelOf(L, s, g.nq); g.closed = nl !== ((word >> c) & 1) ? 1 : 0; }
+      });
+    }
+    for (const sh of this.shoals) sh.target = E.silted(L, s, sh.q) ? 1 : 0;
+    if (!animated || this.reduce) { for (const v of this.lockVis) if (v) { v.y = v.target; for (const g of v.gates) g.k = g.closed; } for (const sh of this.shoals) sh.k = sh.target; }
+  }
+  levelStep(dt) {
+    const H = this.levelH || .34;
+    if (!this.lockVis) return;
+    const sp = dt >= 1 ? 99 : dt * .5; // a chamber needs about a second and a half
+    for (const v of this.lockVis) {
+      if (!v) continue;
+      v.y += Math.max(-sp, Math.min(sp, v.target - v.y));
+      for (const c of v.cells) {
+        c.bm.scale.set(.98, v.y + .5, .98); c.bm.position.set(c.x + .5, (v.y - .5) / 2 - .01, c.y + .5);
+        c.sur.position.set(c.x + .5, v.y + .004, c.y + .5);
+      }
+      for (const g of v.gates) {
+        g.k += Math.max(-dt * 2.2, Math.min(dt * 2.2, g.closed - g.k));
+        if (dt >= 1) g.k = g.closed;
+        const up = (H + .08 - .5) / 2, down = up - g.gh + .22;
+        g.gm.position.y = down + (up - down) * g.k;
+      }
+    }
+    for (const sh of this.shoals) {
+      sh.k += Math.max(-dt * .9, Math.min(dt * .9, sh.target - sh.k));
+      sh.bar.position.y = -.6 + .61 * sh.k; sh.patch.opacity = .8 * (1 - sh.k * .8);
+    }
+    const now = performance.now();
+    if (!this.reduce && this.mats.lvlWater.map) this.mats.lvlWater.map.offset.set((now / 38000) % 1, (now / 27000) % 1);
+    for (const p of this.pumps) {
+      const a = p.pop ? (now - p.pop) / 500 : 2;
+      p.g.scale.setScalar(a < 1 ? 1 + Math.sin(a * Math.PI) * .18 : 1);
+      p.lamp.emissiveIntensity = a < 1 ? 1 + 2 * Math.sin(a * Math.PI) : 1;
+    }
   }
 
   buildPieces() {
@@ -1046,6 +1446,7 @@ class Board3D {
       const [x, y] = this.centre(this.s, i);
       this.vis.push({ x, y, fx: x, fy: y, tx: x, ty: y, bx: 0, by: 0 });
     }
+    this.buildLevels();
   }
 
   // where block i is drawn: its cell, or for a long boat the middle of its two cells
@@ -1318,10 +1719,17 @@ class Board3D {
     const r = this.canvas.getBoundingClientRect(), { w, h } = this.L;
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, 1 - (clientY - r.top) / r.height * 2), this.camera);
-    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -.08), new THREE.Vector3());
-    if (!hit) return -1;
-    const x = Math.floor(hit.x), y = Math.floor(hit.z);
-    return x >= 0 && y >= 0 && x < w && y < h ? y * w + x : -1;
+    const at = height => { // the cell under the pointer if the water there stands at this height
+      const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -height), new THREE.Vector3());
+      if (!hit) return -1;
+      const x = Math.floor(hit.x), y = Math.floor(hit.z);
+      return x >= 0 && y >= 0 && x < w && y < h ? y * w + x : -1;
+    };
+    const low = at(.08);
+    if (!this.L.hasLevels) return low;
+    // raised water lies closer to the camera: look at its own height first
+    const high = at((this.levelH || .34) + .08);
+    return high >= 0 && this.cellY(high) > .2 ? high : low;
   }
   fit() {
     if (!this.L) return;
@@ -1488,6 +1896,7 @@ class Board3D {
       const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat); mesh.castShadow = true;
       this.level.add(mesh); this.ropes.set(key, { mesh, mat, key: '' });
     }
+    this.levelRefresh(animated);
   }
 
   setSelected(label, also) { // also: one more boat to ring (the tugboat's chosen barge)
@@ -1634,6 +2043,7 @@ class Board3D {
     // boats slide
     const k = this.dur ? Math.min(1, (now - this.ta) / this.dur) : 1, e = easeInOut(k), bmp = Math.sin(Math.PI * k) * .12;
     for (const v of this.vis) { v.x = v.fx + (v.tx - v.fx) * e + v.bx * bmp; v.y = v.fy + (v.ty - v.fy) * e + v.by * bmp; if (k >= 1) { v.bx = v.by = 0; v.x = v.tx; v.y = v.ty; } }
+    this.levelStep(dt);
     this.place(now, t);
     // fittings
     for (const g of this.gates) { g.k = lerp(g.k, g.open ? 1 : 0, this.ease(.18)); g.bar.position.y = -g.k * .5; g.lamp.color.set(g.open ? 0x56e08a : 0xff5a3c); g.lamp.emissive.copy(g.lamp.color); }
@@ -1705,7 +2115,7 @@ class Board3D {
     const bv = this.wu.uBoat.value;
     this.boats.forEach((b, i) => {
       const v = this.vis[i];
-      b.root.position.set(v.x + .5, 0, v.y + .5);
+      b.root.position.set(v.x + .5, this.cellY(this.s[i]), v.y + .5);
       // turn smoothly towards the boat's heading
       b.rot.rotation.y = lerp(b.rot.rotation.y, b.ang, this.ease(.2));
       const ph = b.phase;
@@ -1738,12 +2148,12 @@ class Board3D {
     // ropes: a sagging tube between tied boats, rebuilt only when a boat moved
     for (const [key, rope] of this.ropes) {
       const [i, j] = key.split('-').map(Number), a = this.boats[i].root.position, b = this.boats[j].root.position;
-      const sig = `${a.x.toFixed(3)},${a.z.toFixed(3)},${b.x.toFixed(3)},${b.z.toFixed(3)}`;
+      const sig = `${a.x.toFixed(3)},${a.y.toFixed(3)},${a.z.toFixed(3)},${b.x.toFixed(3)},${b.y.toFixed(3)},${b.z.toFixed(3)}`;
       if (rope.key === sig) continue;
       rope.key = sig;
       const len = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(.5);
-      mid.y = Math.max(.02, .13 - len * .05);
-      const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(a.x, .13, a.z), mid, new THREE.Vector3(b.x, .13, b.z));
+      mid.y = Math.max(.02, .13 - len * .05) + (a.y + b.y) / 2;
+      const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(a.x, a.y + .13, a.z), mid, new THREE.Vector3(b.x, b.y + .13, b.z));
       rope.mesh.geometry.dispose();
       rope.mesh.geometry = new THREE.TubeGeometry(curve, Math.max(8, Math.round(len * 8)), .028, 6, false);
       rope.mat.map.repeat.set(len * 6, 1);
